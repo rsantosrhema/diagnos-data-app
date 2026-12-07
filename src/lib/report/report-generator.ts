@@ -13,6 +13,7 @@ import { INDEX_LABEL, METHOD_NOTE, SCALE_LEGEND } from "@/lib/maturity/methodolo
 import { RadarChart } from "./radar-chart";
 import { shortDimensionLabel } from "./dimension-label";
 import { registerReportFonts } from "./fonts";
+import { formatLocationLabel } from "@/lib/geo/location-label";
 
 const COLORS = {
   primary: "#4A2C7D",
@@ -692,11 +693,7 @@ function metaDot(key: string) {
 }
 
 function locationLabel(location: GeneratePdfInput["location"]): string | null {
-  if (!location) return null;
-  const city = location.city.trim();
-  const state = (location.state ?? "").trim();
-  if (city === "" || state === "") return null;
-  return `${city}/${state}`;
+  return formatLocationLabel(location);
 }
 
 function sectionHeader(index: string, title: string, note: string, key: string) {

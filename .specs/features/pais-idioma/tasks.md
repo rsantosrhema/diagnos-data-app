@@ -618,10 +618,10 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: `location: { city: "São Paulo", state: "SP" }` → capa contém `"São Paulo/SP"` (teste atual continua verde).
-- [ ] Teste: `location: { city: "Toronto", state: null, pais: "CA" }` → capa contém `"Toronto, Canadá"`.
-- [ ] Teste: sem `location` → nenhum item de localização (teste atual).
-- [ ] Gate passa: `npx vitest run src/lib/report/report-generator.test.ts`
+- [x] Teste: `location: { city: "São Paulo", state: "SP" }` → capa contém `"São Paulo/SP"` (teste atual continua verde).
+- [x] Teste: `location: { city: "Toronto", state: null, pais: "CA" }` → capa contém `"Toronto, Canadá"`.
+- [x] Teste: sem `location` → nenhum item de localização (teste atual).
+- [x] Gate passa: `npx vitest run src/lib/report/report-generator.test.ts`
 
 **Tests**: unit
 **Gate**: quick
