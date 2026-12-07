@@ -1340,3 +1340,45 @@ describe("createResearcherAgent — novas buscas com o nome em nao_encontrada (R
     expect(research.aprofundamento?.rodadas).toBe(2);
   });
 });
+
+describe("createResearcherAgent — feedback_aplicado sem rodada 2 (R4)", () => {
+  it("sem novas buscas: registra feedback_aplicado true", async () => {
+    const generate = makeGenerate({
+      gaps: () => ({ ...LACUNAS_PADRAO, novas_buscas: [] }),
+    });
+    const { agent } = agentComDeepResearch({ generate: generate as never });
+
+    const research = await agent.run(makePayload(), { feedback: "aprofundar regulação" });
+
+    expect(research.aprofundamento?.encerramento).toBe("completo");
+    expect(research.aprofundamento?.rodadas).toBe(1);
+    expect(research.aprofundamento?.feedback_aplicado).toBe(true);
+  });
+
+  it("prazo estourado antes da rodada 2: registra feedback_aplicado true", async () => {
+    let current = 1_000;
+    const search = vi.fn(() => Promise.resolve({ results: [{ title: "F", url: "https://fonte.com/a", text: "x" }] }));
+    const generate = vi.fn(async ({ prompt }: { prompt: string }) => {
+      if (prompt.includes("Planeje a pesquisa profunda")) {
+        return { text: JSON.stringify(PLANO_PADRAO), finishReason: "stop" };
+      }
+      current += 121_000;
+      return { text: JSON.stringify(LACUNAS_PADRAO), finishReason: "stop" };
+    });
+
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      now: () => current,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(makePayload(), { feedback: { motivo: "empresa errada" } });
+
+    expect(research.aprofundamento?.encerramento).toBe("tempo_esgotado");
+    expect(research.aprofundamento?.rodadas).toBe(1);
+    expect(research.aprofundamento?.feedback_aplicado).toBe(true);
+  });
+});
