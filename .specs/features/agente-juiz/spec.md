@@ -195,42 +195,42 @@ Pedido literal do dono: "Antes de passar para o agente de criação do relatóri
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| JUIZ-01 | P1: Juiz avalia a pesquisa (AC1) | Tasks | Pending |
-| JUIZ-02 | P1: Juiz avalia a pesquisa (AC2) | Tasks | Pending |
-| JUIZ-03 | P1: Juiz avalia a pesquisa (AC3) | Tasks | Pending |
-| JUIZ-04 | P1: Juiz avalia a pesquisa (AC4) | Tasks | Pending |
-| JUIZ-05 | P1: Juiz avalia a pesquisa (AC5) | Tasks | Pending |
-| JUIZ-06 | P1: Juiz avalia a pesquisa (AC6) | Tasks | Pending |
-| JUIZ-07 | P1: Juiz avalia a pesquisa (AC7) | Tasks | Pending |
-| JUIZ-08 | P1: Juiz avalia a pesquisa (AC8) | Tasks | Pending |
-| JUIZ-09 | P1: Refazer com feedback (AC1) | Tasks | Pending |
-| JUIZ-10 | P1: Refazer com feedback (AC2) | Tasks | Pending |
-| JUIZ-11 | P1: Refazer com feedback (AC3) | Tasks | Pending |
-| JUIZ-12 | P1: Refazer com feedback (AC4) | Tasks | Pending |
-| JUIZ-13 | P1: Refazer com feedback (AC5) | Tasks | Pending |
-| JUIZ-14 | P1: Refazer com feedback (AC6) | Tasks | Pending |
-| JUIZ-15 | P1: Refazer com feedback (AC7) | Tasks | Pending |
-| JUIZ-16 | P1: Refazer com feedback (AC8) | Tasks | Pending |
-| JUIZ-17 | P1: Relatório nunca quebra (AC1) | Tasks | Pending |
-| JUIZ-18 | P1: Relatório nunca quebra (AC2) | Tasks | Pending |
-| JUIZ-19 | P1: Relatório nunca quebra (AC3) | Tasks | Pending |
-| JUIZ-20 | P1: Relatório nunca quebra (AC4) | Tasks | Pending |
-| JUIZ-21 | P1: Relatório nunca quebra (AC5) | Tasks | Pending |
-| JUIZ-22 | P1: Relatório nunca quebra (AC6) | Tasks | Pending |
-| JUIZ-23 | P1: Esforço máximo (AC1) | Tasks | Pending |
-| JUIZ-24 | P1: Esforço máximo (AC2) | Tasks | Pending |
-| JUIZ-25 | P1: Esforço máximo (AC3) | Tasks | Pending |
-| JUIZ-26 | P1: Esforço máximo (AC4) | Tasks | Pending |
-| JUIZ-27 | P2: Veredito registrado (AC1) | Tasks | Pending |
-| JUIZ-28 | P2: Veredito registrado (AC2) | Tasks | Pending |
-| JUIZ-29 | P2: Veredito registrado (AC3) | Tasks | Pending |
-| JUIZ-30 | P2: Veredito registrado (AC4) | Tasks | Pending |
-| JUIZ-31 | P2: Veredito registrado (AC5) | Tasks | Pending |
-| JUIZ-32 | P2: Veredito registrado (AC6) | Tasks | Pending |
-| JUIZ-33 | P2: Analista ciente (AC1) | Tasks | Pending |
-| JUIZ-34 | P2: Analista ciente (AC2) | Tasks | Pending |
-| JUIZ-35 | P3: País e idioma (AC1) | Tasks | Pending |
-| JUIZ-36 | P3: País e idioma (AC2) | Tasks | Pending |
+| JUIZ-01 | P1: Juiz avalia a pesquisa (AC1) | Verify | Verified |
+| JUIZ-02 | P1: Juiz avalia a pesquisa (AC2) | Verify | Verified |
+| JUIZ-03 | P1: Juiz avalia a pesquisa (AC3) | Verify | Verified |
+| JUIZ-04 | P1: Juiz avalia a pesquisa (AC4) | Verify | Verified |
+| JUIZ-05 | P1: Juiz avalia a pesquisa (AC5) | Verify | Verified |
+| JUIZ-06 | P1: Juiz avalia a pesquisa (AC6) | Verify | Verified |
+| JUIZ-07 | P1: Juiz avalia a pesquisa (AC7) | Verify | Verified |
+| JUIZ-08 | P1: Juiz avalia a pesquisa (AC8) | Verify | Verified |
+| JUIZ-09 | P1: Refazer com feedback (AC1) | Verify | Verified |
+| JUIZ-10 | P1: Refazer com feedback (AC2) | Verify | Verified |
+| JUIZ-11 | P1: Refazer com feedback (AC3) | Verify | Verified |
+| JUIZ-12 | P1: Refazer com feedback (AC4) | Verify | Verified |
+| JUIZ-13 | P1: Refazer com feedback (AC5) | Verify | Verified |
+| JUIZ-14 | P1: Refazer com feedback (AC6) | Verify | Verified |
+| JUIZ-15 | P1: Refazer com feedback (AC7) | Verify | Verified |
+| JUIZ-16 | P1: Refazer com feedback (AC8) | Verify | Verified |
+| JUIZ-17 | P1: Relatório nunca quebra (AC1) | Verify | Verified |
+| JUIZ-18 | P1: Relatório nunca quebra (AC2) | Verify | Verified |
+| JUIZ-19 | P1: Relatório nunca quebra (AC3) | Verify | Verified |
+| JUIZ-20 | P1: Relatório nunca quebra (AC4) | Verify | Verified |
+| JUIZ-21 | P1: Relatório nunca quebra (AC5) | Verify | Verified |
+| JUIZ-22 | P1: Relatório nunca quebra (AC6) | Verify | Verified |
+| JUIZ-23 | P1: Esforço máximo (AC1) | Verify | Verified |
+| JUIZ-24 | P1: Esforço máximo (AC2) | Verify | Verified |
+| JUIZ-25 | P1: Esforço máximo (AC3) | Verify | Verified |
+| JUIZ-26 | P1: Esforço máximo (AC4) | Verify | Verified |
+| JUIZ-27 | P2: Veredito registrado (AC1) | Verify | Verified |
+| JUIZ-28 | P2: Veredito registrado (AC2) | Verify | Verified |
+| JUIZ-29 | P2: Veredito registrado (AC3) | Verify | Verified |
+| JUIZ-30 | P2: Veredito registrado (AC4) | Verify | Verified |
+| JUIZ-31 | P2: Veredito registrado (AC5) | Verify | Verified |
+| JUIZ-32 | P2: Veredito registrado (AC6) | Verify | Verified |
+| JUIZ-33 | P2: Analista ciente (AC1) | Verify | Verified |
+| JUIZ-34 | P2: Analista ciente (AC2) | Verify | Verified |
+| JUIZ-35 | P3: País e idioma (AC1) | Verify | Pendente (T23) |
+| JUIZ-36 | P3: País e idioma (AC2) | Verify | Verified |
 
 **Coverage:** 36 total, 36 mapped to tasks (see `tasks.md`), 0 unmapped.
 

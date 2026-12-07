@@ -14,11 +14,23 @@ _none_
 
 Seen once or not yet corroborated. Tracked, not trusted.
 
-### L-001 - Repository-layer SQL state transitions (queue read marks processando / attempts+1) have no JS unit test; cover RPC bodies or assert them via integration instead of relying on code review
-- signal: `spec_precision_gap` · recurrence: 1 feature(s) · harmful: 0
-- features: report-observability
-- evidence: validation.md
-- last seen: 2026-08-31T15:54:20Z
+### L-002 - Compute every worked numeric example with the real formula before writing it into design, tasks or test plans
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `specs` · harmful: 0
+- features: agente-juiz
+- evidence: .specs/features/agente-juiz/design.md:162 (specs)
+- last seen: 2026-12-07T21:45:13Z
+
+### L-003 - Test threshold comparisons with a value exactly at the boundary, not only below and above it
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: agente-juiz
+- evidence: M11 src/lib/agents/research-feedback.ts:32 (tests)
+- last seen: 2026-12-07T21:45:13Z
+
+### L-004 - Test every input clamp or cap with a value beyond the cap, not only values inside the range
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `tests` · harmful: 0
+- features: agente-juiz
+- evidence: M22 src/lib/agents/orchestrator.ts:92 (tests)
+- last seen: 2026-12-07T21:45:13Z
 
 ## Quarantined (failed when applied - ignore)
 

@@ -1,132 +1,236 @@
-# Validation Plan — `agente-juiz`
+# Validation — `agente-juiz`
 
-**Result**: PENDENTE (plano de validação escrito no planejamento; o Verifier reescreve este arquivo com o veredito e evidências `arquivo:linha` depois do Execute)
-
+**Date**: 2026-12-07
 **Spec**: `.specs/features/agente-juiz/spec.md` · **Design**: `design.md` · **Tasks**: `tasks.md`
+**Diff range**: `origin/dev...HEAD` (`7b26653..0907d3f`, 25 commits, 36 arquivos fora de `.specs/`)
+**Verifier**: independent worker (author ≠ verifier), escopo T1–T22. T23–T25 ficaram para depois da mescla com F1/F2 e não contam como falha.
 
-O Verifier é independente de quem implementou (author ≠ verifier). Evidência ou zero: cada linha da matriz só vale com o teste citado por `arquivo:linha` e passando.
+**Result**: ❌ FAIL — 2 achados bloqueantes (B1, B2), ambos correções pequenas. Gate verde, 34/34 requisitos do escopo com evidência, sensor 22/25 mortos (3 sobreviventes, 1 equivalente).
 
 ---
 
-## 1. Gates obrigatórios
+## Task Completion
 
-| Comando | Quando | Critério |
+| Task | Status | Notes |
 | --- | --- | --- |
-| `npm run typecheck` | ao fim de cada fase | exit 0 |
-| `npm run test` | ao fim de cada fase | exit 0; contagem ≥ baseline medido antes de T1 + testes novos; nenhum `skip` novo |
-| `npm run lint` | ao fim de cada fase | 0 erros (warnings antigos de fonte aceitos) |
-| `npm run build` | fim da Phase 3 e da Phase 5 | exit 0 |
-| `python3 .claude/skills/tlc-spec-driven/scripts/validate_tasks.py .specs/features/agente-juiz/tasks.md` | antes do Execute e após editar `tasks.md` | 0 erros |
-| `python3 .claude/skills/tlc-spec-driven/scripts/validate_state.py agente-juiz` | depois que o Verifier escrever o veredito | exit 0 |
+| T1–T22 | ✅ Done | 25 commits convencionais; código, testes, migration, docs, AGENTS.md e AD-013 presentes |
+| T23 | ⏭️ Fora do escopo | Locale do juiz (JUIZ-35/36) depende de F1 mesclada |
+| T24 | ⏭️ Fora do escopo | Reconciliar `researcher.ts` com F2 |
+| T25 | ⏭️ Fora do escopo | Renumerar migration e gate final |
 
 ---
 
-## 2. Matriz requisito → teste
+## Gate Check
 
-O Verifier confere, para cada linha, que a asserção verifica o valor definido no spec (não só que a função foi chamada).
+| Comando | Resultado |
+| --- | --- |
+| `npm run typecheck` | ✅ exit 0 |
+| `npm run lint` | ✅ exit 0 (3 warnings antigos de fonte em `layout.tsx`) |
+| `npm run test` | ✅ 75 arquivos passaram, 1 pulado; **862 passed, 1 skipped** (863) |
+| `npm run build` | ✅ exit 0 |
+| `validate_tasks.py` | ✅ 0 erros, 8 avisos (tasks sem teste, esperado para docs) |
 
-| Req | O que provar | Teste esperado | Valor que a asserção tem de checar |
+- **Test count antes (origin/dev)**: 768 passed, 1 skipped · **depois**: 862 passed, 1 skipped · **Delta**: +94.
+- **Skipped**: 1, o mesmo de `origin/dev` (nenhum `skip` novo).
+- **Asserções antigas alteradas**: uma, `analysis-service.test.ts` — `logEvent("lead-1","researcher",undefined,…)` virou `"tentativa 1"`. Exigida por JUIZ-27, aceitável. As demais mudanças em testes antigos só acrescentam asserções.
+
+---
+
+## Spec-Anchored Acceptance Criteria
+
+Referências de teste: `A`=`src/lib/agents/`, `S`=`src/lib/service/`. A linha citada é a do `it(...)`, e a asserção que prova o valor do spec está logo abaixo dela.
+
+| Req | Spec-defined outcome | `file:line` + assertion | Result |
 | --- | --- | --- | --- |
-| JUIZ-01 | Juiz roda antes do analista | `orchestrator.test.ts` (ordem de eventos); `analysis-service.test.ts` (ordem de `logEvent`) | `judge` antes de `analyst` |
-| JUIZ-02 | 6 critérios, nota 0-5 | `types.test.ts` (rejeições), `judge-rubric.test.ts` | 5 critérios e critério repetido rejeitados; `nota: 6` e `2.5` rejeitados |
-| JUIZ-03 | Fórmula do score | `judge-rubric.test.ts` | 100 / 80 / 60 / 90 / 72 nos exemplos do design |
-| JUIZ-04 | Limiar 70 + eliminatórios | `judge-rubric.test.ts`, `judge.test.ts` | todas 3 → reprovado; `identidade_empresa` = 2 com score 90 → reprovado; `veredito_sugerido` ignorado |
-| JUIZ-05 | Schema inválido → re-prompt → falha | `judge.test.ts` | texto sem JSON 2× → `JudgeError` |
-| JUIZ-06 | Dados delimitados e sanitizados | `judge.test.ts` | prompt contém `<dados_empresa>`, `<evidencias_web>`; `‮` removido; regra de ignorar instruções no system |
-| JUIZ-07 | Skill + fallback | `judge-skill.test.ts`, `judge.test.ts` | arquivo ausente → `renderRubricText()`; texto da skill no prompt |
-| JUIZ-08 | Sincronia doc ↔ código | `judge-skill.test.ts` | `readSkillVersion(doc) === JUDGE_RUBRIC_VERSION`; 6 seções `## <id>`; pesos iguais |
-| JUIZ-09 | Refação com feedback | `orchestrator.test.ts` | 2ª chamada `(payload, { feedback })` com `feedback.tentativa === 2` |
-| JUIZ-10 | Forma do feedback | `types.test.ts`, `research-feedback.test.ts` | passa em `researchFeedbackSchema.parse`; `tentativa: 1` rejeitada |
-| JUIZ-11 | Sanitização do feedback | `research-feedback.test.ts` | URL fora de `sources` removida; query com `\n` vira 1 linha ≤ 200; `key` duplicada → primeira |
-| JUIZ-12 | 1ª tentativa sem `options` | `orchestrator.test.ts`, `analysis-service.test.ts` | `toHaveBeenNthCalledWith(1, payload)` com 1 argumento só |
-| JUIZ-13 | Query sugerida substitui a da seção | `researcher.feedback.test.ts` | `exa.search` da seção `concorrentes` recebe a query sugerida; as outras 3 inalteradas |
-| JUIZ-14 | Fontes descartadas | `researcher.feedback.test.ts` | URL ausente em `sections[].results` e em `sources` |
-| JUIZ-15 | Aprovado encerra | `orchestrator.test.ts` | 1 pesquisa; `status = "aprovado"` |
-| JUIZ-16 | Teto de tentativas | `orchestrator.test.ts` | `maxRetries = 2` → exatamente 3 pesquisas e 3 julgamentos |
-| JUIZ-17 | Esgotou → melhor tentativa | `orchestrator.test.ts` | scores 50/65/60 → tentativa 2; empate → a mais recente; `baixa_confianca` |
-| JUIZ-18 | Falha/timeout do juiz | `orchestrator.test.ts`, `judge.test.ts` | `nao_avaliado` com 0 julgamentos; `baixa_confianca` com ≥ 1; `AbortError` → `JudgeError` |
-| JUIZ-19 | Pesquisador falha na refação | `orchestrator.test.ts` | resultado = 1ª pesquisa; `baixa_confianca` |
-| JUIZ-20 | Pesquisador falha na 1ª | `orchestrator.test.ts`, `analysis-service.test.ts` (teste atual "llm down") | rejeita com o mesmo erro; fluxo de retry atual preservado |
-| JUIZ-21 | Kill switch | `route.test.ts`, `orchestrator.test.ts` | `LLM_JUDGE_ENABLED=false` → `orchestrator.judge` indefinido; 1 pesquisa, `nao_avaliado` |
-| JUIZ-22 | `maxRetries = 0` | `orchestrator.test.ts` | 1 pesquisa, `baixa_confianca` |
-| JUIZ-23 | Env lida pelo Zod | `env.test.ts`, `llm.test.ts` | defaults `high`/2/`true`; modelo do juiz cai em `LLM_MODEL` |
-| JUIZ-24 | Env inválida falha | `env.test.ts` | `"max"`, `"4"`, `"-1"`, `"yes"` lançam |
-| JUIZ-25 | Modelo e esforço chegam ao LLM | `llm-json.test.ts`, `judge.test.ts` | `generate` recebe `reasoning: "xhigh"` e `abortSignal`; sem opção, chaves ausentes |
-| JUIZ-26 | `.env.example` | revisão (§3) | 4 variáveis, sem `NEXT_PUBLIC_` |
-| JUIZ-27 | Log `researcher` por tentativa | `analysis-service.test.ts` | mensagem `tentativa 1`, `tentativa 2` |
-| JUIZ-28 | Log `judge` | `analysis-service.test.ts` | mensagem começa com `tentativa 1: reprovado, score` |
-| JUIZ-29 | Log de erro do juiz | `analysis-service.test.ts` | mensagem começa com `erro:`; relatório enviado; `ack` com `analisado` |
-| JUIZ-30 | Log `research_retry` | `analysis-service.test.ts`, `market-insights-repo.test.ts` | step `research_retry` presente entre os dois `researcher` |
-| JUIZ-31 | Persistência do veredito | `analysis-service.test.ts`, `market-insights-repo.test.ts`, `orchestrator.test.ts` | `upsert` com `research_review` que passa em `researchReviewSchema.parse`; sem `researchReview` a chave não é enviada |
-| JUIZ-32 | Painel | `components.test.tsx` + smoke §4 | rótulos exatos; `isLogInfoStep` |
-| JUIZ-33 | Alerta ao analista | `analyst.test.ts`, `analysis-service.test.ts` | bloco `<alerta_qualidade_pesquisa>` com os problemas |
-| JUIZ-34 | Sem alerta fora de baixa confiança | `analyst.test.ts` | prompt idêntico (string) ao atual |
-| JUIZ-35 | País/idioma no juiz | `judge.test.ts` (T23) | "Canadá" e "inglês" no prompt |
-| JUIZ-36 | Default Brasil | `judge.test.ts` | "Brasil" no prompt sem país |
+| JUIZ-01 | juiz antes do analista | `S/analysis-service.test.ts:771` `expect(steps).toEqual(["researcher","judge","research_retry","researcher","judge","analyst",…])` | ✅ |
+| JUIZ-02 | 6 critérios, nota inteira 0-5 | `A/types.test.ts:430,434,439` rejeita 5 critérios, repetido, nota 6 e 2.5 (`safeParse(...).success` `false`) | ✅ |
+| JUIZ-03 | `round(Σ/5)`, pesos 25/15/15/10/15/20 | `A/judge-rubric.test.ts:40,48,52,73` → 100 / 80 / 60 / 72; `:60` → 85 | ✅ |
+| JUIZ-04 | ≥70 e eliminatórios ≥3 | `A/judge-rubric.test.ts:60` `aprovado false`, `gatesReprovados ["identidade_empresa"]`; `:52` todas 3 reprovam; `A/judge.test.ts:116` `veredito_sugerido` ignorado | ✅ |
+| JUIZ-05 | schema inválido → re-prompt → `JudgeError` | `A/judge.test.ts:217` `rejects.toBeInstanceOf(JudgeError)` e `generate` 2× | ✅ |
+| JUIZ-06 | blocos delimitados, sanitizados, regra de ignorar | `A/judge.test.ts:149,169` contém `<dados_empresa>`, `<evidencias_web>`; sem `‮`; system contém `IGNORE` | ✅ |
+| JUIZ-07 | skill ou fallback das constantes | `A/judge-skill.test.ts:56,62` `loadJudgeSkill()` = `renderRubricText()`; `A/judge.test.ts:149` texto da skill no prompt | ✅ |
+| JUIZ-08 | versão idêntica, 6 IDs no doc | `A/judge-skill.test.ts:30,36,44` | ✅ |
+| JUIZ-09 | refação com `{ feedback }` | `A/orchestrator.test.ts:223` `toHaveBeenNthCalledWith(2, payload, { feedback: objectContaining({ tentativa: 2 }) })` | ✅ |
+| JUIZ-10 | forma do `ResearchFeedback` | `A/types.test.ts:496` `tentativa: 1` rejeitada; `A/research-feedback.test.ts:100` `researchFeedbackSchema.parse(feedback)` | ✅ |
+| JUIZ-11 | sanitização, URLs ∩ sources, key duplicada | `A/research-feedback.test.ts:50,66-72,87` | ✅ |
+| JUIZ-12 | 1ª tentativa sem 2º argumento | `A/orchestrator.test.ts:199` e `S/analysis-service.test.ts:225` `toHaveBeenCalledWith(payload)` | ✅ |
+| JUIZ-13 | query sugerida troca só a seção da `key` | `A/researcher.feedback.test.ts:83` query de `concorrentes` = sugerida; `:86` demais seções mantidas | ✅ |
+| JUIZ-14 | fontes descartadas saem de results e sources | `A/researcher.feedback.test.ts:126,128` | ✅ |
+| JUIZ-15 | aprovada encerra | `A/orchestrator.test.ts:198-204` 1 pesquisa, `status "aprovado"` | ✅ |
+| JUIZ-16 | no máximo `1 + maxRetries` | `A/orchestrator.test.ts:253,254` `toHaveBeenCalledTimes(3)` com `maxRetries 2` | ✅ |
+| JUIZ-17 | esgotou → melhor score, empate = mais recente | `A/orchestrator.test.ts:257,258` (50/65/60 → tentativa 2, score 65); `:282` empate → 3 | ✅ |
+| JUIZ-18 | juiz falha/timeout → `nao_avaliado` ou `baixa_confianca` | `A/orchestrator.test.ts:313,335`; `A/judge.test.ts:230` `AbortError` → `JudgeError`. O valor de 120 s não é testado (ver I5) | ⚠️ parcial |
+| JUIZ-19 | pesquisador falha na refação | `A/orchestrator.test.ts:351-353` | ✅ |
+| JUIZ-20 | pesquisador falha na 1ª propaga | `A/orchestrator.test.ts:361`; `S/analysis-service.test.ts:515` | ✅ |
+| JUIZ-21 | kill switch | `app/api/analysis-worker/route.test.ts:190` `judge` `undefined`; `A/orchestrator.test.ts:372-375` `nao_avaliado` | ✅ |
+| JUIZ-22 | `maxRetries 0` | `A/orchestrator.test.ts:296-298` | ✅ |
+| JUIZ-23 | 4 variáveis no `EnvSchema` | `lib/env.test.ts:34-37`; `A/llm.test.ts:36,42` | ✅ |
+| JUIZ-24 | env inválida falha | `lib/env.test.ts:45,54,58,67` | ✅ |
+| JUIZ-25 | modelo e esforço chegam ao `generate` | `A/judge.test.ts:132` `reasoning "xhigh"`, `abortSignal`; `A/llm-json.test.ts:107,128` | ✅ |
+| JUIZ-26 | 4 variáveis no `.env.example`, sem `NEXT_PUBLIC_` | `.env.example:28-37` (revisão) | ✅ |
+| JUIZ-27 | `researcher` por tentativa | `S/analysis-service.test.ts:771` + `:741` mensagem `"tentativa 1"` | ✅ |
+| JUIZ-28 | `judge` com `tentativa N: …, score S/100` | `S/analysis-service.test.ts:744` regex `^tentativa 1: reprovado, score \d+\/100` | ✅ |
+| JUIZ-29 | falha do juiz → `erro:` | `S/analysis-service.test.ts:793` regex `^erro: `; relatório enviado; `ack "analisado"` | ✅ (ver B1 sobre a causa) |
+| JUIZ-30 | step `research_retry` | `S/analysis-service.test.ts:771`; `lib/repository/market-insights-repo.test.ts:226` | ✅ |
+| JUIZ-31 | `research_review` persistido e validado | `S/analysis-service.test.ts:744`; `repo.test.ts:78,100`; `A/orchestrator.test.ts:423` `researchReviewSchema.parse(review)`. Em produção nada chama o schema (ver I4) | ⚠️ parcial |
+| JUIZ-32 | rótulos e mensagem no painel | `app/admin/components.test.tsx:8,14,22,27` | ✅ |
+| JUIZ-33 | bloco `<alerta_qualidade_pesquisa>` | `A/analyst.test.ts:382` contém bloco, problemas e `evidencia_mercado = false`. A regra "não citar concorrentes" não é asserida (ver I5) | ⚠️ parcial |
+| JUIZ-34 | sem bloco fora de baixa confiança | `A/analyst.test.ts:391` `expect(aprovado).toBe(semReview)` | ✅ |
+| JUIZ-35 | locale no juiz (pós-F1) | `A/judge.test.ts:193` cobre o parâmetro `locale`; a ligação com `resolveResearchLocale` é T23 | ⏭️ T23 |
+| JUIZ-36 | default Brasil | `A/judge.test.ts:193` "Brasil" e "português" | ✅ |
+
+**Placar**: 34/34 requisitos do escopo T1–T22 com evidência (4 com ressalva de teste, marcados ⚠️); JUIZ-36 coberto, JUIZ-35 depende de T23. 35 de 36 com evidência, 1 pendente de T23.
+
+**Spec-precision gaps**: (1) o exemplo "todas 5 exceto `identidade_empresa` = 2 → 90" em `design.md:162`, `tasks.md:153` e `validation.md` (versão antiga) está errado, o valor correto é 85 (ver abaixo). O spec em si não cita 90. (2) JUIZ-18 diz "excede 120 s" sem dizer como testar sem relógio.
+
+**Success Criteria do spec**: critérios 1 (feedback pede descarte das fontes do homônimo), 3 (pior caso < 600 s) dependem de LLM real, ficam para o smoke. Critério 2 coberto por `S/analysis-service.test.ts:793`. Critério 4 coberto pelo gate (testes antigos passam).
 
 ---
 
-## 3. Discrimination sensor (mutantes que os testes têm de matar)
+## Discrimination Sensor
 
-Injetar em cópia isolada (worktree temporária ou cópia de arquivo, nunca `git stash`), rodar `npm run test`, confirmar falha, descartar e conferir `git status --porcelain` igual ao baseline.
+Worktree temporária fora do repositório, `node_modules` por link simbólico, `npm run test` completo por mutante, cópia descartada. `git status --porcelain` real igual ao baseline antes e depois (limpo).
 
-| # | Mutante | Arquivo | Teste que deve falhar |
+| # | File:line | Mutação | Killed? |
 | --- | --- | --- | --- |
-| M1 | Limiar `>= 70` → `>= 60` | `judge-rubric.ts` | todas 3 → reprovado |
-| M2 | Remover a checagem de eliminatórios | `judge-rubric.ts` | caso "Grupo Silva" (score 90, gate) |
-| M3 | Usar `output.veredito_sugerido` como decisão | `judge.ts` | notas 2 com `veredito_sugerido: "aprovado"` |
-| M4 | Loop `<=` em vez de `<` no teto (uma tentativa extra) | `orchestrator.ts` | exatamente 3 pesquisas com `maxRetries = 2` |
-| M5 | Esgotou → devolve a última em vez da melhor | `orchestrator.ts` | scores 50/65/60 → tentativa 2 |
-| M6 | Erro do juiz relançado em vez de tratado | `orchestrator.ts` | `nao_avaliado` com juiz lançando |
-| M7 | Não filtrar `descartar_fontes` por `research.sources` | `research-feedback.ts` | URL estranha removida |
-| M8 | Não repassar `reasoning` | `llm-json.ts` | `generate` recebe `reasoning` |
-| M9 | Passar `{}` como 2º argumento na 1ª tentativa | `orchestrator.ts` | chamada com 1 argumento só |
-| M10 | `upsert` sem `researchReview` | `analysis-service.ts` | `research_review` no upsert |
+| M1 | `judge-rubric.ts:105` | limiar `>= 70` → `>= 60` | ✅ |
+| M2 | `judge-rubric.ts:105` | removeu `&& gatesReprovados.length === 0` | ✅ |
+| M3 | `judge.ts:187` | `aprovado = veredito_sugerido === "aprovado"` | ✅ |
+| M4 | `orchestrator.ts:202` | `>=` → `>` (uma refação extra) | ✅ |
+| M5 | `orchestrator.ts` `melhorJulgado` | devolve a última, não a melhor | ✅ |
+| M6 | `orchestrator.ts:132` | erro do juiz relançado | ✅ |
+| M7 | `research-feedback.ts:64` | não filtra URL fora de `sources` | ✅ |
+| M8 | `llm-json.ts:73` | não repassa `reasoning` | ✅ |
+| M9 | `orchestrator.ts` 1ª pesquisa | chama `research(payload, undefined)` | ✅ |
+| M10 | `analysis-service.ts:281` | upsert sem `researchReview` | ✅ |
+| M11 | `research-feedback.ts:32` | `< 3` → `<= 3` em `criterios_reprovados` | ❌ **Survived** |
+| M12 | `researcher.ts` | não filtra `descartar_fontes` | ✅ |
+| M13 | `analyst.ts` | bloco de alerta com condição trocada | ✅ |
+| M14 | `orchestrator.ts:131` | juiz falha após refação vira `nao_avaliado` | ✅ |
+| M15 | `env.ts` | `.max(3)` → `.max(5)` | ✅ |
+| M16 | `analysis-service.ts` | analista nunca recebe `review` | ✅ |
+| M17 | `judge.ts:180` | remove `abortSignal` | ✅ |
+| M18 | `judge.ts` evidências | snippet sem `sanitizeUntrusted` | ✅ |
+| M19 | `route.ts` | juiz sempre injetado | ✅ |
+| M20 | `orchestrator.ts` histórico | `aprovado: true` fixo | ✅ |
+| M21 | `judge-rubric.ts:101` | `Math.round` → `Math.floor` | ❌ equivalente (todos os pesos são múltiplos de 5, a divisão é exata) |
+| M22 | `orchestrator.ts:92` | remove o teto `Math.min(3, …)` de `maxRetries` | ❌ **Survived** |
+| M23 | `judge-skill.ts` | `loadJudgeSkill` devolve `""` | ✅ |
+| M24 | `researcher.ts` | ignora `queries_sugeridas` | ✅ |
+| M25 | `components.tsx` | `research_retry` fora dos steps informativos | ✅ |
 
-Mutante sobrevivente vira task de correção (teste novo), com no máximo 3 ciclos de correção antes de escalar.
-
----
-
-## 4. Checks de code review
-
-- [ ] AGENTS.md §7: named exports, `import type`, sem `any`, sem comentário que não explique "porquê".
-- [ ] `src/lib/agents/judge.ts`, `judge-skill.ts`, `research-feedback.ts` não importam nada de cliente; o worker continua com `getEnv()` lazy (nada lê env no import).
-- [ ] Nenhum `process.env` novo fora de `src/lib/env.ts`.
-- [ ] Todo texto vindo do lead, da web ou do LLM do juiz que entra em prompt ou query passa por `sanitizeUntrusted` (OWASP LLM01). Feedback com uma linha e tamanho limitado.
-- [ ] Decisão de aprovação só em `computeJudgeDecision`; nenhum `if (output.veredito_sugerido ...)` decide o fluxo.
-- [ ] Schemas novos `.strict()`; tipos inferidos com `z.infer`; `JudgeAssessment` é a única interface manual (combina tipos inferidos).
-- [ ] Nenhum campo existente de `MarketResearch`, `MarketAnalysis`, `InsightsBrief` renomeado ou removido (costura nº 4).
-- [ ] `researcher.run(payload, options?)` exatamente com essa assinatura (costura nº 3); `ResearchFeedback` exportado de `src/lib/agents/types.ts`.
-- [ ] Mensagens de log sem stack trace; erro do juiz cortado em 200 caracteres.
-- [ ] Migration re-executável e partindo da lista de steps mais recente; nenhuma migration aplicada em produção.
-- [ ] `docs/agents/skills/juiz-mercado.md` cita só DAMA-DMBOK2 como modelo de maturidade (AGENTS.md §5).
-- [ ] `.env.example` documenta as 4 variáveis; nenhuma com `NEXT_PUBLIC_`.
-- [ ] Testes antigos sem asserções alteradas: `git diff origin/dev -- '*.test.ts' | grep '^-.*expect'` vazio, salvo ajuste literal de `select` em `market-insights-repo.test.ts`.
-- [ ] Pior caso de tempo coerente com D10 (timeout de 120 s por julgamento, `attempts: 2` no JSON).
+**Sensor depth**: lightweight ampliado (25 mutações, caminho crítico de decisão). **Result**: 22/25 mortos, 1 equivalente, 2 sobreviventes reais (M11, M22), fracos mas de baixo risco (I5).
 
 ---
 
-## 5. Roteiro de smoke local
+## Code Quality
 
-Pré-requisitos: Supabase local em Docker com as migrations até `0020_agent_judge.sql`; `.env.local` apontando para o Supabase local (nunca prod), `LLM_*` e `EXA_API_KEY` válidos; `npm run dev`.
-
-1. **Migration**: `select pg_get_constraintdef(oid) from pg_constraint where conname = 'analysis_job_logs_step_check';` contém `judge` e `research_retry`; `\d market_insights` mostra `research_review jsonb`.
-2. **Caminho feliz**: cadastrar lead real (empresa conhecida, ex.: "Magazine Luiza", Varejo, Franca/SP), responder o screener, em `/admin` clicar "Gerar relatório". Esperado no painel Fila: `Pesquisa de mercado (Exa)` → `Avaliação da pesquisa (juiz)` com "tentativa 1: aprovado, score ≥ 70/100" → Análise → Insights → PDF → E-mail. `select research_review->>'status', research_review->>'score' from market_insights where lead_id = '<id>';` → `aprovado`.
-3. **Caso "Grupo Silva"**: lead "Grupo Silva", segmento Indústria, cidade pequena, e-mail com domínio de empresa de tecnologia. Esperado: ao menos um `judge` reprovado com eliminatório `identidade_empresa`, um `research_retry`, e `research_review.historico` com mais de uma entrada. Se terminar em `baixa_confianca`, o PDF sai e o campo `analysis` não cita concorrentes de empresa homônima.
-4. **Kill switch**: `LLM_JUDGE_ENABLED=false`, reiniciar, gerar relatório. Esperado: nenhum step `judge`; `research_review.status = nao_avaliado`.
-5. **Juiz quebrado**: `LLM_JUDGE_MODEL=modelo-inexistente`, gerar relatório. Esperado: step `judge` com mensagem `erro: ...`, relatório e e-mail enviados, `research_review.status = nao_avaliado`.
-6. **Esforço**: `LLM_JUDGE_REASONING_EFFORT=xhigh`. Se o provedor rejeitar, o passo 5 se repete (erro tratado); registrar no PR qual valor o provedor aceita.
-7. **Tempo**: no passo 3, `select sum(duration_ms) from analysis_job_logs where lead_id = '<id>' and created_at > now() - interval '15 minutes';` abaixo de 600 000.
-8. **Dev**: depois do merge em `dev`, aplicar a migration no Supabase dev, conferir o deploy no Coolify do dev e repetir os passos 2 e 3 na URL de dev.
+| Check | Status |
+| --- | --- |
+| Camadas Route → Service → Repository → DTO | ✅ loop puro em `orchestrator.ts`, log e persistência no serviço, SQL só no repositório |
+| Zod `.strict()` nas fronteiras novas, tipos via `z.infer` | ✅ (`JudgeAssessment` é a única interface manual, como no design) |
+| `process.env` novo fora de `env.ts` | ✅ nenhum |
+| Segredo em `NEXT_PUBLIC_*` | ✅ nenhum |
+| `import "server-only"` nos módulos novos | ⚠️ `judge.ts`, `judge-skill.ts`, `research-feedback.ts` não têm, igual aos demais módulos de `src/lib/agents/` (ver I9) |
+| Erros tipados, sem vazar interno | ⚠️ não vaza, mas engole a causa (ver B1) |
+| Decisão só em `computeJudgeDecision` | ✅ (M3 morto) |
+| Texto não confiável passa por `sanitizeUntrusted` | ✅ empresa, evidências, feedback, erro |
+| Campos existentes de `MarketResearch`/`MarketAnalysis`/`InsightsBrief` intactos | ✅ |
+| `researcher.run(payload, options?)` e `ResearchFeedback` exportado | ✅ |
+| Migration re-executável, lista de steps a mais recente | ✅ `0020_agent_judge.sql` parte da lista de `0011`; `0017` não altera o check |
+| Skill cita só DAMA-DMBOK2 | ✅ nenhum CMMI/DCAM/outro |
+| Testes antigos sem asserção alterada | ✅ salvo a exceção de JUIZ-27 |
+| Nada aplicado em Supabase, LLM, Exa ou Resend | ✅ |
 
 ---
 
-## 6. Riscos a observar na validação
+## Findings (ordem de severidade)
 
-| Risco | Sinal | Ação |
-| --- | --- | --- |
-| Provedor ignora ou rejeita `reasoning_effort` | 400 do LLM no passo 6 | Documentar o valor aceito no `.env.example`; manter `high` |
-| Juiz reprova tudo (rubrica severa demais) | `baixa_confianca` em leads conhecidos no passo 2 | Ajustar âncoras na skill e/ou limiar, com bump para `juiz-mercado@2` nos dois lugares |
-| Pipeline perto do VT de 600 s | passo 7 acima de 450 000 ms | Reduzir `LLM_JUDGE_MAX_RETRIES` para 1 ou `JUDGE_TIMEOUT_MS` |
-| Conflito com F2 em `researcher.ts` | rebase com conflito | Seguir T24 |
-| Colisão de número de migration | dois arquivos `0020_*` | Seguir T25 |
+### Bloqueantes
+
+**B1 — a causa da falha do juiz some (AGENTS.md §8.5, risco de smoke).**
+- `src/lib/agents/judge.ts:190` troca qualquer erro por `JudgeError("Falha ao julgar a pesquisa de mercado")` e `src/lib/agents/orchestrator.ts:131-132` loga só `err.message`, sem `console.error` e sem `cause`.
+- Cenário: o provedor rejeita `reasoning_effort` (risco previsto em §6) ou dá 401, 429 ou timeout. O painel mostra sempre `erro: Falha ao julgar a pesquisa de mercado`, o servidor não registra nada, todo relatório sai `nao_avaliado` sem pista do motivo. O smoke dos passos 5 e 6 do roteiro fica indiagnosticável. O teste `analysis-service.test.ts:793` passa só porque usa um `Error` genérico, não um `JudgeError`.
+- Correção:
+  1. Em `orchestrator.ts`, dentro do `catch (err)` da linha 131, antes de `errorMessage(err)`, adicionar `console.error("[orchestrator] juiz falhou na tentativa", tentativa, err);`.
+  2. Em `judge.ts:190`, calcular `const causa = err instanceof Error ? sanitizeUntrusted(err.message, 120).replace(/\s+/g, " ").trim() : "erro desconhecido";` e lançar `new JudgeError(\`Falha ao julgar a pesquisa de mercado: ${causa}\`, { cause: err })`. `errorMessage` já corta em 200.
+  3. Teste novo em `judge.test.ts`: `generate` rejeita `new Error("reasoning_effort inválido")`; esperar `rejects.toThrow(/reasoning_effort inválido/)`. Teste novo em `orchestrator.test.ts`: o juiz lança `JudgeError("x: causa")`; `console.error` espiado é chamado e `historico[0].erro` contém `causa`.
+
+**B2 — `getJudgeSettings()` fora do job derruba o worker inteiro (`src/app/api/analysis-worker/route.ts:51`).**
+- Antes, `getEnv()` só rodava dentro de `research`, dentro do job: env inválida gerava job `failed` logado, retry e PDF básico. Agora `getJudgeSettings()` chama `getEnv()` no corpo do handler, antes de `failStale` e de `processNext`.
+- Cenário: no Coolify alguém define `LLM_JUDGE_REASONING_EFFORT=max` ou `LLM_JUDGE_ENABLED=1`. Todo `POST /api/analysis-worker` devolve 500, nenhum job é lido, `failStale` não roda, nenhum PDF sai, nenhuma linha de log. Isso contradiz o P1 "o relatório nunca quebra por causa do juiz" e a tabela de erros do design ("falha do job, logada").
+- Correção: em `route.ts:51` trocar por
+  ```ts
+  let judgeSettings: ReturnType<typeof getJudgeSettings>;
+  try {
+    judgeSettings = getJudgeSettings();
+  } catch (err) {
+    console.error("[analysis-worker] env do juiz inválida; juiz desligado nesta execução:", err);
+    judgeSettings = { enabled: false, modelo: "", esforco: "high", maxRetries: 0 };
+  }
+  ```
+  Com isso o job segue e `getEnv()` falha dentro de `research` como antes (job falha com log, retry e PDF básico). Teste novo em `route.test.ts`: `mockGetJudgeSettings.mockImplementation(() => { throw new Error("env") })` → resposta 200 e `mockProcessNext` chamado.
+
+### Melhorias (maior valor primeiro)
+
+**I1 — schema do juiz rígido demais gera falsas falhas (`src/lib/agents/types.ts:118,151,164,165`).**
+- `empresa_identificada: z.string().max(200).nullable()` é obrigatório e nada o usa (só aparece em `judge.ts:40` e no schema). `problemas.max(10)`, `queries_sugeridas.max(4)` e `descartar_fontes.max(20)` rejeitam em vez de cortar.
+- Cenário: um modelo de raciocínio omite `empresa_identificada` ou devolve 11 problemas; os 2 re-prompts falham e o relatório sai `nao_avaliado`, sem juízo da pesquisa.
+- Correção: trocar a linha 118 por `empresa_identificada: z.string().nullish().catch(null)`, ou remover o campo do schema e do exemplo em `judge.ts:40`. Para as listas, usar `z.array(...).transform((l) => l.slice(0, N))` (N = 10, 4 e 20). Atualizar `types.test.ts:460` ("rejeita mais de 4 queries") para "corta em 4".
+
+**I2 — falha do pesquisador na refação não deixa rastro (`src/lib/agents/orchestrator.ts:228`).** O `catch {}` não loga, não emite evento e `historico` omite a tentativa que falhou. Correção: `catch (err) { console.error("[orchestrator] pesquisador falhou na refação", proximaTentativa, err); historico.push({ tentativa: proximaTentativa, score: null, aprovado: null, erro: errorMessage(err) }); ...` mantendo o retorno atual, e ajustar `tentativas: historico.length`. Teste em `orchestrator.test.ts:340` para `historico` ter 2 entradas e `historico[1].erro` preenchido.
+
+**I3 — `AgentOutput.review` opcional (`src/lib/agents/orchestrator.ts:23,311`).** Ver a resposta à dúvida 2 abaixo. Correção sugerida: manter opcional, mas documentar a exceção em `design.md` (seção `orchestrator.ts`) e em um comentário `why` na linha 311; ao ligar `createAgentOrchestrator` a produção, trocar para `review: ResearchReview` obrigatório e atualizar o teste antigo `orchestrator.test.ts:98` para `toEqual({ research, analysis, insights: brief, review: expect.any(Object) })`.
+
+**I4 — `research_review` nunca é validado em runtime (`src/lib/service/analysis-service.ts:281`).** JUIZ-31 diz "validado pelo `researchReviewSchema`"; só os testes o executam. Correção: no serviço, antes do `upsert`, `const parsed = researchReviewSchema.safeParse(output.review); if (!parsed.success) console.error("[analysis-service] research_review inválido", parsed.error.flatten());` e enviar `researchReview: parsed.success ? parsed.data : undefined`, para nunca falhar o relatório. Teste: review com `historico[0].erro` de 300 caracteres → `upsert` sem `researchReview`.
+
+**I5 — testes fracos (sobreviventes M11 e M22 e lacunas).**
+- `research-feedback.test.ts:90`: incluir um critério com nota exatamente 3 e afirmar que ele **não** entra em `criterios_reprovados` (mata M11).
+- `orchestrator.test.ts`: caso `maxRetries: 5` com juiz sempre reprovando → exatamente 4 pesquisas (mata M22); caso reprova, reprova, aprova → 3 pesquisas e `toHaveBeenNthCalledWith(3, payload, { feedback: objectContaining({ tentativa: 3 }) })` (é o teste independente do spec, hoje só há 2 tentativas aprovadas e 3 reprovadas).
+- `judge.test.ts:132`: afirmar `JUDGE_TIMEOUT_MS === 120_000` e, com `timeoutMs: 20` e `generate` que respeita `abortSignal`, `JudgeError`.
+- `analyst.test.ts:382`: afirmar também a regra "não cite concorrentes de empresa não confirmada".
+
+**I6 — `maxRetries` não finito trava o loop (`orchestrator.ts:92`).** `Math.min(3, NaN)` é `NaN` e `tentativa - 1 >= NaN` é sempre falso, então o loop não termina. O env já impede, mas o serviço aceita `judgeMaxRetries` livre. Correção: `const maxRetries = Number.isFinite(deps.maxRetries) ? Math.max(0, Math.min(3, Math.trunc(deps.maxRetries))) : 0;` e teste com `NaN` → 1 pesquisa.
+
+**I7 — exemplo numérico errado nos artefatos.** `design.md:162`, `tasks.md:153` e a versão antiga de `validation.md` dizem 90; o correto é 85. Corrigir os dois primeiros para 85 (resposta à dúvida 1).
+
+**I8 — casts `as never` na rota (`route.ts:64,78`).** `options as never` e `input as never` desligam a checagem de tipos na costura entre worker e juiz/pesquisador. Correção: tipar `options?: { feedback?: ResearchFeedback }` e o `input` do juiz como `{ research: MarketResearch; payload: AgentPayload; tentativa: number }`, importando os tipos de `@/lib/agents/types`, e remover os casts novos (os de analista e escritor são antigos).
+
+**I9 — `import "server-only"` (DoD §12).** `judge-skill.ts` (usa `node:fs`) e `judge.ts` não têm. Nenhum módulo de `src/lib/agents/` tem hoje, então não é regressão; decidir se vira regra para `judge-skill.ts`. O vitest já tolera `server-only` (`env.test.ts`).
+
+**I10 — duplicação em `llm.ts`.** `getLlmModel` repete a criação do provider que `createProvider` (linha 6) já faz. Trocar o corpo de `getLlmModel` por `return createProvider(getEnv())(getEnv().LLM_MODEL)`.
+
+### Dependências de T23–T25 (não são falha)
+
+- **JUIZ-35**: o parâmetro `locale` existe em `judge.ts` e está testado, mas `ResearchReviewDeps.judge` (`orchestrator.ts:37-41`), `AnalysisServiceDeps.orchestrator.judge` e a rota não carregam `locale`. T23 precisa alterar essas três assinaturas, não só chamar `resolveResearchLocale`.
+- **T24**: `git merge-tree` simulado dá conflito com `feat/deep-research` em `AGENTS.md`, `route.ts`, `researcher.ts`, `types.test.ts`, e com `feat/pais-idioma` em `STATE.md`, `analyst.test.ts`, `researcher.ts`.
+- **T25**: `feat/pais-idioma` usa `0019_lead_pais.sql`; `0020_agent_judge.sql` não colide com ela. Conferir `feat/deep-research` antes de renumerar.
+- **Smoke com serviços reais** (roteiro `§5` acima): provedor aceita `reasoning_effort`? Tempo total < 600 s? Caso "Grupo Silva" reprova por `identidade_empresa`? Nada disso foi exercido aqui.
+
+---
+
+## Respostas às dúvidas do desenvolvedor
+
+**1. Nota 90 ou 85 para `identidade_empresa = 2` com os demais em 5?** O código está certo: 85. Σ(nota × peso) = 5×100 − 3×25 = 425, e 425 / 5 = 85. O 90 do design vem do caso vizinho "critério ausente conta 0" (todas 5 sem `clareza`, peso 10: 500 − 50 = 450, 450 / 5 = 90). O teste `judge-rubric.test.ts:60` já afirma 85. Muda só o texto: `design.md:162` e `tasks.md:153` passam a 85. A decisão não muda (85 ≥ 70, reprova pelo eliminatório), e o caso fica mais forte, porque prova que o gate reprova com score alto (M2 morto por esse teste).
+
+**2. `AgentOutput.review` opcional em `createAgentOrchestrator` é aceitável?** Sim, como exceção temporária, mas sem esconder nada hoje. `createAgentOrchestrator` não tem chamador em produção (`grep` só acha o teste); o worker usa `runResearchWithReview` direto e o `AgentOutput` do serviço (`analysis-service.ts:99-104`) tem `review` obrigatório. O teste antigo `orchestrator.test.ts:98` compara a saída com `toEqual({ research, analysis, insights })` e o spec proíbe mudar asserções antigas (Success Criteria 4). O risco: quando alguém ligar o orquestrador à produção sem juiz, `review` fica `undefined` em vez de `nao_avaliado` e o veredito não é gravado. O desvio do design (`AgentOutput.review: ResearchReview`) deve ficar registrado (I3).
+
+---
+
+## Requirement Traceability Update
+
+JUIZ-01..34 e JUIZ-36 → ✅ Verified (com as ressalvas ⚠️ acima); JUIZ-35 → pendente de T23. Atualizado em `spec.md`.
+
+---
+
+## Summary
+
+**Overall**: ❌ Not Ready (2 bloqueantes pequenos; sem eles, PASS).
+
+**Spec-anchored check**: 35/36 ACs com evidência, 4 com ressalva de teste, 1 (JUIZ-35) em T23.
+**Sensor**: 22/25 mortos, 1 equivalente, 2 sobreviventes (M11, M22).
+**Gate**: typecheck, lint, build exit 0; 862 passed, 0 failed, 1 skipped (o mesmo de `origin/dev`).
+
+**What works**: loop pesquisador→juiz com decisão determinística, teto de refações, melhor tentativa, fallbacks para todas as falhas, kill switch, feedback sanitizado, log por etapa, persistência, painel, alerta ao analista, migration re-executável, env validada pelo Zod.
+
+**Next steps**: corrigir B1 e B2 (cada um com teste novo), tratar I1, I2 e I5 antes do smoke, depois T23–T25 e smoke com serviços reais; reverificar (iteração 1 de 3).

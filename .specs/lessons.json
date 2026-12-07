@@ -3,25 +3,61 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 2,
+  "next_id": 5,
   "lessons": [
     {
-      "id": "L-001",
-      "key": "spec_precision_gap::repository layer sql state transitions queue read marks processando attempts 1 have no js unit test cover rpc bodies or assert them via integration instead of relying on code review",
-      "text": "Repository-layer SQL state transitions (queue read marks processando / attempts+1) have no JS unit test; cover RPC bodies or assert them via integration instead of relying on code review",
+      "id": "L-002",
+      "key": "spec_precision_gap::compute every worked numeric example with the real formula before writing it into design tasks or test plans",
+      "text": "Compute every worked numeric example with the real formula before writing it into design, tasks or test plans",
       "signal": "spec_precision_gap",
-      "scope": "",
+      "scope": "specs",
       "status": "candidate",
       "features": [
-        "report-observability"
+        "agente-juiz"
       ],
       "recurrence": 1,
       "harmful": 0,
       "evidence": [
-        "validation.md"
+        ".specs/features/agente-juiz/design.md:162 (specs)"
       ],
-      "created": "2026-08-31T15:54:20Z",
-      "last_seen": "2026-08-31T15:54:20Z"
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-003",
+      "key": "surviving_mutant::test threshold comparisons with a value exactly at the boundary not only below and above it",
+      "text": "Test threshold comparisons with a value exactly at the boundary, not only below and above it",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "agente-juiz"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M11 src/lib/agents/research-feedback.ts:32 (tests)"
+      ],
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-004",
+      "key": "surviving_mutant::test every input clamp or cap with a value beyond the cap not only values inside the range",
+      "text": "Test every input clamp or cap with a value beyond the cap, not only values inside the range",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "agente-juiz"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M22 src/lib/agents/orchestrator.ts:92 (tests)"
+      ],
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
     }
   ]
 }

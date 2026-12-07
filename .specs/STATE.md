@@ -22,10 +22,10 @@
 
 ## Handoff
 
-- **Feature**: metodologia-dmbok2 (.specs/features/metodologia-dmbok2) — **DONE (local)**
-- **Phase / Task**: Execute complete — T1–T16 commitados no branch `feat/metodologia-dmbok2` (01d16e3..c114e9c); Verifier PASS 35/35 ACs, sensor 35/35 mutantes mortos; smoke local PASS (3 leads + relatório real Saúde)
-- **Completed**: contrato v1.2 DMBOK2, régua única de estágios, módulo `src/lib/maturity/methodology.ts`, PDF e portal com índice/escala/nota/pesos setoriais, payload com peso ajustado (T15/T16), AGENTS.md §5 + ADR 011
-- **Next step**: validação manual do dono em http://localhost:3000/admin; depois push + PR para main (exige autorização)
+- **Feature**: agente-juiz (.specs/features/agente-juiz) — **verificada, FAIL (2 bloqueantes)**
+- **Phase / Task**: Execute T1–T22 commitados em `rsantosrhema/feat-agente-juiz`; Verifier independente em 2026-12-07: gate verde (862 testes), 35/36 requisitos com evidência, sensor 22/25 mortos
+- **Completed**: loop pesquisador→juiz, rubrica `juiz-mercado@1`, feedback sanitizado, log por etapa, `research_review`, painel, alerta ao analista, migration `0020`, docs e AD-013
+- **Next step**: corrigir B1 (causa da falha do juiz engolida) e B2 (`getJudgeSettings()` fora do job em `analysis-worker/route.ts`) com teste novo; tratar I1, I2 e I5 de `validation.md`; reverificar; depois T23–T25 (F1/F2) e smoke com serviços reais
 - **Blockers**: none
 - **Uncommitted files**: none
-- **Branch**: feat/metodologia-dmbok2
+- **Branch**: rsantosrhema/feat-agente-juiz
