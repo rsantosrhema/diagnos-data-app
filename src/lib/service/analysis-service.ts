@@ -14,6 +14,7 @@ import type {
 } from "@/lib/agents/types";
 import type { GeneratePdfInput } from "@/lib/service/screen-service";
 import { stripControlChars } from "@/lib/agents/sanitize";
+import { toPdfLocation } from "@/lib/geo/location-label";
 import { describeDimension } from "@/lib/maturity/methodology";
 
 export class AnalysisServiceError extends Error {
@@ -200,9 +201,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
   async function resolveLocation(leadId: string): Promise<PdfLocation | undefined> {
     try {
       const lead = await leadRepo.findById(leadId);
-      const city = lead?.city?.trim() ?? "";
-      const state = lead?.state?.trim() ?? "";
-      return city && state ? { city, state } : undefined;
+      return toPdfLocation(lead);
     } catch (err) {
       // Localização é informação auxiliar: uma falha de leitura nunca pode
       // impedir a geração do PDF.

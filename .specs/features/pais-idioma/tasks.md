@@ -641,10 +641,10 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: lead CA com cidade → `generatePdf` recebe `location: { city: "Toronto", state: null, pais: "CA" }`.
-- [ ] Teste: lead BR com cidade/UF → `location: { city, state, pais: "BR" }`.
-- [ ] Teste: falha do `findById` continua não bloqueando o PDF (teste atual).
-- [ ] Gate passa: `npx vitest run src/lib/service/analysis-service.test.ts`
+- [x] Teste: lead CA com cidade → `generatePdf` recebe `location: { city: "Toronto", state: null, pais: "CA" }`.
+- [x] Teste: lead BR com cidade/UF → `location: { city, state, pais: "BR" }`.
+- [x] Teste: falha do `findById` continua não bloqueando o PDF (teste atual).
+- [x] Gate passa: `npx vitest run src/lib/service/analysis-service.test.ts`
 
 **Tests**: unit
 **Gate**: quick
