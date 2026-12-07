@@ -34,6 +34,82 @@ export const researchSectionSchema = z
   .strict();
 export type ResearchSection = z.infer<typeof researchSectionSchema>;
 
+export const identidadeStatusSchema = z.enum([
+  "confirmada",
+  "provavel",
+  "nao_encontrada",
+]);
+export type IdentidadeStatus = z.infer<typeof identidadeStatusSchema>;
+
+export const identidadeEmpresaSchema = z
+  .object({
+    status: identidadeStatusSchema,
+    nome_pesquisado: z.string(),
+    pontuacao: z.number().min(0).max(1),
+    sinais: z.array(
+      z.enum(["nome", "nome_parcial", "segmento", "cidade", "estado", "dominio_email"]),
+    ),
+    site: z.string().optional(),
+    descricao: z.string().optional(),
+    fontes: z.array(z.string()),
+    verificacao_llm: z.enum(["sim", "nao", "incerto", "nao_executada"]),
+    dominio_email: z
+      .object({
+        uso: z.enum([
+          "ausente",
+          "ignorado_generico",
+          "ignorado_divergente",
+          "sem_resultado",
+          "confirmou",
+        ]),
+        dominio: z.string().optional(),
+      })
+      .strict(),
+  })
+  .strict();
+export type IdentidadeEmpresa = z.infer<typeof identidadeEmpresaSchema>;
+
+export const achadoPesquisaSchema = z
+  .object({
+    tema: z.string(),
+    pergunta: z.string(),
+    achado: z.string(),
+    fontes: z.array(z.string()).min(1),
+  })
+  .strict();
+export type AchadoPesquisa = z.infer<typeof achadoPesquisaSchema>;
+
+export const consultaPesquisaSchema = z
+  .object({
+    rodada: z.union([z.literal(1), z.literal(2)]),
+    tema: z.string(),
+    query: z.string(),
+    status: z.enum(["ok", "erro"]),
+    resultados: z.array(researchResultSchema),
+    error: z.string().optional(),
+  })
+  .strict();
+export type ConsultaPesquisa = z.infer<typeof consultaPesquisaSchema>;
+
+export const aprofundamentoSchema = z
+  .object({
+    metodologia: z.string(),
+    rodadas: z.number().int().min(0).max(2),
+    consultas: z.array(consultaPesquisaSchema),
+    achados: z.array(achadoPesquisaSchema),
+    lacunas: z.array(z.string()),
+    encerramento: z.enum([
+      "completo",
+      "orcamento_esgotado",
+      "tempo_esgotado",
+      "falha_llm",
+    ]),
+    feedback_aplicado: z.boolean(),
+    idioma: z.string(),
+  })
+  .strict();
+export type Aprofundamento = z.infer<typeof aprofundamentoSchema>;
+
 export const marketResearchSchema = z
   .object({
     empresa: z
@@ -46,6 +122,8 @@ export const marketResearchSchema = z
       .strict(),
     sections: z.array(researchSectionSchema),
     sources: z.array(z.string()),
+    identidade: identidadeEmpresaSchema.optional(),
+    aprofundamento: aprofundamentoSchema.optional(),
   })
   .strict();
 export type MarketResearch = z.infer<typeof marketResearchSchema>;
