@@ -355,8 +355,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Testes antigos do repo passam (ajustar só a string do `select` se o teste a compara literalmente)
-- [ ] Gate passa
+- [x] Testes antigos do repo passam (ajustar só a string do `select` se o teste a compara literalmente)
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
