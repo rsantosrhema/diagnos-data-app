@@ -369,11 +369,11 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: `{ city: "São Paulo", state: "SP" }` (sem `pais`) → `"São Paulo/SP"`; `{ city: "São Paulo", state: "SP", pais: "BR" }` → `"São Paulo/SP"`.
-- [ ] Teste: `{ city: "São Paulo", state: null, pais: "BR" }` → `null`; `{ city: " ", state: "SP" }` → `null`; `null` → `null`.
-- [ ] Teste: `{ city: "Toronto", state: null, pais: "CA" }` → `"Toronto, Canadá"`; `{ city: "", pais: "CA" }` → `null`; `{ city: "Lugar", pais: "XX" }` → `"Lugar, XX"`.
-- [ ] Teste: `toPdfLocation({ city: "Toronto", state: null, pais: "CA" })` → `{ city: "Toronto", state: null, pais: "CA" }`; `toPdfLocation({ city: "", state: "SP" })` → `undefined`.
-- [ ] Gate passa: `npx vitest run src/lib/geo/location-label.test.ts`
+- [x] Teste: `{ city: "São Paulo", state: "SP" }` (sem `pais`) → `"São Paulo/SP"`; `{ city: "São Paulo", state: "SP", pais: "BR" }` → `"São Paulo/SP"`.
+- [x] Teste: `{ city: "São Paulo", state: null, pais: "BR" }` → `null`; `{ city: " ", state: "SP" }` → `null`; `null` → `null`.
+- [x] Teste: `{ city: "Toronto", state: null, pais: "CA" }` → `"Toronto, Canadá"`; `{ city: "", pais: "CA" }` → `null`; `{ city: "Lugar", pais: "XX" }` → `"Lugar, XX"`.
+- [x] Teste: `toPdfLocation({ city: "Toronto", state: null, pais: "CA" })` → `{ city: "Toronto", state: null, pais: "CA" }`; `toPdfLocation({ city: "", state: "SP" })` → `undefined`.
+- [x] Gate passa: `npx vitest run src/lib/geo/location-label.test.ts`
 
 **Tests**: unit
 **Gate**: quick
