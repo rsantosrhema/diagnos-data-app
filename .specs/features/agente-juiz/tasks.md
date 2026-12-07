@@ -630,7 +630,7 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Gate passa
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
