@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 16,
+  "next_id": 17,
   "lessons": [
     {
       "id": "L-002",
@@ -256,6 +256,24 @@
       ],
       "created": "2026-11-24T21:44:18Z",
       "last_seen": "2026-11-24T21:44:18Z"
+    },
+    {
+      "id": "L-016",
+      "key": "surviving_mutant::when a route injects an agent into the service through a dynamic import add a route test that the injected function exists and builds the agent with the shared llm because the service skips a missing agent silently",
+      "text": "When a route injects an agent into the service through a dynamic import, add a route test that the injected function exists and builds the agent with the shared LLM, because the service skips a missing agent silently",
+      "signal": "surviving_mutant",
+      "scope": "src/app/api/analysis-worker",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M9 src/app/api/analysis-worker/route.ts:106 (src/app/api/analysis-worker)"
+      ],
+      "created": "2026-12-07T23:09:29Z",
+      "last_seen": "2026-12-07T23:09:29Z"
     }
   ]
 }

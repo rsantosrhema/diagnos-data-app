@@ -1,6 +1,96 @@
 # Arsenal Comercial Validation
 
-## Validation: Arsenal Comercial - PASS ✅ (iteração 3)
+## Validation: Arsenal Comercial sobre a nova `dev` - FAIL ❌ (iteração 4, pós-merge)
+
+**Date**: 2026-12-07
+**Spec**: `.specs/features/arsenal-comercial/spec.md`
+**Diff range**: `origin/dev...HEAD` (HEAD `ad0abef` = `feat/arsenal-comercial` validada PASS na iteração 3 + merge `f17bfbf` de `origin/dev` 7b13389 + `88404c8` migration 0021 + `ad0abef` teste juiz+Arsenal); mudanças do integrador em arquivos do Arsenal: `git diff 9eb2fbf HEAD`.
+**Verifier**: independent agent (author ≠ verifier)
+**Verdict**: ❌ **FAIL** pela regra do sensor (1 mutante sobrevivente na costura do merge). Nenhum defeito de código de produção encontrado: a ligação do agente comercial em `route.ts:106` existe e funciona, mas nenhum teste a exige. Um teste de ~15 linhas fecha o gap.
+
+### Gate (rodado por mim, HEAD `ad0abef`)
+
+| Comando | Resultado |
+| ------- | --------- |
+| `npm run typecheck` | exit 0 |
+| `npm run lint` | exit 0 (3 warnings `no-page-custom-font` em `src/app/layout.tsx`, pré-existentes) |
+| `npm run test` | exit 0: 97 arquivos passam, 3 pulados (smokes com `RUN_*`); 1279 testes passam, 5 pulados |
+| `npm run build` | exit 0 |
+
+Os 3 arquivos pulados são `arsenal-sample.smoke.test.ts`, `smoke-e2e-flow.test.ts` e `arsenal-smoke-flow.test.ts`, todos gated por env (sem chamada real).
+
+### O que a mescla poderia ter quebrado
+
+| Ponto | Resultado | Evidência |
+| ----- | --------- | --------- |
+| Loop pesquisador→juiz seguido do Arsenal no mesmo job | ✅ | `analysis-service.ts:291` (`runPipelineWithLogs`) e `:299` (`runCommercialStep`) em sequência; teste `analysis-service.test.ts` "juiz e Arsenal no mesmo job" afirma a lista exata `researcher, judge, research_retry, researcher, judge, analyst, writer, arsenal, pdf, email` e `upsert` com `arsenal` e `researchReview.status = "aprovado"` e `generatePdf` com `arsenal`. Mutantes M1, M2, M5, M14 mortos |
+| `baixa_confianca` repassa o review ao analista | ✅ | `analysis-service.ts:478`; teste "baixa confiança: analista recebe o review". M4 (`===` → `!==`) morto |
+| `research_review` validado antes de gravar | ✅ | `analysis-service.ts:292-298` e `:308`; M5 (remove o spread) morto por 8 testes |
+| Falha do Arsenal não derruba o relatório | ✅ | `analysis-service.ts:161-170`; M3 (`throw err`) morto |
+| `arsenal` sempre gravado, inclusive `null` | ✅ | `market-insights-repo.ts:62`; M7 (omitir a chave quando `undefined`) morto |
+| Logs de todos os steps | ✅ | `components.tsx:75-96` rótulos `arsenal`/`arsenal_failed`/`judge`/`research_retry`; `market-insights-repo.ts:41-55` tipo com os 16 steps; M8 (tira `arsenal_failed` de `LOG_ERROR_STEPS`) morto; M10 (duração `arsenal` fixa em 0) morto |
+| Localização com país no PDF + páginas do Arsenal | ✅ | `report-generator.ts:131` (`formatLocationLabel`) e `:600` (`buildArsenalPages`); M11 (`locationLabel` → `null`) morto; `admin-service.ts:167-182` repassa `arsenal` e `location`; M6 morto |
+| Migration `0021` | ✅ (estático) | `0021_market_insights_arsenal.sql:7-18`: `add column if not exists`, `drop constraint if exists`, CHECK com os 16 steps = os 12 da `0011` + `judge`, `research_retry` da `0020` + `arsenal`, `arsenal_failed`. Re-executável por construção. **Não executei no banco** (proibido na tarefa); a execução depois de 0019/0020 fica para o smoke da integração |
+| Os 3 testes antigos do Arsenal ajustados pelo integrador | ✅ legítimo | `analysis-service.test.ts:254, 822, 869`: só ganharam `researchReview: expect.objectContaining({ status: "nao_avaliado" })` no objeto exato do `upsert` (o `upsert` agora grava `research_review`) e o log `researcher` ganhou a mensagem `"tentativa 1"` (`:256`). Mantêm `arsenal`/`arsenal: null`, `status: "analisado"`, PDF com/sem `arsenal`. Nenhuma asserção do Arsenal foi enfraquecida, nenhum teste removido (`git diff 9eb2fbf HEAD` só acrescenta). Os outros ajustes (`pais: "BR"` em `location`, `mockOrchestrator({ commercial })`) são mecânicos |
+| Lessons e STATE | ✅ | `lessons.json`: L-002..L-015 sem IDs duplicados, `next_id` 16; L-010..L-015 são as L-002..L-007 do Arsenal renumeradas, todas `candidate` (nenhuma promoção indevida). `STATE.md`: AD-016/AD-017 presentes e coerentes com `spec.md`/ADR-012; nenhuma referência sobrando a AD-013/AD-014 nem a L-002..L-007 nos artefatos do Arsenal. AD-009 aparece duas vezes em `STATE.md:15,17`, mas já era assim em `origin/dev` |
+| Deploy standalone lê a skill SPIN | ✅ | `next.config.mjs:36` inclui `./docs/agents/**/*` para `/api/analysis-worker`, que cobre `docs/agents/skills/comercial/spin-selling.md`; o catálogo (`docs/comercial/*.json`) entra por import estático |
+
+### Spec-anchored
+
+46/46 ACs (ARS-01..ARS-46) seguem com teste passando no HEAD, sem teste removido ou enfraquecido. ARS-24 e ARS-43 (migration no banco) só por leitura estática nesta iteração; a evidência de banco da iteração 3 vale para o arquivo antes da renumeração (conteúdo idêntico exceto o cabeçalho e os steps `judge`/`research_retry`). **1 gap de precisão de spec**: nenhuma AC exige que o worker ligue o agente comercial (`route.ts:106`); a ligação existe só por convenção.
+
+### Discrimination Sensor (scratch worktree em `scratchpad/wt`, removido; `git status --porcelain` igual ao baseline)
+
+Sensor leve ampliado (14 mutantes) nos pontos de conflito do merge.
+
+| # | Arquivo | Mutação | Resultado |
+| - | ------- | ------- | --------- |
+| M1 | `analysis-service.ts:306` | remove `arsenal` do `upsert` | ✅ morto (7 falhas) |
+| M2 | `analysis-service.ts:314` | PDF recebe `output` sem `arsenal` | ✅ morto |
+| M3 | `analysis-service.ts:169` | falha do Arsenal relança o erro | ✅ morto |
+| M4 | `analysis-service.ts:478` | `=== "baixa_confianca"` → `!==` | ✅ morto |
+| M5 | `analysis-service.ts:308` | `researchReview` deixa de ser gravado | ✅ morto (8 falhas) |
+| M6 | `admin-service.ts:181` | download ignora `arsenal` persistido | ✅ morto |
+| M7 | `market-insights-repo.ts:62` | `arsenal` omitido quando `undefined` | ✅ morto |
+| M8 | `components.tsx:95` | `arsenal_failed` fora de `LOG_ERROR_STEPS` | ✅ morto |
+| **M9** | **`route.ts:106-111`** | **remove a injeção `commercial` do orquestrador do worker** | ❌ **SOBREVIVEU** (12/12 testes de `route.test.ts` passam) |
+| M10 | `analysis-service.ts:159` | duração do log `arsenal` fixa em 0 | ✅ morto |
+| M11 | `report-generator.ts:131` | `locationLabel` devolve `null` | ✅ morto |
+| M12 | `analysis-service.ts:151` | etapa do Arsenal nunca roda | ✅ morto |
+| M13 | `analysis-service.ts:192` | `buildPdfInput` sem `arsenal` | ✅ morto |
+| M14 | `analysis-service.ts:299` | `arsenal` fixo em `null` | ✅ morto |
+
+**Resultado**: 13/14 mortos. M9 em produção: o worker nunca chamaria o agente comercial, `arsenal` ficaria `null` em todo relatório, sem log `arsenal` nem `arsenal_failed` (o `if (!orchestrator.commercial) return null` em `analysis-service.ts:151` sai calado), e o PDF sairia sem as 3 páginas. O gate inteiro ficaria verde. Só o smoke real pegaria.
+
+### Ranked gaps
+
+**Bloqueante (fix task, regra do sensor)**
+
+1. `src/app/api/analysis-worker/route.test.ts` não testa a injeção de `commercial` (M9). Fix: acrescentar, dentro do `describe("POST /api/analysis-worker")` (junto de "injeta o LLM no pesquisador do worker"), um teste que (a) faz `vi.mock("@/lib/agents/commercial", () => ({ createCommercialAgent: agentMocks.createCommercialAgent }))` com `createCommercialAgent = vi.fn(() => ({ run: agentMocks.commercialRun }))` e `commercialRun = vi.fn().mockResolvedValue({ marcador: "arsenal" })` no `vi.hoisted` existente; (b) chama `POST(makeRequest())`, lê `capturedDeps.value as { orchestrator: { commercial?: (input: unknown) => Promise<unknown> } }`; (c) afirma `typeof deps.orchestrator.commercial === "function"`; (d) executa `await deps.orchestrator.commercial!({ payload: {}, analysis: {}, insights: {} })` e afirma `agentMocks.createCommercialAgent` chamado com `expect.objectContaining({ llm: modelo })` onde `modelo = agentMocks.getLlmModel.mock.results[0]?.value`, e `agentMocks.commercialRun` chamado com `{ payload: {}, analysis: {}, insights: {} }`. Reaplicar M9 e confirmar que o teste falha. Opcional: acrescentar uma AC curta em `spec.md` (P2 do pipeline) dizendo "WHEN o worker monta o orquestrador THEN SHALL injetar `commercial` criado com `getLlmModel()`" para fechar o gap de precisão.
+
+**Melhoria (não bloqueante)**
+
+2. Tempo do job contra o VT de 600 s (`0012_report_queue_retry_lock.sql:73`). `RESEARCH_REVIEW_BUDGET_MS = 300_000` (`orchestrator.ts:23`) é checado depois do juiz (`orchestrator.ts:246`); uma tentativa iniciada perto dos 299 s ainda gasta até 120 s de pesquisa + 120 s de juiz (`JUDGE_TIMEOUT_MS`, `judge.ts:24`) = ~540 s, e depois vêm analista, escritor e agora o Arsenal (`analysis-service.ts:299`), cada um com até 3 tentativas internas de `generateValidatedJson` e **sem `abortSignal`**. Caso típico medido na integração (340 s com 3 tentativas BR) + analista/escritor (~60-100 s) + Arsenal (~30-60 s) = ~430-500 s: cabe com ~100-170 s de margem. Pior caso passa de 600 s: a mensagem volta à fila e outro worker reprocessa o mesmo lead em paralelo (e-mail duplicado). Fix executável: em `analysis-service.ts`, `runCommercialStep` recebe `pipelineStart` e, no início, `if (Date.now() - pipelineStart > ARSENAL_DEADLINE_MS) { await logEventSafe(leadId, "arsenal_failed", "Arsenal pulado: tempo do job esgotado"); return null; }` com `const ARSENAL_DEADLINE_MS = 420_000;` no topo do arquivo; chamada em `:299` passa `pipelineStart`. Teste: relógio falso em 421 s antes do Arsenal, `commercial` com 0 chamadas, `logEvent` com `arsenal_failed`, `upsert` com `arsenal: null`, ack `analisado`. Esta correção cobre só o Arsenal; o teto de analista/escritor é anterior ao merge e fica fora.
+3. `src/lib/agents/commercial-skill.ts:1` não tem `import "server-only";` (Definition of Done, seção 12), ao contrário de `judge-skill.ts:1` e `research-skill.ts`. O módulo usa `node:fs` e `process.cwd()`. Fix: adicionar `import "server-only";` como primeira linha (com linha em branco depois) e rodar `npm run test`; se o Vitest reclamar do pacote, copiar o alias/mock que `judge-skill.test.ts` já usa.
+4. `src/app/admin/fila/page.tsx:80`: `statusDot("arsenal")` cai no verde "concluído" (`:82`) no meio do pipeline; o `judge` entrou na lista azul de "em andamento" mas o `arsenal` não. Fix: acrescentar `"arsenal"` ao array da linha 80. Cosmético.
+
+**Informativo**: smoke real com Exa + LLM ainda pendente (já registrado no Handoff); migration 0021 ainda não executada no banco depois de 0019/0020; `STATE.md` tem AD-009 duplicado desde a `dev`.
+
+### Summary (iteração 4)
+
+**Overall**: ❌ Not Ready (1 fix task bloqueante, pequeno e só de teste)
+
+**Spec-anchored check**: 46/46 ACs com teste passando; 1 gap de precisão (ligação do worker)
+**Sensor**: 13/14 mutantes mortos, 1 sobrevivente (M9)
+**Gate**: typecheck 0, lint 0, 1279 passed / 0 failed / 5 skipped (gated), build 0
+
+**What works**: a mescla manteve as duas features íntegras: loop do juiz e etapa do Arsenal no mesmo job com ordem de logs exata, `research_review` e `arsenal` gravados juntos, falha do Arsenal isolada, localização com país e páginas do Arsenal no mesmo PDF, CHECK da migration 0021 com os 16 steps, ADs e lessons renumeradas sem colisão.
+
+**Next steps**: aplicar o fix 1 (e, se o dono quiser, 2 a 4), re-verificar com M9 (nova rodada de até 3 iterações, a contar desta), depois smoke real e execução da 0021 no banco.
+
+---
+
+## Iteração 3, anterior ao merge com a `dev`: Arsenal Comercial - PASS ✅
 
 **Date**: 2026-11-24
 **Spec**: `.specs/features/arsenal-comercial/spec.md`
@@ -99,7 +189,7 @@ Scratch: `git worktree add --detach <scratchpad>/mut HEAD` (`0f6aa33`) com `node
 Mutantes que não aplicaram (regex sem efeito, `NOCHANGE`) foram refeitos de outra forma: N7 (descartado, coberto por N5/N5b e M22 da iteração 1) e M7 (refeito removendo `arsenalPageThree`). 
 
 **Sensor depth**: P0-expandido (26 mutantes aplicados: 7 sobreviventes da iteração 2 mais N4d/e/g/j e N5b, 5 dos pontos F2–F4, 8 de amostra antiga)
-**Result**: 26/26 killed — ✅ PASS
+**Resultado do sensor (iteração anterior)**: 26/26 killed — ✅ PASS
 
 ---
 

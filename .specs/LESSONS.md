@@ -98,6 +98,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: N5 src/lib/agents/commercial-types.ts:25 (truncation without word boundary survives) (schemas)
 - last seen: 2026-11-24T21:44:18Z
 
+### L-016 - When a route injects an agent into the service through a dynamic import, add a route test that the injected function exists and builds the agent with the shared LLM, because the service skips a missing agent silently
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `src/app/api/analysis-worker` · harmful: 0
+- features: arsenal-comercial
+- evidence: M9 src/app/api/analysis-worker/route.ts:106 (src/app/api/analysis-worker)
+- last seen: 2026-12-07T23:09:29Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
