@@ -30,7 +30,7 @@ export interface GeneratePdfInput {
   riskDimension: { name: string; nivel: number };
   imbalance: boolean;
   commercialAnswer: string;
-  location?: { city: string; state: string };
+  location?: { city: string; state: string | null; pais?: string };
   analysis?: MarketAnalysis;
   insights?: InsightsBrief;
 }

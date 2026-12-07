@@ -694,7 +694,7 @@ function metaDot(key: string) {
 function locationLabel(location: GeneratePdfInput["location"]): string | null {
   if (!location) return null;
   const city = location.city.trim();
-  const state = location.state.trim();
+  const state = (location.state ?? "").trim();
   if (city === "" || state === "") return null;
   return `${city}/${state}`;
 }

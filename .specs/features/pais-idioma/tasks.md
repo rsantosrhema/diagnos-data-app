@@ -346,8 +346,8 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] `npm run typecheck` aponta erro só em `report-generator.ts` (`location.state.trim()` com `state` nulo) - se apontar, corrigir **nesta task** trocando para `(location.state ?? "").trim()` em `src/lib/report/report-generator.ts:697` (única exceção de arquivo permitida; T21 reescreve a função depois).
-- [ ] Gate de fase passa (coordenador).
+- [x] `npm run typecheck` aponta erro só em `report-generator.ts` (`location.state.trim()` com `state` nulo) - se apontar, corrigir **nesta task** trocando para `(location.state ?? "").trim()` em `src/lib/report/report-generator.ts:697` (única exceção de arquivo permitida; T21 reescreve a função depois).
+- [x] Gate de fase passa (coordenador).
 
 **Tests**: none
 **Gate**: build
