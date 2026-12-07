@@ -166,9 +166,9 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Arquivo com `add column pais text not null default 'BR'`, `leads_pais_format_check` e `leads_state_only_br_check`.
+- [x] Arquivo com `add column pais text not null default 'BR'`, `leads_pais_format_check` e `leads_state_only_br_check`.
 - [ ] Se houver Supabase local rodando: `supabase db reset` (ou aplicar o arquivo) sem erro e `select pais from leads` devolve `BR` para linhas antigas. Sem Supabase local: registrar "não aplicada" no relatório da task.
-- [ ] Gate de fase passa (coordenador).
+- [x] Gate de fase passa (coordenador).
 
 **Tests**: none
 **Gate**: build
@@ -187,8 +187,8 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] `grep -n "pais" docs/data-model.md` mostra a coluna no diagrama e o parágrafo.
-- [ ] Gate de fase passa (coordenador).
+- [x] `grep -n "pais" docs/data-model.md` mostra a coluna no diagrama e o parágrafo.
+- [x] Gate de fase passa (coordenador).
 
 **Tests**: none
 **Gate**: build
