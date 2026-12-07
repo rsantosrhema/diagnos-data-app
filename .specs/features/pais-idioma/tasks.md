@@ -256,11 +256,11 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: `findById`/`findByEmail` chamam `select` com uma string que contém `pais`.
-- [ ] Teste: `create({ ..., pais: "CA", state: undefined })` insere `pais: "CA"` e `state: null`; sem `pais` insere `pais: "BR"`.
-- [ ] Teste: `updateLocation(id, { city: "Toronto", state: null, pais: "CA" })` chama `update({ city: "Toronto", state: null, pais: "CA" })`.
-- [ ] Teste: erro do supabase em `updateLocation` é propagado.
-- [ ] Gate passa: `npx vitest run src/lib/repository/lead-repo.test.ts`
+- [x] Teste: `findById`/`findByEmail` chamam `select` com uma string que contém `pais`.
+- [x] Teste: `create({ ..., pais: "CA", state: undefined })` insere `pais: "CA"` e `state: null`; sem `pais` insere `pais: "BR"`.
+- [x] Teste: `updateLocation(id, { city: "Toronto", state: null, pais: "CA" })` chama `update({ city: "Toronto", state: null, pais: "CA" })`.
+- [x] Teste: erro do supabase em `updateLocation` é propagado.
+- [x] Gate passa: `npx vitest run src/lib/repository/lead-repo.test.ts`
 
 **Tests**: unit
 **Gate**: quick
