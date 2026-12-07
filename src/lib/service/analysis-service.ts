@@ -15,6 +15,7 @@ import type {
   ResearchFeedback,
   ResearchReview,
 } from "@/lib/agents/types";
+import { researchReviewSchema } from "@/lib/agents/types";
 import {
   runResearchWithReview,
   type ResearchReviewEvent,
@@ -271,6 +272,13 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
         location = await resolveLocation(leadId);
 
         const output = await runPipelineWithLogs(payload, leadId);
+        const reviewParse = researchReviewSchema.safeParse(output.review);
+        if (!reviewParse.success) {
+          console.error(
+            "[analysis-service] research_review inválido:",
+            reviewParse.error.flatten(),
+          );
+        }
         await insightsRepo.upsert({
           leadId,
           research: output.research,
@@ -278,7 +286,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
           insights: output.insights,
           sources: output.research.sources,
           status: "analisado",
-          researchReview: output.review,
+          ...(reviewParse.success ? { researchReview: reviewParse.data } : {}),
         });
 
         const emailResult = await sendAnalysisEmail({ leadId, payload, output, location });
