@@ -418,14 +418,14 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: payload sem `pais`/`idioma` → `{ pais: "BR", idioma: "pt-BR", idiomaBusca: "pt", isBrasil: true, paisNome: "Brasil" }`.
-- [ ] Teste: `pais: "ZZ"` → `pais: "BR"`.
-- [ ] Teste: `pais: "CA"`, sem `idioma` → `idioma: "en"`, `idiomaBusca: "en"`, `paisNomeBusca: "Canada"`, `idiomaNome: "inglês"`.
-- [ ] Teste: `pais: "JP"` → `idioma: "ja"`, `idiomaBusca: "en"` (sem template), `paisNomeBusca: "Japan"`.
-- [ ] Teste: `pais: "PT"` → `idioma: "pt-PT"`, `idiomaBusca: "pt"`, `paisNomeBusca: "Portugal"`.
-- [ ] Teste: `pais: "CA", idioma: "fr"` → usa `idioma: "fr"` do payload; `idioma: "invalido!!"` → ignora e usa `"en"`.
-- [ ] Teste: `buildResearchLanguageInstruction` de BR é exatamente o texto BR do design; de CA contém `"inglês (en)"`, `"Canadá"` e `"português do Brasil"`.
-- [ ] Gate passa: `npx vitest run src/lib/agents/research-locale.test.ts`
+- [x] Teste: payload sem `pais`/`idioma` → `{ pais: "BR", idioma: "pt-BR", idiomaBusca: "pt", isBrasil: true, paisNome: "Brasil" }`.
+- [x] Teste: `pais: "ZZ"` → `pais: "BR"`.
+- [x] Teste: `pais: "CA"`, sem `idioma` → `idioma: "en"`, `idiomaBusca: "en"`, `paisNomeBusca: "Canada"`, `idiomaNome: "inglês"`.
+- [x] Teste: `pais: "JP"` → `idioma: "ja"`, `idiomaBusca: "en"` (sem template), `paisNomeBusca: "Japan"`.
+- [x] Teste: `pais: "PT"` → `idioma: "pt-PT"`, `idiomaBusca: "pt"`, `paisNomeBusca: "Portugal"`.
+- [x] Teste: `pais: "CA", idioma: "fr"` → usa `idioma: "fr"` do payload; `idioma: "invalido!!"` → ignora e usa `"en"`.
+- [x] Teste: `buildResearchLanguageInstruction` de BR é exatamente o texto BR do design; de CA contém `"inglês (en)"`, `"Canadá"` e `"português do Brasil"`.
+- [x] Gate passa: `npx vitest run src/lib/agents/research-locale.test.ts`
 
 **Tests**: unit
 **Gate**: quick
