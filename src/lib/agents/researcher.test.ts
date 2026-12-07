@@ -939,3 +939,98 @@ describe("createResearcherAgent — deep research", () => {
     expect(line).not.toContain("joao@corp.com");
   });
 });
+
+describe("createResearcherAgent — homônima não vira evidência (B1)", () => {
+  it("URL da homônima não entra em sources nem passa no filtro de citações quando a identidade é nao_encontrada", async () => {
+    const homonima = "https://silvatech.com.br/sobre";
+    const search = vi.fn((query: string) => {
+      if (query.startsWith('"Grupo Silva"')) {
+        return Promise.resolve({
+          results: [
+            {
+              title: "Grupo Silva Tecnologia | Software e Data Analytics",
+              url: homonima,
+              text: "Consultoria de software e BI em Curitiba, PR",
+            },
+          ],
+        });
+      }
+      return Promise.resolve({
+        results: [{ title: "Fonte do setor", url: "https://fonte.com/a", text: "conteúdo" }],
+      });
+    });
+
+    const generate = makeGenerate({
+      gaps: () => ({
+        achados: [
+          {
+            tema: "Tecnologia",
+            pergunta: "Como a Grupo Silva usa dados?",
+            achado: "Fato da homônima de tecnologia.",
+            fontes: [homonima],
+          },
+        ],
+        lacunas: [],
+        novas_buscas: [],
+      }),
+    });
+
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(
+      makePayload({
+        empresa: {
+          ...makePayload().empresa,
+          nome: "Grupo Silva",
+          segmento: "Varejo",
+          cidade: "Ribeirão Preto",
+          estado: "SP",
+        },
+      }),
+    );
+
+    expect(research.identidade?.status).toBe("nao_encontrada");
+    expect(research.identidade?.fontes).toEqual([homonima]);
+    expect(research.sources).not.toContain(homonima);
+    expect(research.aprofundamento?.achados).toEqual([]);
+    expect(research.aprofundamento?.lacunas).toContain("Como a Grupo Silva usa dados?");
+  });
+
+  it("quando a identidade é confirmada, as URLs do candidato valem como fonte", async () => {
+    const search = vi.fn((query: string) => {
+      if (query.startsWith('"Corp LTDA"')) {
+        return Promise.resolve({
+          results: [
+            {
+              title: "Corp LTDA Indústria São Paulo",
+              url: "https://corp.com.br",
+              text: "Indústria metalúrgica em São Paulo",
+            },
+          ],
+        });
+      }
+      return Promise.resolve({ results: [{ title: "F", url: "https://fonte.com/a", text: "x" }] });
+    });
+
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: makeGenerate() as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(
+      makePayloadComLocalizacao({ cidade: "São Paulo", estado: "SP" }),
+    );
+
+    expect(research.identidade?.status).toBe("confirmada");
+    expect(research.sources).toContain("https://corp.com.br");
+  });
+});

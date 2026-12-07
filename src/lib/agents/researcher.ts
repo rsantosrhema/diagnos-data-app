@@ -361,10 +361,16 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         return buildSection(key, query, "ok", outcome.results.map(mapResult));
       });
 
-      const seenUrls = new Set<string>([
-        ...candidates.map((c) => c.url),
-        ...sections.flatMap((s) => s.results.map((r) => r.url)),
-      ]);
+      const seenUrls = new Set<string>(
+        sections.flatMap((s) => s.results.map((r) => r.url)),
+      );
+
+      // URLs de candidatos de identidade só valem como evidência quando a
+      // identidade não foi rejeitada: em nao_encontrada, o candidato é homônimo.
+      const revealIdentityUrls = (): void => {
+        if (identidade.status === "nao_encontrada") return;
+        for (const candidate of candidates) seenUrls.add(candidate.url);
+      };
 
       const addCompetitors = async (): Promise<void> => {
         if (!payload.empresa.nome) return;
@@ -388,13 +394,14 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       };
 
       const finish = (aprofundamento?: Aprofundamento): MarketResearch => {
+        revealIdentityUrls();
         const achadosFontes = aprofundamento?.achados.flatMap((a) => a.fontes) ?? [];
         const research: MarketResearch = {
           empresa: publicEmpresa(payload),
           sections,
           sources: collectSources(
             sections.flatMap((s) => s.results.map((r) => r.url)),
-            identidade.fontes,
+            identidade.status === "nao_encontrada" ? [] : identidade.fontes,
             achadosFontes,
           ),
           identidade,
@@ -463,6 +470,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       }
 
       identidade = applyLlmVerdict(identidade, plan.identidade_confere);
+      revealIdentityUrls();
 
       const perguntas1 = sanitizePlannedQueries(plan.perguntas, limits.round1Queries).slice(
         0,
