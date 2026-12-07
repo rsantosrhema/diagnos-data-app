@@ -738,8 +738,8 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] `grep -n "país\|research-locale" AGENTS.md` mostra as duas mudanças.
-- [ ] Gate de fase passa: `npm run typecheck && npm run lint && npm run test && npm run build`.
+- [x] `grep -n "país\|research-locale" AGENTS.md` mostra as duas mudanças.
+- [x] Gate de fase passa: `npm run typecheck && npm run lint && npm run test && npm run build`.
 
 **Tests**: none
 **Gate**: build
