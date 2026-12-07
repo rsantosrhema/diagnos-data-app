@@ -1,3 +1,5 @@
+import "server-only";
+
 import type { LanguageModel } from "ai";
 import type { JudgeReasoningEffort } from "@/lib/env";
 import { generateValidatedJson, type GenerateTextFn } from "./llm-json";
