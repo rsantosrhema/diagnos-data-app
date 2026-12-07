@@ -246,9 +246,9 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Schema continua `.strict()`
-- [ ] Test cases passando
-- [ ] Gate passa
+- [x] Schema continua `.strict()`
+- [x] Test cases passando
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
