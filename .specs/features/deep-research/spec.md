@@ -189,25 +189,25 @@ O agente pesquisador (`src/lib/agents/researcher.ts`) faz uma única rodada de 3
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| DR-01 | P1: Identidade — busca de identidade (AC1) | Tasks | Pending |
-| DR-02 | P1: Identidade — pontuação determinística (AC2) | Tasks | Pending |
-| DR-03 | P1: Identidade — status confirmada/provavel/nao_encontrada (AC3–5) | Tasks | Pending |
-| DR-04 | P1: Identidade — LLM só rebaixa (AC6–8) | Tasks | Pending |
-| DR-05 | P1: Identidade — query de concorrentes sem viés (AC9–10) | Tasks | Pending |
-| DR-06 | P1: Identidade — registro de sinais e fontes (AC11) | Tasks | Pending |
-| DR-07 | P1: Domínio — extração e filtro de genéricos no payload (AC1–2) | Tasks | Pending |
-| DR-08 | P1: Domínio — busca de domínio e divergência (AC3–4, AC7) | Tasks | Pending |
-| DR-09 | P1: Domínio — nunca vira query; peso só com nome (AC5–6) | Tasks | Pending |
-| DR-10 | P1: Rodadas — skill carregada e fallback (AC1–2) | Tasks | Pending |
-| DR-11 | P1: Rodadas — plano, rodada 1, lacunas, rodada 2 (AC3–7) | Tasks | Pending |
-| DR-12 | P1: Rodadas — validação de citações (AC8–9, AC11) | Tasks | Pending |
-| DR-13 | P1: Rodadas — saída `aprofundamento` e idioma (AC10, AC12–13) | Tasks | Pending |
-| DR-14 | P1: Limites — buscas, LLM, tempo, orçamento (AC1–4) | Tasks | Pending |
-| DR-15 | P1: Limites — degradação e falhas parciais (AC5–6) | Tasks | Pending |
-| DR-16 | P1: Limites — log de execução (AC7) | Tasks | Pending |
-| DR-17 | P1: Feedback F3 (AC1–4) | Tasks | Pending |
-| DR-18 | P2: Analista usa identidade e achados (AC1–4) | Tasks | Pending |
-| DR-19 | Edge cases | Tasks | Pending |
+| DR-01 | P1: Identidade — busca de identidade (AC1) | Tasks | ✅ Verified |
+| DR-02 | P1: Identidade — pontuação determinística (AC2) | Tasks | ✅ Verified |
+| DR-03 | P1: Identidade — status confirmada/provavel/nao_encontrada (AC3–5) | Tasks | ✅ Verified |
+| DR-04 | P1: Identidade — LLM só rebaixa (AC6–8) | Tasks | ❌ Needs Fix (B3) |
+| DR-05 | P1: Identidade — query de concorrentes sem viés (AC9–10) | Tasks | ✅ Verified |
+| DR-06 | P1: Identidade — registro de sinais e fontes (AC11) | Tasks | ✅ Verified |
+| DR-07 | P1: Domínio — extração e filtro de genéricos no payload (AC1–2) | Tasks | ✅ Verified |
+| DR-08 | P1: Domínio — busca de domínio e divergência (AC3–4, AC7) | Tasks | ✅ Verified |
+| DR-09 | P1: Domínio — nunca vira query; peso só com nome (AC5–6) | Tasks | ✅ Verified |
+| DR-10 | P1: Rodadas — skill carregada e fallback (AC1–2) | Tasks | ✅ Verified |
+| DR-11 | P1: Rodadas — plano, rodada 1, lacunas, rodada 2 (AC3–7) | Tasks | ❌ Needs Fix (B2) |
+| DR-12 | P1: Rodadas — validação de citações (AC8–9, AC11) | Tasks | ✅ Verified |
+| DR-13 | P1: Rodadas — saída `aprofundamento` e idioma (AC10, AC12–13) | Tasks | ✅ Verified |
+| DR-14 | P1: Limites — buscas, LLM, tempo, orçamento (AC1–4) | Tasks | ✅ Verified |
+| DR-15 | P1: Limites — degradação e falhas parciais (AC5–6) | Tasks | ✅ Verified |
+| DR-16 | P1: Limites — log de execução (AC7) | Tasks | ✅ Verified |
+| DR-17 | P1: Feedback F3 (AC1–4) | Tasks | ⚠️ Verified (ressalva I3) |
+| DR-18 | P2: Analista usa identidade e achados (AC1–4) | Tasks | ✅ Verified |
+| DR-19 | Edge cases | Tasks | ✅ Verified |
 
 **ID format:** `DR-NN`.
 

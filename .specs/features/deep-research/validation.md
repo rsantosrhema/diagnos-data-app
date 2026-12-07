@@ -1,117 +1,258 @@
-PENDING
+# Deep Research (F2) Validation
 
-# Validation Plan — `deep-research`
+**Result**: FAIL
 
-**Result**: PENDING (plano escrito antes da implementação; o Verifier substitui este arquivo pelo relatório com veredito PASS/FAIL e evidências `arquivo:linha` depois da T19).
+**Date**: 2026-12-07
+**Spec**: `.specs/features/deep-research/spec.md`
+**Diff range**: `origin/dev...HEAD` (21 commits, `a6583d3`), sem `.specs/`
+**Verifier**: sessão independente (autor ≠ verificador). Sem migrations, sem Supabase, sem serviços reais.
 
-**Base**: `origin/dev` @ `7b26653`. Baseline: 768 testes passando + 1 skipped.
+Veredito: os gates passam e 18 de 19 requisitos têm evidência, mas há 1 bloqueio de código (URLs da homônima chegam a `sources` e podem passar no filtro de citações no caso "Grupo Silva") e 2 bloqueios de teste (mutantes sobreviventes que deixam DR-04 AC8 e DR-11 AC4 sem evidência discriminante).
 
 ---
 
-## 1. Gates automáticos (obrigatórios ao fim de cada fase e no fim da feature)
+## Task Completion
 
-| Comando | Critério |
+| Task | Status | Notes |
+| ---- | ------ | ----- |
+| T1–T19 | ✅ Done | 21 commits; `validate_tasks.py` 0 erros, 3 WARN (T2/T18/T19 sem testes, docs) |
+
+---
+
+## Spec-Anchored Acceptance Criteria
+
+Legenda: ✅ coberto e discriminante · ⚠️ coberto, mas a asserção não prende o valor do spec · ❌ sem evidência discriminante.
+
+### P1 Identidade (DR-01…DR-06)
+
+| Criterion | Spec-defined outcome | `file:line` + assertion | Result |
+| --- | --- | --- | --- |
+| AC1 busca de identidade | query com nome, segmento, cidade, UF, país; `category: "company"` | `researcher.test.ts:419` `expect(query).toBe('"Corp LTDA" Indústria São Paulo SP Brasil')` + `:420` `toMatchObject({category:"company"…})` | ✅ |
+| AC2 pesos | 0.40/0.20/0.25/0.20/0.10/0.15 | `identity.test.ts:67` `toBe(0.4)`, `:84` `toBe(0.85)`, `:100` `toBe(0.65)`, `:122` `toBe(0.4)` (estado só 0.10), `:140` `toBeCloseTo(0.15)` | ✅ |
+| AC3 confirmada ≥ 0.75 + nome + segmento/local | `confirmada` | `identity.test.ts:86` `statusCeiling(score)).toBe("confirmada")` (0.85); `:101` 0.65 → `provavel` (mata M1) | ✅ |
+| AC4 provável ≥ 0.50 + nome | `provavel` | `identity.test.ts:101`, `:203` `expect(id.status).toBe("provavel")` (mata M17) | ✅ |
+| AC5 nenhum ≥ 0.50 → `nao_encontrada`, sem `site` | `nao_encontrada`, `site` ausente | `identity.test.ts:69,72-73` `expect(id.site).toBeUndefined()` | ✅ |
+| AC6 LLM `nao` | `nao_encontrada` | `identity.test.ts:234`; `researcher.test.ts:877` | ✅ |
+| AC7 LLM `incerto` rebaixa confirmada | `provavel` | `identity.test.ts:241` | ✅ |
+| AC8 LLM nunca promove | status ≤ teto | `identity.test.ts:248` só cobre `nao_encontrada` + `sim`; o mutante `sim: provavel→confirmada` (M2) sobrevive | ❌ GAP (B3) |
+| AC9 `nao_encontrada` → concorrentes sem o nome | query só com segmento e local | `researcher.test.ts:463-466` `expect(conc.query).toBe("principais empresas de Varejo em Ribeirão Preto, SP, Brasil — …")` e `not.toContain("Grupo Silva")` (mata M3) | ✅ |
+| AC10 sem "análise de dados"/"data analytics" | nenhuma query | `researcher.test.ts:467-470` varre todas as chamadas (mata M4) | ✅ |
+| AC11 registrar nome, pontuação, sinais, URLs | campos presentes | `identity.test.ts:73` `identidadeEmpresaSchema.parse(id)).toEqual(id)`; `types.test.ts:442` | ✅ (ver B1 sobre o conteúdo de `fontes`) |
+
+### P1 Domínio do e-mail (DR-07…DR-09)
+
+| Criterion | Spec-defined outcome | Evidência | Result |
+| --- | --- | --- | --- |
+| AC1 grava domínio em minúsculas | `dominio_email` minúsculo | `screen-service.test.ts` "grava o domínio corporativo do e-mail no payload"; `agent-payload.test.ts:199`; `email-domain.test.ts:38` | ✅ |
+| AC2 18 genéricos → `null` | `null` | `email-domain.test.ts:10` (lista exata de 18), `:84` | ✅ |
+| AC3 máx. 1 busca `includeDomains` | 1 busca, query = nome | `researcher.test.ts:501` (mata M5 e M27) | ✅ |
+| AC4 site sem o nome → `ignorado_divergente`, +0 | uso e +0 | `researcher.test.ts:563`; `identity.test.ts:140` (mata M6) | ✅ |
+| AC5 domínio nunca vira query | nenhuma query contém o domínio | `researcher.test.ts:501-528`; `research-prompts.test.ts:226` | ✅ |
+| AC6 +0.15 só com nome completo | sem nome completo = +0 | `identity.test.ts:146-148` (mata M13) | ✅ |
+| AC7 lead antigo → `ausente`, 0 buscas de domínio | `ausente` | `researcher.test.ts:538` | ✅ |
+
+### P1 Rodadas (DR-10…DR-13)
+
+| Criterion | Spec-defined outcome | Evidência | Result |
+| --- | --- | --- | --- |
+| AC1 skill no prompt | metodologia no prompt | `research-skill.test.ts:21`; `research-prompts.test.ts` (bloco `<metodologia_pesquisa>`) | ✅ |
+| AC2 fallback | `metodologia = "fallback"` | `research-skill.test.ts:47` (mata M19) | ✅ |
+| AC3 plano 3–5 perguntas | 3 a 5 | `research-prompts.test.ts:250`; schema `min(1)` aceita 1–2 (ver I5) | ✅ |
+| AC4 rodada 1 com `text` ≤ 2500 e `numResults: 5` | `maxCharacters 2500`, `numResults 5` | nenhum teste afirma esses valores em `roundOptions`; mutantes M21 (`numResults 10`) e M22 (`maxCharacters 100`) sobrevivem | ❌ GAP (B2) |
+| AC5/6 lacunas e rodada 2 + síntese | 3 chamadas LLM, 2 rodadas | `researcher.test.ts:711-720` `expect(generate).toHaveBeenCalledTimes(3)`, `rodadas).toBe(2)` | ✅ |
+| AC7 máx. 2 rodadas | `rodadas ≤ 2` | `types.test.ts:485`; `researcher.test.ts:714` | ✅ |
+| AC8/9 URL inventada removida; achado sem fonte vira lacuna | filtro contra URLs do Exa | `citations.test.ts:17,27`; `researcher.test.ts:727` (mata M7) | ✅ |
+| AC10 saída `aprofundamento` | campos do spec | `types.test.ts:442`; `researcher.test.ts:714-721` | ✅ |
+| AC11 `sources` com achados e `identidade.fontes` | união sem duplicata | `researcher.test.ts:722` `expect(research.sources).toContain("https://fonte.com/b")` | ✅ (ver B1: o spec exige incluir, mas é a causa do achado) |
+| AC12 `nao_encontrada` → não perguntar sobre a empresa | frase "NÃO foi confirmada" | `researcher.test.ts:904-918`; `research-prompts.test.ts:214` | ✅ (só prompt; ver I2) |
+| AC13 idioma | queries no idioma do locale; achado em pt-BR | `research-prompts.test.ts:207,264`; `researcher.test.ts:617` | ✅ |
+
+### P1 Limites (DR-14…DR-16)
+
+| Criterion | Spec-defined outcome | Evidência | Result |
+| --- | --- | --- | --- |
+| AC1 ≤ 14 buscas | ≤ 14 | `research-budget.test.ts:28`; `researcher.test.ts:768,780` (mata M8) | ✅ |
+| AC2 ≤ 3 LLM × 2 tentativas | 3 e 2 | `research-budget.test.ts:36`; `research-planner.test.ts:82` | ✅ |
+| AC3 120 s → `tempo_esgotado` | encerramento | `researcher.test.ts:824`; `research-budget.test.ts:46` (mata M18) | ✅ (ver I1: Exa pendurado não é interrompido) |
+| AC4 orçamento → `orcamento_esgotado` | encerramento | `researcher.test.ts:776` | ✅ |
+| AC5 LLM falha → 4 seções + `falha_llm`, sem lançar | encerramento | `researcher.test.ts:833-844` (mata M9) | ✅ |
+| AC6 Exa falha → seção `erro`, demais seguem | `status: "erro"` | `researcher.test.ts:136`, `:568` | ✅ |
+| AC7 1 linha de log, sem dado do lead | 6 campos | `researcher.test.ts:921` | ✅ |
+
+### P1 Feedback F3 (DR-17) e P2 Analista (DR-18)
+
+| Criterion | Spec-defined outcome | Evidência | Result |
+| --- | --- | --- | --- |
+| AC1 assinatura `run(payload, options?)` | aceita `options` | `researcher.test.ts:596` | ✅ |
+| AC2 `<feedback_juiz>` ≤ 2000 chars nos prompts de plano e lacunas | bloco presente | `researcher.test.ts:882-892`; `research-prompts.test.ts:198,240,277` | ✅ |
+| AC3 `feedback_aplicado = true` | `true` | `researcher.test.ts:891` só no caminho completo; 3 dos 4 pontos de construção sobrevivem a mutação (I3) | ⚠️ |
+| AC4 sem feedback, sem bloco | ausente | `researcher.test.ts:894-901` (mata M10) | ✅ |
+| Analista AC1–4 | blocos, regra de homônimos, prompt legado idêntico | `analyst.test.ts:380-455` (mata M12) | ✅ |
+
+### Edge cases
+
+| Edge case | Evidência | Result |
+| --- | --- | --- |
+| nome `null` | `identity.test.ts:189`; `researcher.test.ts:159` | ✅ |
+| segmento `null`/"Outro" | `identity.test.ts:149` | ✅ |
+| > 5 perguntas | `research-planner.test.ts:130`; `researcher.test.ts:780` | ✅ |
+| query > 300 | `research-planner.test.ts:143` | ✅ |
+| URL duplicada em `sources` | `researcher.test.ts:120`; `citations.test.ts:70` | ✅ |
+| instrução dentro do conteúdo web | `research-prompts.test.ts:160` (system prompt marca como dado) | ✅ |
+| identidade sem resultados | `researcher.test.ts:430`; `identity.test.ts:209` | ✅ |
+
+**Placar**: 18 de 19 requisitos DR com evidência discriminante (DR-04 parcial por AC8 e DR-11 parcial por AC4 → contados como gap; DR-17 com ressalva ⚠️). Contagem estrita: **17/19 sem gap**, 2/19 com gap (DR-04, DR-11).
+
+**Status**: ❌ Gaps present
+
+---
+
+## Caso "Grupo Silva" (objetivo do dono)
+
+- Sem LLM: `researcher.test.ts:433-471` discrimina: homônima de tecnologia (0.40) → `nao_encontrada`, query de concorrentes sem o nome, nenhuma query com "análise de dados"/"data analytics". Mutantes M3, M4 e M25 mortos.
+- Com LLM e identidade `nao_encontrada`: sonda em worktree descartável (não commitada) mostrou que a URL da homônima (`https://silvatech.com.br/sobre`) aparece em `identidade.fontes`, em `sources` e, se o LLM a citar, em `aprofundamento.achados` (aprovada pelo filtro de citações). Nenhum teste cobre isso. Ver B1.
+
+---
+
+## Discrimination Sensor
+
+Worktree temporária em `scratchpad/wt` (removida), sem `git stash`; `git status --porcelain` do worktree real igual ao baseline após a limpeza.
+
+| # | File | Mutação | Resultado |
+| --- | --- | --- | --- |
+| M1 | `identity.ts:231` | limiar confirmada 0.75 → 0.65 | ✅ morto (2 falhas) |
+| M2 | `identity.ts:328` | `sim` promove `provavel` → `confirmada` | ❌ **sobreviveu** |
+| M3 | `researcher.ts:152` | concorrentes sempre com o nome | ✅ morto (9) |
+| M4 | `researcher.ts:156` | reintroduz "data analytics" | ✅ morto (1) |
+| M5 | `researcher.ts:290` | query do domínio = domínio | ✅ morto (1) |
+| M6 | `identity.ts:207` | peso do domínio sem `confirmou` | ✅ morto (1) |
+| M7 | `citations.ts:30` | filtro de citações desligado | ✅ morto (3) |
+| M8 | `research-budget.ts:48` | `takeSearch` sem limite | ✅ morto (2) |
+| M9 | `researcher.ts:459` | catch do planejador relança | ✅ morto (1) |
+| M10 | `research-prompts.ts:38` | bloco de feedback sempre presente | ✅ morto (3) |
+| M11 | `schemas/agent-payload.ts:18` | remove `dominio_email` | ✅ morto (4) |
+| M12 | `analyst.ts` | regra de homônimos sempre | ✅ morto (1) |
+| M13 | `identity.ts:207` | peso do domínio sem nome completo | ✅ morto (1) |
+| M14 | `identity.ts:319` | veredito `nao` ignorado | ✅ morto (2) |
+| M15 | `researcher.ts:196` | `publicEmpresa` vaza o domínio | ✅ morto (1) |
+| M16 | `email-domain.ts` | provedor genérico mantido | ✅ morto (2) |
+| M17 | `identity.ts:232` | limiar provável 0.5 → 0.4 | ✅ morto (2) |
+| M18 | `research-budget.ts:61` | prazo nunca expira | ✅ morto (2) |
+| M19 | `research-skill.ts` | rótulo do fallback alterado | ✅ morto (1) |
+| M20a-c | `researcher.ts` | `feedback_aplicado: false` em 3 dos 4 pontos | ❌ **sobreviveram** (3/4) |
+| M21 | `researcher.ts:318` | rodada com `numResults` 10 | ❌ **sobreviveu** |
+| M22 | `researcher.ts:323` | rodada com `maxCharacters` 100 | ❌ **sobreviveu** |
+| M23 | `research-budget.ts` | `round2Queries` 30 | ✅ morto (1) |
+| M24 | `researcher.ts:497` | feedback omitido no prompt de lacunas | ✅ morto (1) |
+| M25 | `researcher.ts:134` | identidade sem segmento | ✅ morto (2) |
+| M26 | `researcher.ts:314` | `userLocation` removido das buscas base | ❌ sobreviveu (spec não exige; I4) |
+| M27 | `researcher.ts:306` | `includeDomains` removido | ✅ morto (2) |
+
+**Sensor depth**: 27 mutações manuais (caminho crítico de dados e identidade). **Result**: 21 mortos, 6 sobreviventes → ❌ FAIL (B2, B3; M20 e M26 em melhorias).
+
+---
+
+## Code Quality
+
+| Principle | Status |
+| --- | --- |
+| Camadas Route → Service → Repository → DTO | ✅ (rota só injeta `llm`; lógica nos agentes) |
+| Zod `.strict()` nas fronteiras novas | ✅ (`types.ts`, `research-planner.ts`, `agent-payload.ts`) |
+| Erros não vazam | ✅ (`errorMessage` sanitiza e corta em 200; log sem dado do lead) |
+| Nenhum segredo em `NEXT_PUBLIC_*`, nenhuma env nova | ✅ |
+| `import "server-only"` | ✅ n/a: nenhum módulo de `src/lib/agents` o usa hoje; consistente com o padrão existente |
+| Domínio do e-mail fora de query, log e `research.empresa` | ✅ (M5, M15 mortos) |
+| `run` não lança por falha de Exa/LLM/prazo | ✅ (com a ressalva I1) |
+| Limites vindos de `DEFAULT_RESEARCH_LIMITS` | ✅ |
+| `research-locale.ts` stub e contrato `options.feedback` | ✅ conforme o design; sem import de `orchestrator`/`judge` |
+| Sem campo antigo de `MarketResearch` removido | ✅ campos novos `.optional()` |
+| Testes antigos alterados só onde a T15 previa | ✅ |
+| Documentação coerente | ⚠️ I6 (skill diz mais que o código sobre o domínio) |
+
+---
+
+## Gate Check
+
+| Comando | Resultado |
 | --- | --- |
 | `npm run typecheck` | exit 0 |
-| `npm run lint` | 0 erros (os 3 warnings de fonte em `layout.tsx` são pré-existentes) |
-| `npm run test` | todos passam; contagem ≥ 768 + soma dos mínimos das tasks (≈ +97) |
+| `npm run lint` | exit 0; 0 erros; 3 warnings pré-existentes de fonte em `layout.tsx` |
+| `npm run test` | exit 0; 75 arquivos passaram, 1 pulado; **892 passed, 1 skipped** (baseline 768 + 1; delta +124) |
 | `npm run build` | exit 0 |
-| `python3 <skill-dir>/scripts/validate_tasks.py deep-research` | 0 erros |
+| `NEXT_OUTPUT=standalone npm run build` (modo da imagem Docker) | exit 0, mas `.next/standalone/docs` só contém `scoring-calibration.json` e `snapshot-maturidade-dados.json` (I-docker, abaixo) |
+| `validate_tasks.py deep-research` | 0 erros, 3 WARN (T2, T18, T19 sem testes) |
+| `validate_spec.py deep-research` | 0 erros, 0 warnings |
+
+Testes pulados: 1 (pré-existente, igual ao baseline). Smoke S1–S9 não executado (fora do escopo desta verificação).
 
 ---
 
-## 2. Matriz de testes por requisito
+## Fix Plans
 
-Cada linha diz onde o teste mora e o que ele precisa afirmar. O Verifier confere que o valor afirmado é o do spec (não o da implementação).
+### B1 (bloqueante): URLs da homônima entram em `sources` e no filtro de citações
 
-| Req | AC | Arquivo de teste | Asserção-chave (valor do spec) |
-| --- | --- | --- | --- |
-| DR-01 | Identidade AC1 | `src/lib/agents/researcher.test.ts` | query de identidade contém nome entre aspas, segmento, cidade, UF e país; `category: "company"` |
-| DR-02 | Identidade AC2 | `src/lib/agents/identity.test.ts` | pesos 0.40 / 0.20 / 0.25 / 0.20 / 0.10 / 0.15 exatos |
-| DR-03 | Identidade AC3–5 | `identity.test.ts` | 0.85 → confirmada; 0.65 → provavel; 0.40 → nao_encontrada; sem `site` em nao_encontrada |
-| DR-04 | Identidade AC6–8 | `identity.test.ts`, `researcher.test.ts` | `nao` rebaixa; `incerto` confirmada→provavel; `sim` nunca promove |
-| DR-05 | Identidade AC9–10 | `researcher.test.ts` | caso Grupo Silva: concorrentes sem o nome; nenhuma query com "análise de dados"/"data analytics" |
-| DR-06 | Identidade AC11 | `identity.test.ts`, `types.test.ts` | `nome_pesquisado`, `pontuacao`, `sinais`, `fontes` presentes e válidos no schema |
-| DR-07 | Domínio AC1–2 | `email-domain.test.ts`, `agent-payload.test.ts` (screener e schemas), `screen-service.test.ts` | corporativo gravado em minúsculas; 18 genéricos → `null`; round-trip no schema |
-| DR-08 | Domínio AC3–4, AC7 | `identity.test.ts`, `researcher.test.ts` | 1 busca `includeDomains`; site sem o nome → `ignorado_divergente` e +0; sem campo → `ausente` e 0 buscas de domínio |
-| DR-09 | Domínio AC5–6 | `researcher.test.ts`, `identity.test.ts`, `research-prompts.test.ts` | nenhuma query nem `<dados_empresa>` contém o domínio; +0.15 só com nome completo |
-| DR-10 | Rodadas AC1–2 | `research-skill.test.ts`, `researcher.test.ts` | `metodologia "deep-research@N"`; fallback com `metodologia "fallback"` |
-| DR-11 | Rodadas AC3–7 | `research-planner.test.ts`, `researcher.test.ts`, `route.test.ts` | 3–5 perguntas; `contents.text.maxCharacters 2500`, `numResults 5`; ≤ 3 novas buscas; ≤ 2 rodadas; worker injeta `llm` |
-| DR-12 | Rodadas AC8–9, AC11 | `citations.test.ts`, `researcher.test.ts` | URL inventada removida de achado e de `sources`; achado sem fonte vira lacuna |
-| DR-13 | Rodadas AC10, AC12–13 | `research-prompts.test.ts`, `researcher.test.ts`, `types.test.ts` | frase "NÃO foi confirmada"; "Escreva cada query em {idiomaNome}"; achados em pt-BR |
-| DR-14 | Limites AC1–4 | `research-budget.test.ts`, `research-planner.test.ts`, `researcher.test.ts` | 14 buscas; 3 LLM × 2 tentativas; 120 s → `tempo_esgotado`; `orcamento_esgotado` |
-| DR-15 | Limites AC5–6 | `researcher.test.ts` | LLM lança → 4 seções + `falha_llm`, `run` não lança; Exa rejeita → seção `erro`, demais `ok` |
-| DR-16 | Limites AC7 | `researcher.test.ts` | 1 linha de log com os 6 campos e sem dado do lead |
-| DR-17 | Feedback AC1–4 | `research-prompts.test.ts`, `researcher.test.ts` | `<feedback_juiz>` só com feedback; `feedback_aplicado: true`; ≤ 2000 chars |
-| DR-18 | Analista AC1–4 | `analyst.test.ts` | blocos novos presentes/ausentes; regra de homônimos; prompt idêntico sem campos novos |
-| DR-19 | Edge cases | `identity.test.ts`, `research-planner.test.ts`, `researcher.test.ts` | nome nulo; segmento Outro; >5 perguntas; query >300; URL duplicada; identidade sem resultados |
+- **Onde**: `src/lib/agents/researcher.ts:364-367` (`seenUrls` inclui `candidates`), `:395-399` (`collectSources(…, identidade.fontes, …)`), `src/lib/agents/identity.ts:289-295` (`fontes` = candidatos com nome completo, mesmo com status `nao_encontrada`).
+- **Cenário**: "Grupo Silva" / Varejo / Ribeirão Preto. A busca de identidade devolve `silvatech.com.br` (homônima de tecnologia, 0.40, `nao_encontrada`). Resultado: `identidade.fontes = ["https://silvatech.com.br/sobre"]`, `sources` contém a URL (o portal do lead mostra `sources` em `SourcesList`), e se o LLM citar essa URL num achado, `filterCitations` aprova porque a URL está em `seenUrls`. Quebra o Goal 2 do spec.
+- **Correção**: (1) em `researcher.ts`, montar `seenUrls` só com URLs das seções (`sections`) e, depois de `identidade = applyLlmVerdict(...)`, acrescentar as URLs de `candidates` apenas quando `identidade.status !== "nao_encontrada"`; para o caminho sem LLM, mesma regra no momento do `finish`. (2) em `finish`, chamar `collectSources(sectionUrls, identidade.status === "nao_encontrada" ? [] : identidade.fontes, achadosFontes)`. Manter `identidade.fontes` preenchido (auditoria, AC11). (3) Novo teste em `researcher.test.ts` com o caso Grupo Silva e LLM simulado que cita `https://silvatech.com.br/sobre`: afirmar `research.sources` sem essa URL, `aprofundamento.achados` vazio e a pergunta em `aprofundamento.lacunas`.
 
-### Sensor de discriminação (mutantes que os testes precisam matar)
+### B2 (bloqueante, teste): DR-11 AC4 sem asserção
 
-| # | Mutante | Teste que deve falhar |
+- **Onde**: `src/lib/agents/researcher.test.ts` (bloco "deep research", a partir da linha 710).
+- **Cenário**: M21 (`numResults` 5 → 10) e M22 (`maxCharacters` 2500 → 100) em `researcher.ts:318-326` passam todos os testes.
+- **Correção**: no teste `executa as 3 chamadas de LLM…` (linha 711), localizar as chamadas cuja query é a do plano (`search.mock.calls.find(([q]) => q === <query do PLANO_PADRAO>)`) e afirmar `expect(options).toMatchObject({ numResults: 5, contents: { text: { maxCharacters: 2500 } } })`; repetir para uma query da rodada 2.
+
+### B3 (bloqueante, teste): DR-04 AC8 sem o caso de promoção
+
+- **Onde**: `src/lib/agents/identity.test.ts:220-253`.
+- **Cenário**: M2 (`sim` promovendo `provavel` → `confirmada`) sobrevive; o teste só aplica `sim` a `nao_encontrada`.
+- **Correção**: criar `provavel` com `decideIdentity([candidate({ title: "Grupo Silva Varejo" })], ctxBase)` (nome + segmento = 0.65) e afirmar `applyLlmVerdict(provavel, "sim").status` igual a `"provavel"`.
+
+---
+
+## Melhorias (não bloqueantes)
+
+- **I1 – `exa.search` sem prazo** (`researcher.ts:277`): sonda com Exa que nunca resolve deixa `run` pendurado (o limite de 120 s só impede novas etapas). Envolver a chamada com `withDeadline(deps.exa.search(...), budget.remainingMs())` e converter `ResearchDeadlineError` em `{ ok: false, error: "tempo esgotado" }`; teste com `now` injetado e busca que não resolve.
+- **I2 – Query planejada com o nome da empresa em `nao_encontrada`** (`researcher.ts:467`, `:529`): o AC12 só instrui o prompt. Após `sanitizePlannedQueries`, descartar consultas cuja forma normalizada (`normalizeForMatch`) contenha o nome normalizado da empresa quando `identidade.status === "nao_encontrada"`; teste com plano do LLM que ignora a regra.
+- **I3 – `feedback_aplicado` só testado no caminho completo** (`researcher.ts` linhas 432, 543, 551, 591; M20a-c): adicionar teste com `generate` que falha e `{ feedback }` afirmando `feedback_aplicado: true`; e outro com `tempo_esgotado`.
+- **I4 – `userLocation` nas buscas base** (M26): adicionar `userLocation: "BR"` ao `toMatchObject` das opções das buscas base em `researcher.test.ts:604` (o spec não exige, o design sim).
+- **I5 – Plano com 1–2 perguntas é aceito** (`research-planner.ts:26` `min(1)`): AC3 pede 3 a 5. Opcional: aceitar e documentar, ou `min(3)` com retry.
+- **I6 – Skill diz mais que o código**: `docs/agents/skills/deep-research.md:23` afirma que o domínio só soma a candidato que casa "nome, segmento e localização"; `identity.ts:207` e o AC6 do spec exigem só o nome completo. Alinhar a frase da skill ao spec.
+- **I7 – Estilo**: `researcher.ts:472-480` (`competitorsSettled` + `void`) é desnecessário; usar `await Promise.all([addCompetitors(), ...perguntas1.map(...)])` e desestruturar só os resultados das buscas. Nome com aspas `"` na query de identidade (`researcher.ts:133`) não é escapado; trocar `"` por espaço em `sanitizeQueryPart` antes de envolver.
+
+### Follow-up do Docker: `docs/agents` não vai para a imagem (confirmado)
+
+- **Evidência**: build com `NEXT_OUTPUT=standalone` (modo do Dockerfile) gera `.next/standalone/docs/` apenas com `snapshot-maturidade-dados.json` e `scoring-calibration.json`. O runner da imagem copia só `public`, `.next/standalone` e `.next/static`. `loadDeepResearchSkill` e `loadSegmentSkill` leem `path.resolve(process.cwd(), "docs", "agents", …)` dinamicamente, que o tracing do Next não segue.
+- **As skills de segmento já têm o mesmo problema**: `segment-skills.ts` cai em silêncio no `GENERIC_SEGMENT_SKILL` (sem log), então em produção o analista já roda sem skill de segmento hoje. A skill de deep-research cai em `fallback` com `console.warn`, e `aprofundamento.metodologia = "fallback"` denuncia (S6 do smoke).
+- **O Dockerfile não está em `origin/dev` nem nesta branch** (existe na branch `chore/ambiente-local-docker` e no checkout principal); a correção em `next.config.mjs` vale para qualquer imagem.
+- **Correção validada** (build standalone com a mudança abaixo copiou `docs/agents/skills/deep-research.md` e as 5 skills de segmento; mudança revertida depois do teste): em `next.config.mjs`, dentro de `nextConfig`, adicionar
+  `experimental: { outputFileTracingIncludes: { "/api/analysis-worker": ["./docs/agents/**/*"] } },`
+  Next é 14.2.35, por isso a chave fica em `experimental`. Teste manual: `NEXT_OUTPUT=standalone npm run build` e conferir `find .next/standalone/docs -name "*.md"`.
+
+---
+
+## Requirement Traceability Update
+
+| Requirement | Previous | New |
 | --- | --- | --- |
-| M1 | Limiar de `confirmada` baixado de 0.75 para 0.65 | `identity.test.ts` (nome + segmento = 0.65 → `provavel`) |
-| M2 | `applyLlmVerdict` com `sim` promovendo `provavel` → `confirmada` | `identity.test.ts` (nunca promove) |
-| M3 | Concorrentes sempre com o nome, ignorando o status | `researcher.test.ts` caso Grupo Silva |
-| M4 | Recolocar `"análise de dados"` na query de concorrentes | `researcher.test.ts` DR-05 |
-| M5 | Usar o domínio como query da busca de domínio | `researcher.test.ts` DR-09 |
-| M6 | Somar peso de domínio com `ignorado_divergente` | `identity.test.ts` |
-| M7 | `filterCitations` devolvendo as fontes sem filtrar | `citations.test.ts`, `researcher.test.ts` DR-12 |
-| M8 | `takeSearch` sem checar o limite | `research-budget.test.ts`, `researcher.test.ts` DR-14 |
-| M9 | Remover o `try/catch` da falha de LLM no `run` | `researcher.test.ts` DR-15 |
-| M10 | Bloco `<feedback_juiz>` sempre presente | `research-prompts.test.ts` DR-17 AC4 |
-| M11 | Remover `dominio_email` do `agentPayloadSchema` | `schemas/agent-payload.test.ts` round-trip |
-| M12 | Regra de homônimos do analista sempre presente | `analyst.test.ts` (ausente em `confirmada`) |
+| DR-01…DR-03, DR-05…DR-10, DR-12…DR-16, DR-18, DR-19 | Pending | ✅ Verified |
+| DR-04 | Pending | ❌ Needs Fix (B3) |
+| DR-11 | Pending | ❌ Needs Fix (B2) |
+| DR-17 | Pending | ⚠️ Verified com ressalva (I3) |
 
-O sensor roda em cópia isolada (worktree temporária), nunca com `git stash`.
+(O Goal 2 do spec — nenhum fato da homônima chega como fato do cliente — fica condicionado ao B1.)
 
 ---
 
-## 3. Checklist de code review
+## Summary
 
-- [ ] `researcher.ts` não lê `payload.empresa.pais`/`idioma` direto; usa só `resolveLocale` (contrato F1).
-- [ ] Assinatura `run(payload, options?: { feedback?: unknown })`; nenhum import de `orchestrator.ts` ou `judge.ts` (donos: F3).
-- [ ] Nenhum campo existente de `MarketResearch` renomeado/removido; campos novos são `.optional()`.
-- [ ] Nenhuma query, log ou `research.empresa` contém o domínio do e-mail.
-- [ ] Todo texto não confiável (nome, cidade, estado, query do LLM, feedback, texto web) passa por `sanitizeUntrusted` antes de query ou prompt.
-- [ ] Conteúdo web e feedback ficam dentro de `<evidencias_web>` / `<feedback_juiz>`; o system prompt diz que são dados.
-- [ ] Schemas de saída do LLM com `.strict()` e `safeParse` via `generateValidatedJson`.
-- [ ] Limites vêm de `DEFAULT_RESEARCH_LIMITS`; nenhum número mágico repetido no `researcher.ts`.
-- [ ] `run` não lança por falha de Exa/LLM/prazo.
-- [ ] Nenhum `NEXT_PUBLIC_*` novo; nenhuma env nova (usa `LLM_*` e `EXA_API_KEY` existentes).
-- [ ] `docs/agents/skills/deep-research.md` cita só DAMA-DMBOK2 como referência de maturidade.
-- [ ] Comentários só explicam "porquê" (AGENTS.md §7).
-- [ ] Testes antigos alterados: só as asserções listadas na T15.
+**Overall**: ❌ Not Ready
 
----
+**Spec-anchored check**: 17/19 requisitos sem gap, 2 com gap de asserção (DR-04 AC8, DR-11 AC4), 0 spec-precision gaps
+**Sensor**: 21 de 27 mutantes mortos; sobreviventes M2, M20a-c, M21, M22 e M26
+**Gate**: typecheck, lint, test (892 passed), build — todos exit 0
 
-## 4. Smoke local (manual)
+**What works**: identidade determinística com teto, query de concorrentes sem viés, domínio como sinal fraco fora de queries e de `research.empresa`, limites de 14 buscas / 3 LLM / 120 s com degradação para a base, feedback do juiz, prompt do analista retrocompatível, worker injetando o LLM.
 
-Pré-requisitos: Supabase local em Docker (memória `shared-queue-local-and-prod`; nunca apontar para prod), `.env.local` com `LLM_*` e `EXA_API_KEY` reais de dev, app em `npm run dev` ou imagem Docker com `--env-file` (memória `docker-compose-build-args`).
+**Issues found**: B1 (homônima em `sources`/citações), B2 e B3 (testes), I1–I7, follow-up do Docker.
 
-| # | Passo | Resultado esperado |
-| --- | --- | --- |
-| S1 | Cadastrar lead "Grupo Silva", e-mail `teste@gmail.com`, Varejo, cidade/UF reais (ex.: Ribeirão Preto/SP); concluir o screener | `assessment_responses.agent_payload->'empresa'->>'dominio_email'` é `null` |
-| S2 | Em `/admin`, "Gerar relatório" para S1 | Job conclui; `market_insights.research->'identidade'->>'status'` ≠ `confirmada` para empresa de tecnologia; `research->'sections'` da chave `concorrentes` tem query sem "análise de dados"; relatório sem concorrentes de software/analytics |
-| S3 | Lead de empresa real e indexada (ex.: rede varejista conhecida da cidade), e-mail com domínio corporativo dela | `dominio_email` gravado; `identidade.status = "confirmada"`; `identidade.dominio_email.uso = "confirmou"`; `aprofundamento.achados` ≥ 3, cada um com fonte |
-| S4 | Lead com e-mail corporativo de outra empresa (domínio não relacionado ao nome) | `identidade.dominio_email.uso = "ignorado_divergente"`; status não depende do domínio |
-| S5 | Conferir logs do worker de S2–S4 | 1 linha `[researcher] buscas=… llm=… rodadas=… identidade=… encerramento=… ms=…` por job; `buscas ≤ 14`, `llm ≤ 3`, `ms ≤ 120000`; sem nome/e-mail do lead na linha |
-| S6 | Conferir `research->'aprofundamento'->>'metodologia'` no ambiente Docker local | `deep-research@1`. Se `fallback`, abrir follow-up para copiar `docs/agents` na imagem (risco do design) |
-| S7 | Rodar S2 com `LLM_BASE_URL` inválido | Relatório gerado só com pesquisa base; `encerramento = "falha_llm"`; job não falha |
-| S8 | Conferir `costDollars` das respostas Exa (log temporário local, não commitado) | Custo por relatório registrado no relatório do Verifier |
-| S9 | PDF e portal do gerente para S3 | Abrem sem erro; dores citam achados do setor |
-
-Comandos úteis (Supabase local):
-
-```sql
-select r.agent_payload->'empresa' from assessment_responses r join leads l on l.id = r.lead_id where l.company ilike 'Grupo Silva%';
-select research->'identidade', research->'aprofundamento'->'encerramento', jsonb_array_length(research->'aprofundamento'->'achados') from market_insights where lead_id = '<id>';
-```
-
----
-
-## 5. Validação pós-mescla (F1 → F2 → F3)
-
-- [ ] Depois da F1: `research-locale.ts` é o da F1 (stub da T6 removido se existiu); teste da T15 com locale `CA` passa usando a função real.
-- [ ] Depois da F3: o orchestrator chama `researcher.run(payload, { feedback })`; o teste DR-17 continua passando; o juiz consegue ler `identidade.status`.
-- [ ] Rodar S2 de novo com F1+F2+F3 mescladas: com retry do juiz, duração total do job < 600 s (VT da fila).
+**Next steps**: corrigir B1–B3 (tarefas pequenas), reexecutar o gate e este sensor; depois, S1–S9 do smoke e o ajuste de `next.config.mjs`.
