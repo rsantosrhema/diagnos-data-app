@@ -8,7 +8,7 @@ import {
   formatFeedback,
 } from "./research-prompts";
 import type { IdentidadeEmpresa, ResearchSection } from "./types";
-import type { ResearchLocale } from "./research-locale";
+import { buildResearchLanguageInstruction, type ResearchLocale } from "./research-locale";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 
 const LOCALE_PT: ResearchLocale = {
@@ -217,6 +217,15 @@ describe("buildPlannerPrompt", () => {
     expect(prompt).toContain("Nunca use o domínio do e-mail como termo de busca");
   });
 
+  it("injeta a instrução de idioma de pesquisa da F1 (país e fontes locais)", () => {
+    const prompt = makePlanner({ locale: LOCALE_EN });
+
+    expect(prompt).toContain(buildResearchLanguageInstruction(LOCALE_EN));
+    expect(prompt).toContain("priorizando fontes locais desse país");
+    expect(makePlanner({ locale: LOCALE_PT })).toContain(
+      buildResearchLanguageInstruction(LOCALE_PT),
+    );
+  });
 
   it("avisa quando a identidade não foi confirmada", () => {
     const prompt = makePlanner({ identidade: makeIdentidade({ status: "nao_encontrada" }) });

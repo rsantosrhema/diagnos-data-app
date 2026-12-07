@@ -1,7 +1,7 @@
 import { sanitizeUntrusted } from "./sanitize";
 import type { IdentidadeEmpresa, ResearchSection } from "./types";
 import type { IdentityCandidate } from "./identity";
-import type { ResearchLocale } from "./research-locale";
+import { buildResearchLanguageInstruction, type ResearchLocale } from "./research-locale";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 
 const MAX_FEEDBACK_CHARS = 2000;
@@ -211,6 +211,7 @@ export function buildPlannerPrompt(input: {
     ...renderFeedbackBlock(feedback),
     ...(feedback === null ? [] : [""]),
     "## Instruções",
+    `- ${buildResearchLanguageInstruction(locale)}`,
     `- Escreva cada query em ${locale.idiomaNome} (${locale.idioma}).`,
     "- Nunca use o domínio do e-mail como termo de busca.",
     "- Cada pergunta deve estar ligada a um dos eixos da metodologia de deep research acima.",
@@ -294,6 +295,7 @@ export function buildGapPrompt(input: {
     "- Nunca invente URL, fato ou fonte: o que não aparecer nas evidências vira lacuna.",
     `- Gere o campo "achados" com os temas respondidos e o campo "lacunas" com o que permaneceu em aberto.`,
     `- Gere o campo "novas_buscas" com no máximo ${maxNovasBuscas} itens, cada um com "tema", "pergunta" e "query".`,
+    `- ${buildResearchLanguageInstruction(locale)}`,
     `- Escreva cada nova query em ${locale.idiomaNome} (${locale.idioma}).`,
     "",
     "## Formato de saída",
