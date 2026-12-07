@@ -56,8 +56,12 @@ export async function POST(req: Request) {
         const { createResearcherAgent } = await import("@/lib/agents/researcher");
         const { Exa } = await import("exa-js");
         const { getEnv } = await import("@/lib/env");
+        const { getLlmModel } = await import("@/lib/agents/llm");
         const env = getEnv();
-        return createResearcherAgent({ exa: new Exa(env.EXA_API_KEY) }).run(payload);
+        return createResearcherAgent({
+          exa: new Exa(env.EXA_API_KEY),
+          llm: getLlmModel(),
+        }).run(payload);
       },
       analyst: async (input: { research: unknown; payload: AgentPayload }) => {
         const { createAnalystAgent } = await import("@/lib/agents/analyst");
