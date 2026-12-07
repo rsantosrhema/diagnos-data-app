@@ -117,6 +117,7 @@ describe("POST /api/leads", () => {
       email: "maria@acme.com",
       role: "Analista, engenheiro ou especialista",
       city: "São Paulo",
+      pais: "BR",
       state: "SP",
     };
     mockCreateLead.mockResolvedValue(serviceResult);
@@ -128,6 +129,49 @@ describe("POST /api/leads", () => {
     const body = await res.json();
     expect(body).toEqual(serviceResult);
     expect(mockCreateLead).toHaveBeenCalledWith(serviceInput);
+  });
+
+  it("retorna 201 com país estrangeiro e estado nulo", async () => {
+    mockCreateLead.mockResolvedValue({ ok: true, leadId: "lead-ca" });
+    const POST = await importRoute();
+    const res = await POST(
+      makeRequest({ ...VALID_BODY, pais: "CA", city: "Toronto", state: undefined }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mockCreateLead).toHaveBeenCalledWith(
+      expect.objectContaining({ pais: "CA", state: null, city: "Toronto" }),
+    );
+  });
+
+  it("retorna 400 com issues.pais para país fora da lista", async () => {
+    const POST = await importRoute();
+    const res = await POST(makeRequest({ ...VALID_BODY, pais: "XX" }));
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.issues).toHaveProperty("pais");
+    expect(mockCreateLead).not.toHaveBeenCalled();
+  });
+
+  it("retorna 400 com issues.state quando país estrangeiro traz estado", async () => {
+    const POST = await importRoute();
+    const res = await POST(makeRequest({ ...VALID_BODY, pais: "CA", city: "Toronto" }));
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.issues).toHaveProperty("state");
+    expect(mockCreateLead).not.toHaveBeenCalled();
+  });
+
+  it("retorna 400 com issues.state quando o Brasil vai sem estado", async () => {
+    const POST = await importRoute();
+    const { state: _state, ...semEstado } = VALID_BODY;
+    const res = await POST(makeRequest({ ...semEstado, pais: "BR" }));
+
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.issues).toHaveProperty("state");
   });
 
   it("retorna 200 sem chamar o service quando o honeypot está preenchido (LOC-04)", async () => {

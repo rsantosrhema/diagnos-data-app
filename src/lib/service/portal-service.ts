@@ -178,6 +178,7 @@ async function loadAndBuild(
       company: lead.company,
       city: lead.city ?? null,
       state: lead.state ?? null,
+      pais: lead.pais ?? null,
     },
     score: payload.score,
     dimensions: payload.respostas.map((r) => ({

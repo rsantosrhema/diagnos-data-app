@@ -42,10 +42,19 @@ export const marketResearchSchema = z
         faturamento: z.string().nullable(),
         funcionarios: z.string().nullable(),
         nome: z.string().nullable(),
+        porte: z.string().nullable().optional(),
+        cidade: z.string().nullable().optional(),
+        estado: z.string().nullable().optional(),
+        pais: z.string().nullable().optional(),
+        idioma: z.string().nullable().optional(),
       })
       .strict(),
     sections: z.array(researchSectionSchema),
     sources: z.array(z.string()),
+    locale: z
+      .object({ pais: z.string(), idioma: z.string(), idiomaBusca: z.string() })
+      .strict()
+      .optional(),
   })
   .strict();
 export type MarketResearch = z.infer<typeof marketResearchSchema>;

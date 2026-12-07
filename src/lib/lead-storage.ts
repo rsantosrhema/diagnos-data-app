@@ -8,6 +8,7 @@ export interface StoredLead {
   role: string;
   city?: string;
   state?: string;
+  pais?: string;
 }
 
 export function readStoredLead(): StoredLead | null {
@@ -28,6 +29,10 @@ export function readStoredLead(): StoredLead | null {
       role: typeof parsed.role === "string" ? parsed.role : "",
       city: typeof parsed.city === "string" ? parsed.city : "",
       state: typeof parsed.state === "string" ? parsed.state : "",
+      pais:
+        typeof parsed.pais === "string" && parsed.pais.trim() !== ""
+          ? parsed.pais
+          : "BR",
     };
   } catch {
     return null;

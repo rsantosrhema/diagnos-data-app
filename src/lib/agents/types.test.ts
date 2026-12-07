@@ -132,6 +132,53 @@ describe("marketResearchSchema", () => {
     const verificado: MarketResearch = parsed;
     expect(verificado.sources).toContain("https://exemplo.com/industria");
   });
+
+  it("aceita research sem locale (payload antigo)", () => {
+    const parsed = marketResearchSchema.safeParse(MARKET_RESEARCH);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.locale).toBeUndefined();
+  });
+
+  it("aceita e preserva locale de pesquisa", () => {
+    const parsed = marketResearchSchema.safeParse({
+      ...MARKET_RESEARCH,
+      locale: { pais: "CA", idioma: "en", idiomaBusca: "en" },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.locale).toEqual({ pais: "CA", idioma: "en", idiomaBusca: "en" });
+    }
+  });
+
+  it("aceita empresa com localização e idioma que o researcher devolve (F-05)", () => {
+    const parsed = marketResearchSchema.safeParse({
+      ...MARKET_RESEARCH,
+      empresa: {
+        ...MARKET_RESEARCH.empresa,
+        porte: "51 a 200",
+        cidade: "Toronto",
+        estado: null,
+        pais: "CA",
+        idioma: "en",
+      },
+      locale: { pais: "CA", idioma: "en", idiomaBusca: "en" },
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.empresa.pais).toBe("CA");
+      expect(parsed.data.empresa.idioma).toBe("en");
+    }
+  });
+
+  it("rejeita locale com chave extra (strict)", () => {
+    expect(
+      marketResearchSchema.safeParse({
+        ...MARKET_RESEARCH,
+        locale: { pais: "CA", idioma: "en", idiomaBusca: "en", extra: "x" },
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("analysisPainSchema", () => {

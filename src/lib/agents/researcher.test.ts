@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createResearcherAgent } from "./researcher";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { Exa } from "exa-js";
+import { marketResearchSchema } from "./types";
 
 function makePayload(overrides: Partial<AgentPayload> = {}): AgentPayload {
   return {
@@ -354,3 +355,152 @@ describe("createResearcherAgent", () => {
     expect(outrasQueries(comLocalizacao)).toHaveLength(3);
   });
 });
+
+describe("createResearcherAgent com país", () => {
+  let searchMock: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    searchMock = vi.fn().mockResolvedValue({ results: [] });
+  });
+
+  function payloadComPais(pais: string, empresaOverrides: Partial<AgentPayload["empresa"]> = {}) {
+    return makePayload({
+      empresa: {
+        ...makePayload().empresa,
+        nome: "Acme",
+        cidade: "Toronto",
+        estado: null,
+        pais,
+        ...empresaOverrides,
+      },
+    });
+  }
+
+  async function runWith(payload: AgentPayload) {
+    const exa = { search: searchMock } as unknown as Pick<Exa, "search">;
+    const agent = createResearcherAgent({ exa });
+    return agent.run(payload);
+  }
+
+  it("mantém as quatro queries de hoje para payload sem país (PAIS-20)", async () => {
+    const research = await runWith(makePayload());
+
+    const queries = Object.fromEntries(
+      research.sections.map((section) => [section.key, section.query]),
+    );
+    expect(queries.segmento).toBe(
+      "Problemas de maturidade de dados no segmento Indústria — data maturity challenges in the Indústria segment",
+    );
+    expect(queries.faturamento).toBe(
+      "Desafios de gestão de dados para empresas com faturamento R$ 5 a 50 milhões — data management challenges for companies with revenue R$ 5 a 50 milhões",
+    );
+    expect(queries.porte).toBe(
+      "Problemas de dados em empresas de 51 a 200 funcionários — data problems in companies with 51 a 200 employees",
+    );
+    expect(queries.concorrentes).toBe(LEGACY_COMPETITORS_QUERY);
+  });
+
+  it("mantém a query regional brasileira com cidade e UF (PAIS-20)", async () => {
+    const research = await runWith(
+      makePayloadComLocalizacao({ cidade: "São Paulo", estado: "SP" }),
+    );
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toBe(REGIONAL_COMPETITORS_QUERY);
+  });
+
+  it("monta as queries em inglês e no Canadá (PAIS-21)", async () => {
+    const research = await runWith(payloadComPais("CA"));
+
+    const queries = Object.fromEntries(
+      research.sections.map((section) => [section.key, section.query]),
+    );
+    expect(queries.segmento).toBe(
+      "Data maturity challenges in the Indústria segment — Canada",
+    );
+    expect(queries.faturamento).toBe(
+      "Data management challenges for companies with revenue R$ 5 a 50 milhões — Canada",
+    );
+    expect(queries.porte).toBe(
+      "Data problems in companies with 51 a 200 employees — Canada",
+    );
+    expect(queries.concorrentes).toBe("Acme competitors Toronto, Canada data analytics");
+  });
+
+  it("monta as queries em espanhol no México (PAIS-21)", async () => {
+    const research = await runWith(payloadComPais("MX"));
+
+    const queries = Object.fromEntries(
+      research.sections.map((section) => [section.key, section.query]),
+    );
+    expect(queries.segmento).toBe(
+      "Desafíos de madurez de datos en el segmento Indústria — Mexico",
+    );
+    expect(queries.concorrentes).toBe("Acme competidores Toronto, Mexico análisis de datos");
+  });
+
+  it("cai para o inglês quando o idioma do país não tem template (PAIS-22)", async () => {
+    const research = await runWith(payloadComPais("JP"));
+
+    const seg = research.sections.find((s) => s.key === "segmento")!;
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(seg.query).toBe("Data maturity challenges in the Indústria segment — Japan");
+    expect(conc.query).toBe("Acme competitors Toronto, Japan data analytics");
+  });
+
+  it("não monta concorrentes sem nome de empresa (PAIS-21)", async () => {
+    const research = await runWith(payloadComPais("CA", { nome: null }));
+
+    expect(research.sections.map((s) => s.key)).toEqual([
+      "segmento",
+      "faturamento",
+      "porte",
+    ]);
+  });
+
+  it("envia userLocation em toda busca (PAIS-23)", async () => {
+    await runWith(payloadComPais("CA"));
+
+    expect(searchMock).toHaveBeenCalledTimes(4);
+    for (const call of searchMock.mock.calls) {
+      expect(call[1]).toEqual(expect.objectContaining({ userLocation: "CA" }));
+    }
+  });
+
+  it("envia userLocation BR para payload antigo (PAIS-23)", async () => {
+    await runWith(makePayload());
+
+    for (const call of searchMock.mock.calls) {
+      expect(call[1]).toEqual(expect.objectContaining({ userLocation: "BR" }));
+    }
+  });
+
+  it("inclui o locale no MarketResearch (PAIS-24)", async () => {
+    const research = await runWith(payloadComPais("CA"));
+
+    expect(research.locale).toEqual({ pais: "CA", idioma: "en", idiomaBusca: "en" });
+    expect(
+      marketResearchSchema.shape.locale!.safeParse(research.locale).success,
+    ).toBe(true);
+    expect(marketResearchSchema.safeParse(research).success).toBe(true);
+  });
+
+  it("sanitiza o nome da empresa na query de concorrentes fora do BR (F-07)", async () => {
+    const research = await runWith(
+      payloadComPais("CA", { nome: "Acme\nLabs\u0001" }),
+    );
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toBe("Acme Labs competitors Toronto, Canada data analytics");
+    expect(conc.query).not.toMatch(/[\n\r\u0000-\u001F]/);
+  });
+
+  it("sanitiza a cidade e mantém a query em uma linha (PAIS-28)", async () => {
+    const research = await runWith(payloadComPais("CA", { cidade: "Toronto\n\u0001" }));
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toBe("Acme competitors Toronto, Canada data analytics");
+    expect(conc.query).not.toMatch(/[\n\r\u0000-\u001F]/);
+  });
+});
+

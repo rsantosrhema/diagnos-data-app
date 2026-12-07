@@ -244,7 +244,7 @@ describe("AnalysisService", () => {
       );
     });
 
-    it("lead com localização: o PDF recebe { city, state } (LOC-16)", async () => {
+    it("lead com localização: o PDF recebe { city, state, pais } (LOC-16, PAIS-30)", async () => {
       const queueRepo = mockQueueRepo({
         read: vi.fn().mockResolvedValue({ msgId: "42", leadId: "lead-1" }),
         ack: vi.fn().mockResolvedValue(undefined),
@@ -263,9 +263,34 @@ describe("AnalysisService", () => {
       expect(result).toEqual({ processed: true });
       expect(findById).toHaveBeenCalledWith("lead-1");
       expect(generatePdf).toHaveBeenCalledWith(
-        expect.objectContaining({ location: { city: "São Paulo", state: "SP" } }),
+        expect.objectContaining({ location: { city: "São Paulo", state: "SP", pais: "BR" } }),
       );
       expect(queueRepo.ack).toHaveBeenCalledWith("42", "lead-1", "analisado", undefined, expect.any(Number));
+    });
+
+    it("lead estrangeiro: o PDF recebe { city, state: null, pais } (PAIS-30)", async () => {
+      const queueRepo = mockQueueRepo({
+        read: vi.fn().mockResolvedValue({ msgId: "42", leadId: "lead-1" }),
+        ack: vi.fn().mockResolvedValue(undefined),
+      });
+      const findById = vi.fn().mockResolvedValue(
+        mockLeadRow({ city: "Toronto", state: null, pais: "CA" }),
+      );
+      const generatePdf = mockGeneratePdf();
+
+      const service = createService({
+        queueRepo,
+        leadRepo: mockLeadRepo({ findById }),
+        generatePdf,
+      });
+
+      await service.processNext();
+
+      expect(generatePdf).toHaveBeenCalledWith(
+        expect.objectContaining({
+          location: { city: "Toronto", state: null, pais: "CA" },
+        }),
+      );
     });
 
     it("lead antigo sem localização: o input do PDF não tem a chave location", async () => {
@@ -343,7 +368,7 @@ describe("AnalysisService", () => {
 
       expect(result).toEqual({ processed: true });
       expect(generatePdf).toHaveBeenCalledWith(
-        expect.objectContaining({ location: { city: "São Paulo", state: "SP" } }),
+        expect.objectContaining({ location: { city: "São Paulo", state: "SP", pais: "BR" } }),
       );
       expect(generatePdf).toHaveBeenCalledWith(
         expect.not.objectContaining({ insights: expect.anything() }),

@@ -144,6 +144,26 @@ describe("portalDTOSchema", () => {
     expect(portalDTOSchema.safeParse(bad).success).toBe(false);
   });
 
+  it("aceita lead com pais e sem pais (PAIS-31)", () => {
+    const comPais = {
+      ...FULL_DTO,
+      lead: { ...FULL_DTO.lead, city: "Toronto", state: null, pais: "CA" },
+    };
+    const parsed = portalDTOSchema.safeParse(comPais);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.lead.pais).toBe("CA");
+
+    expect(portalDTOSchema.safeParse(FULL_DTO).success).toBe(true);
+  });
+
+  it("rejeita chave nova não prevista no lead", () => {
+    const comEmail = {
+      ...FULL_DTO,
+      lead: { ...FULL_DTO.lead, email: "ana@corp.com" },
+    };
+    expect(portalDTOSchema.safeParse(comEmail).success).toBe(false);
+  });
+
   it("preserva city e state do lead quando presentes (LOC-15)", () => {
     const located = {
       ...FULL_DTO,
@@ -224,6 +244,7 @@ describe("managerPortalDTOSchema", () => {
     const manager = {
       ...FULL_DTO,
       email: "joao@corp.com",
+      phone: "11999999999",
       share: { active: true, url: "/r/tok123", expiresAt: "2027-01-01T00:00:00Z" },
     };
     const result = managerPortalDTOSchema.safeParse(manager);
@@ -235,10 +256,26 @@ describe("managerPortalDTOSchema", () => {
     }
   });
 
+  it("exige phone no DTO gerencial (F-06)", () => {
+    const manager = {
+      ...FULL_DTO,
+      email: "joao@corp.com",
+      share: { active: false, url: null, expiresAt: null },
+    };
+
+    const result = managerPortalDTOSchema.safeParse(manager);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((issue) => issue.path[0] === "phone")).toBe(true);
+    }
+  });
+
   it("valida share sem link ativo (url/expiresAt nulos)", () => {
     const manager = {
       ...FULL_DTO,
       email: "joao@corp.com",
+      phone: "11999999999",
       share: { active: false, url: null, expiresAt: null },
     };
     const result = managerPortalDTOSchema.safeParse(manager);
@@ -250,6 +287,7 @@ describe("managerPortalDTOSchema", () => {
       ...FULL_DTO,
       lead: { ...FULL_DTO.lead, city: "São Paulo", state: "SP" },
       email: "joao@corp.com",
+      phone: "11999999999",
       share: { active: true, url: "/r/tok123", expiresAt: null },
     };
     const result = managerPortalDTOSchema.safeParse(manager);

@@ -1,0 +1,159 @@
+"use client";
+
+import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import {
+  getCountry,
+  searchCountries,
+  type Country,
+  type PaisCode,
+} from "@/lib/geo/countries";
+
+interface CountrySelectProps {
+  id: string;
+  value: PaisCode | "";
+  onChange(code: PaisCode): void;
+  error?: string;
+}
+
+export default function CountrySelect({ id, value, onChange, error }: CountrySelectProps) {
+  const listId = `${id}-listbox`;
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [touched, setTouched] = useState(false);
+
+  const options = searchCountries(query);
+  const selectedName = getCountry(value)?.nome ?? "";
+  const inputValue = open ? query : selectedName;
+  const activeCode = options[activeIndex]?.code;
+
+  useEffect(() => {
+    if (!open || !activeCode) return;
+    document
+      .getElementById(`${listId}-${activeCode}`)
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [open, activeCode, listId]);
+
+  function openList(text: string) {
+    setQuery(text);
+    setOpen(true);
+    setTouched(false);
+    const all = searchCountries("");
+    const selectedIndex = all.findIndex((country) => country.code === value);
+    setActiveIndex(text === "" && selectedIndex >= 0 ? selectedIndex : 0);
+  }
+
+  function closeList() {
+    setOpen(false);
+    setQuery("");
+    setTouched(false);
+    setActiveIndex(0);
+  }
+
+  function select(country: Country) {
+    onChange(country.code);
+    closeList();
+  }
+
+  function handleChange(event: ChangeEvent<HTMLInputElement>) {
+    openList(event.target.value);
+    setTouched(true);
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      setTouched(true);
+      if (!open) {
+        openList("");
+        return;
+      }
+      if (options.length === 0) return;
+      const next =
+        event.key === "ArrowDown"
+          ? Math.min(activeIndex + 1, options.length - 1)
+          : Math.max(activeIndex - 1, 0);
+      setActiveIndex(next);
+      return;
+    }
+
+    if (event.key === "Enter") {
+      const active = options[activeIndex];
+      if (open && active && touched) {
+        event.preventDefault();
+        select(active);
+      }
+      return;
+    }
+
+    if (event.key === "Escape") {
+      closeList();
+    }
+  }
+
+  return (
+    <div>
+      <label id={`${id}-label`} htmlFor={id} className="rd-label">
+        País
+      </label>
+      <input
+        id={id}
+        type="text"
+        role="combobox"
+        autoComplete="off"
+        className={`rd-input ${error ? "error" : ""}`}
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-autocomplete="list"
+        aria-invalid={error ? true : undefined}
+        aria-activedescendant={
+          open && activeCode
+            ? `${listId}-${activeCode}`
+            : undefined
+        }
+        placeholder="Selecione o país"
+        value={inputValue}
+        onChange={handleChange}
+        onFocus={() => openList("")}
+        onKeyDown={handleKeyDown}
+        onBlur={closeList}
+      />
+      {open && (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-labelledby={`${id}-label`}
+          className="rd-input mt-1 max-h-60 overflow-y-auto p-0"
+        >
+          {options.length === 0 ? (
+            <li
+              role="option"
+              aria-disabled="true"
+              aria-selected={false}
+              className="px-3 py-2 text-xs text-[#6e6e73]"
+            >
+              Nenhum país encontrado
+            </li>
+          ) : (
+            options.map((country, index) => (
+              <li
+                key={country.code}
+                id={`${listId}-${country.code}`}
+                role="option"
+                aria-selected={country.code === value}
+                className={`cursor-pointer px-3 py-2 text-sm ${
+                  index === activeIndex ? "bg-[#f1ecf8]" : ""
+                }`}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => select(country)}
+              >
+                {country.nome}
+              </li>
+            ))
+          )}
+        </ul>
+      )}
+      {error && <p className="mt-1 text-xs text-[#b23a34]">{error}</p>}
+    </div>
+  );
+}

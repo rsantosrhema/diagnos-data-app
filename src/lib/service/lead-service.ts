@@ -22,9 +22,11 @@ export function createLeadService(deps: { leadRepo: LeadRepository }) {
       email: string;
       role: string;
       city: string;
-      state: string;
+      state: string | null;
+      pais?: string;
     }): Promise<LeadResponseDTO> {
       const email = params.email.trim().toLowerCase();
+      const pais = params.pais ?? "BR";
 
       const existing = await leadRepo.findByEmail(email);
       if (existing) {
@@ -38,6 +40,7 @@ export function createLeadService(deps: { leadRepo: LeadRepository }) {
           await leadRepo.updateLocation(existing.id, {
             city: params.city,
             state: params.state,
+            pais,
           });
         } catch {
           throw new LeadServiceError("Erro ao salvar cadastro", 500);
@@ -54,6 +57,7 @@ export function createLeadService(deps: { leadRepo: LeadRepository }) {
           role: params.role,
           city: params.city,
           state: params.state,
+          pais,
         });
         return { ok: true, leadId };
       } catch (err: unknown) {
@@ -65,6 +69,7 @@ export function createLeadService(deps: { leadRepo: LeadRepository }) {
               await leadRepo.updateLocation(raced.id, {
                 city: params.city,
                 state: params.state,
+                pais,
               });
             } catch {
               throw new LeadServiceError("Erro ao salvar cadastro", 500);

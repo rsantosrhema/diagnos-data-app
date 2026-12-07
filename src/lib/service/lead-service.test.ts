@@ -121,6 +121,7 @@ describe("LeadService", () => {
       expect(updateLocation).toHaveBeenCalledWith("lead-existing", {
         city: "São Paulo",
         state: "SP",
+        pais: "BR",
       });
     });
 
@@ -153,6 +154,7 @@ describe("LeadService", () => {
       expect(updateLocation).toHaveBeenCalledWith("lead-existing", {
         city: "Campinas",
         state: "SP",
+        pais: "BR",
       });
     });
 
@@ -246,6 +248,7 @@ describe("LeadService", () => {
       expect(updateLocation).toHaveBeenCalledWith("lead-race", {
         city: "São Paulo",
         state: "SP",
+        pais: "BR",
       });
     });
 
@@ -326,6 +329,140 @@ describe("LeadService", () => {
       expect(create).toHaveBeenCalledWith(
         expect.objectContaining({ email: "joao@corp.com" }),
       );
+    });
+
+    it("persiste o país informado e state nulo ao criar lead estrangeiro", async () => {
+      const create = vi.fn().mockResolvedValue("lead-new");
+      const service = createLeadService({
+        leadRepo: mockLeadRepo({
+          findByEmail: vi.fn().mockResolvedValue(null),
+          create,
+        }),
+      });
+
+      await service.createLead({
+        name: "Ana",
+        company: "Acme",
+        phone: "12345678",
+        email: "ana@acme.com",
+        role: "CTO",
+        city: "Toronto",
+        state: null,
+        pais: "CA",
+      });
+
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({ city: "Toronto", state: null, pais: "CA" }),
+      );
+    });
+
+    it("usa BR quando o país é omitido ao criar lead", async () => {
+      const create = vi.fn().mockResolvedValue("lead-new");
+      const service = createLeadService({
+        leadRepo: mockLeadRepo({
+          findByEmail: vi.fn().mockResolvedValue(null),
+          create,
+        }),
+      });
+
+      await service.createLead({
+        name: "João",
+        company: "Corp",
+        phone: "12345678",
+        email: "joao@corp.com",
+        role: "CTO",
+        city: "São Paulo",
+        state: "SP",
+      });
+
+      expect(create).toHaveBeenCalledWith(expect.objectContaining({ pais: "BR" }));
+    });
+
+    it("grava o país do lead pendente reutilizado", async () => {
+      const updateLocation = vi.fn().mockResolvedValue(undefined);
+      const service = createLeadService({
+        leadRepo: mockLeadRepo({
+          findByEmail: vi.fn().mockResolvedValue({
+            id: "lead-existing",
+            status: "pendente",
+          }),
+          updateLocation,
+        }),
+      });
+
+      const result = await service.createLead({
+        name: "Ana",
+        company: "Acme",
+        phone: "12345678",
+        email: "ana@acme.com",
+        role: "CTO",
+        city: "Toronto",
+        state: null,
+        pais: "CA",
+      });
+
+      expect(result).toEqual({ ok: true, leadId: "lead-existing" });
+      expect(updateLocation).toHaveBeenCalledWith("lead-existing", {
+        city: "Toronto",
+        state: null,
+        pais: "CA",
+      });
+    });
+
+    it("grava o país no caminho de corrida 23505", async () => {
+      const error = Object.assign(new Error("duplicate"), { code: "23505" });
+      const updateLocation = vi.fn().mockResolvedValue(undefined);
+      const service = createLeadService({
+        leadRepo: mockLeadRepo({
+          findByEmail: vi
+            .fn()
+            .mockResolvedValueOnce(null)
+            .mockResolvedValueOnce({ id: "lead-race", status: "pendente" }),
+          create: vi.fn().mockRejectedValue(error),
+          updateLocation,
+        }),
+      });
+
+      await service.createLead({
+        name: "Ana",
+        company: "Acme",
+        phone: "12345678",
+        email: "ana@acme.com",
+        role: "CTO",
+        city: "Toronto",
+        state: null,
+        pais: "CA",
+      });
+
+      expect(updateLocation).toHaveBeenCalledWith("lead-race", {
+        city: "Toronto",
+        state: null,
+        pais: "CA",
+      });
+    });
+
+    it("e-mail concluído continua 409 sem gravar país", async () => {
+      const updateLocation = vi.fn();
+      const service = createLeadService({
+        leadRepo: mockLeadRepo({
+          findByEmail: vi.fn().mockResolvedValue({ id: "lead-done", status: "concluido" }),
+          updateLocation,
+        }),
+      });
+
+      await expect(
+        service.createLead({
+          name: "Ana",
+          company: "Acme",
+          phone: "12345678",
+          email: "ana@acme.com",
+          role: "CTO",
+          city: "Toronto",
+          state: null,
+          pais: "CA",
+        }),
+      ).rejects.toMatchObject({ status: 409 });
+      expect(updateLocation).not.toHaveBeenCalled();
     });
   });
 });

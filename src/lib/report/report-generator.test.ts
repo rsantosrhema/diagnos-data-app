@@ -468,6 +468,22 @@ describe("generateScreenerPdf", () => {
     }
   });
 
+  it("location estrangeira: exibe Cidade, País na capa (PAIS-30)", () => {
+    const children = buildReportChildren(
+      makeInput({ location: { city: "Toronto", state: null, pais: "CA" } }),
+    );
+    expect(hasText(children, "Toronto, Canadá")).toBe(true);
+    expect(countText(children, "Toronto, Canadá")).toBe(1);
+    expect(countMetaDots(children)).toBe(4);
+  });
+
+  it("gera PDF com location estrangeira (PAIS-30)", async () => {
+    const result = await generateScreenerPdf(
+      makeInput({ location: { city: "Toronto", state: null, pais: "CA" } }),
+    );
+    expect(result.pdf.length).toBeGreaterThan(0);
+  });
+
   it("gera PDF com location presente (LOC-16)", async () => {
     const result = await generateScreenerPdf(
       makeInput({ location: { city: "São Paulo", state: "SP" } }),

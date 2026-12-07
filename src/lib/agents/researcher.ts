@@ -1,5 +1,7 @@
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import { sanitizeUntrusted } from "./sanitize";
+import { QUERY_TEMPLATES } from "./research-query-templates";
+import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
 import type { Exa } from "exa-js";
 import type {
   MarketResearch,
@@ -16,9 +18,36 @@ function sanitizeLocationPart(value: string | null | undefined): string | null {
   return sanitized.length > 0 ? sanitized : null;
 }
 
-function buildQueries(payload: AgentPayload): { key: SectionKey; query: string }[] {
+function buildQueries(
+  payload: AgentPayload,
+  locale: ResearchLocale,
+): { key: SectionKey; query: string }[] {
   const { segmento, faturamento, funcionarios, nome, cidade, estado } =
     payload.empresa;
+
+  if (!locale.isBrasil) {
+    const template = QUERY_TEMPLATES[locale.idiomaBusca];
+    const pais = sanitizeLocationPart(locale.paisNomeBusca) ?? locale.paisNomeBusca;
+    const cidadeSanitizada = sanitizeLocationPart(cidade);
+    const foreignQueries: { key: SectionKey; query: string }[] = [
+      { key: "segmento", query: template.segmento(segmento, pais) },
+      { key: "faturamento", query: template.faturamento(faturamento, pais) },
+      { key: "porte", query: template.porte(funcionarios, pais) },
+    ];
+
+    if (nome) {
+      foreignQueries.push({
+        key: "concorrentes",
+        query: template.concorrentes({
+          nome: sanitizeLocationPart(nome) ?? nome,
+          cidade: cidadeSanitizada,
+          pais,
+        }),
+      });
+    }
+
+    return foreignQueries;
+  }
 
   const queries: { key: SectionKey; query: string }[] = [
     {
@@ -79,7 +108,8 @@ function buildSection(
 export function createResearcherAgent({ exa }: { exa: Pick<Exa, "search"> }) {
   return {
     async run(payload: AgentPayload): Promise<MarketResearch> {
-      const queries = buildQueries(payload);
+      const locale = resolveResearchLocale(payload);
+      const queries = buildQueries(payload, locale);
 
       const settled = await Promise.allSettled(
         queries.map(({ query }) =>
@@ -87,7 +117,9 @@ export function createResearcherAgent({ exa }: { exa: Pick<Exa, "search"> }) {
             type: "auto",
             numResults: 5,
             contents: { highlights: true },
-          }),        ),
+            userLocation: locale.pais,
+          }),
+        ),
       );
 
       const sections: ResearchSection[] = queries.map(({ key, query }, index) => {
@@ -113,6 +145,11 @@ export function createResearcherAgent({ exa }: { exa: Pick<Exa, "search"> }) {
         empresa: { ...payload.empresa },
         sections,
         sources,
+        locale: {
+          pais: locale.pais,
+          idioma: locale.idioma,
+          idiomaBusca: locale.idiomaBusca,
+        },
       };
     },
   };
