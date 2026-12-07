@@ -489,8 +489,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Casos antigos de `orchestrator.test.ts` passam sem edição de asserções
-- [ ] Gate passa
+- [x] Casos antigos de `orchestrator.test.ts` passam sem edição de asserções
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick

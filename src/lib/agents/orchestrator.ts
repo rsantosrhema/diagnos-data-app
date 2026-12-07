@@ -1,20 +1,284 @@
 import type { AgentPayload } from "@/lib/screener/agent-payload";
+import { sanitizeUntrusted } from "./sanitize";
+import {
+  JUDGE_APPROVAL_THRESHOLD,
+  JUDGE_RUBRIC_VERSION,
+  selectBestAttempt,
+  type JudgeCriterionId,
+} from "./judge-rubric";
+import { buildResearchFeedback } from "./research-feedback";
 import type {
   InsightsBrief,
+  JudgeAssessment,
   MarketAnalysis,
   MarketResearch,
+  ResearchFeedback,
+  ResearchReview,
 } from "./types";
 
 export interface AgentOutput {
   research: MarketResearch;
   analysis: MarketAnalysis;
   insights: InsightsBrief;
+  review?: ResearchReview;
+}
+
+export type ResearchReviewEvent =
+  | { type: "research"; tentativa: number; durationMs: number }
+  | { type: "judge"; tentativa: number; assessment: JudgeAssessment; durationMs: number }
+  | { type: "judge_error"; tentativa: number; message: string; durationMs: number }
+  | { type: "retry"; proximaTentativa: number; criterios: JudgeCriterionId[] };
+
+export interface ResearchReviewDeps {
+  research(
+    payload: AgentPayload,
+    options?: { feedback?: ResearchFeedback },
+  ): Promise<MarketResearch>;
+  judge?(input: {
+    research: MarketResearch;
+    payload: AgentPayload;
+    tentativa: number;
+  }): Promise<JudgeAssessment>;
+  maxRetries: number;
+  judgeInfo?: { modelo: string; esforco: string };
+  onEvent?(event: ResearchReviewEvent): Promise<void> | void;
+  now?: () => number;
+}
+
+interface Julgamento {
+  tentativa: number;
+  research: MarketResearch;
+  assessment: JudgeAssessment;
+}
+
+function errorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : "erro desconhecido";
+  return sanitizeUntrusted(raw, 200).replace(/\s+/g, " ").trim();
+}
+
+function buildReview(input: {
+  status: ResearchReview["status"];
+  tentativas: number;
+  tentativaEscolhida: number;
+  assessment?: JudgeAssessment;
+  historico: ResearchReview["historico"];
+  judgeInfo?: { modelo: string; esforco: string };
+}): ResearchReview {
+  const { assessment } = input;
+
+  return {
+    versao_rubrica: JUDGE_RUBRIC_VERSION,
+    status: input.status,
+    tentativas: input.tentativas,
+    tentativa_escolhida: input.tentativaEscolhida,
+    score: assessment ? assessment.decision.score : null,
+    limiar: JUDGE_APPROVAL_THRESHOLD,
+    notas: assessment ? assessment.output.notas : [],
+    problemas: assessment
+      ? assessment.output.problemas.map((p) => sanitizeUntrusted(p.descricao, 300))
+      : [],
+    historico: input.historico,
+    modelo: input.judgeInfo?.modelo ?? null,
+    esforco: input.judgeInfo?.esforco ?? null,
+  };
+}
+
+export async function runResearchWithReview(
+  deps: ResearchReviewDeps,
+  payload: AgentPayload,
+): Promise<{ research: MarketResearch; review: ResearchReview }> {
+  const now = deps.now ?? Date.now;
+  const maxRetries = Math.max(0, Math.min(3, deps.maxRetries));
+
+  const emit = async (event: ResearchReviewEvent): Promise<void> => {
+    if (!deps.onEvent) return;
+    try {
+      await deps.onEvent(event);
+    } catch (err) {
+      console.error("[orchestrator] falha ao emitir evento do juiz:", err);
+    }
+  };
+
+  const historico: ResearchReview["historico"] = [];
+  const julgamentos: Julgamento[] = [];
+
+  const researchStart = now();
+  let research = await deps.research(payload);
+  await emit({ type: "research", tentativa: 1, durationMs: now() - researchStart });
+  historico.push({ tentativa: 1, score: null, aprovado: null });
+
+  let tentativa = 1;
+
+  while (true) {
+    if (!deps.judge) {
+      return {
+        research,
+        review: buildReview({
+          status: "nao_avaliado",
+          tentativas: historico.length,
+          tentativaEscolhida: 1,
+          historico,
+          judgeInfo: deps.judgeInfo,
+        }),
+      };
+    }
+
+    const judgeStart = now();
+    let assessment: JudgeAssessment;
+    try {
+      assessment = await deps.judge({ research, payload, tentativa });
+    } catch (err) {
+      const message = errorMessage(err);
+      await emit({ type: "judge_error", tentativa, message, durationMs: now() - judgeStart });
+      historico[historico.length - 1] = {
+        tentativa,
+        score: null,
+        aprovado: null,
+        erro: message,
+      };
+
+      if (julgamentos.length === 0) {
+        return {
+          research,
+          review: buildReview({
+            status: "nao_avaliado",
+            tentativas: historico.length,
+            tentativaEscolhida: 1,
+            historico,
+            judgeInfo: deps.judgeInfo,
+          }),
+        };
+      }
+
+      const melhorAnterior = selectBestAttempt(
+        julgamentos.map((j) => ({
+          tentativa: j.tentativa,
+          score: j.assessment.decision.score,
+          julgamento: j,
+        })),
+      )!.julgamento;
+
+      return {
+        research,
+        review: buildReview({
+          status: "baixa_confianca",
+          tentativas: historico.length,
+          tentativaEscolhida: tentativa,
+          assessment: melhorAnterior.assessment,
+          historico,
+          judgeInfo: deps.judgeInfo,
+        }),
+      };
+    }
+
+    await emit({
+      type: "judge",
+      tentativa,
+      assessment,
+      durationMs: now() - judgeStart,
+    });
+    historico[historico.length - 1] = {
+      tentativa,
+      score: assessment.decision.score,
+      aprovado: assessment.decision.aprovado,
+    };
+    julgamentos.push({ tentativa, research, assessment });
+
+    if (assessment.decision.aprovado) {
+      return {
+        research,
+        review: buildReview({
+          status: "aprovado",
+          tentativas: historico.length,
+          tentativaEscolhida: tentativa,
+          assessment,
+          historico,
+          judgeInfo: deps.judgeInfo,
+        }),
+      };
+    }
+
+    if (tentativa - 1 >= maxRetries) {
+      const melhor = melhorJulgado(julgamentos);
+      return {
+        research: melhor.research,
+        review: buildReview({
+          status: "baixa_confianca",
+          tentativas: historico.length,
+          tentativaEscolhida: melhor.tentativa,
+          assessment: melhor.assessment,
+          historico,
+          judgeInfo: deps.judgeInfo,
+        }),
+      };
+    }
+
+    const proximaTentativa = tentativa + 1;
+    const feedback = buildResearchFeedback(assessment, research, proximaTentativa);
+    await emit({
+      type: "retry",
+      proximaTentativa,
+      criterios: feedback.criterios_reprovados,
+    });
+
+    const retryStart = now();
+    try {
+      research = await deps.research(payload, { feedback });
+    } catch {
+      const melhor = melhorJulgado(julgamentos);
+      return {
+        research: melhor.research,
+        review: buildReview({
+          status: "baixa_confianca",
+          tentativas: historico.length,
+          tentativaEscolhida: melhor.tentativa,
+          assessment: melhor.assessment,
+          historico,
+          judgeInfo: deps.judgeInfo,
+        }),
+      };
+    }
+    await emit({
+      type: "research",
+      tentativa: proximaTentativa,
+      durationMs: now() - retryStart,
+    });
+    tentativa = proximaTentativa;
+    historico.push({ tentativa, score: null, aprovado: null });
+  }
+}
+
+function melhorJulgado(julgamentos: Julgamento[]): Julgamento {
+  const melhor = selectBestAttempt(
+    julgamentos.map((j) => ({
+      tentativa: j.tentativa,
+      score: j.assessment.decision.score,
+      julgamento: j,
+    })),
+  );
+  return melhor!.julgamento;
 }
 
 export function createAgentOrchestrator(deps: {
-  researcher: { run(payload: AgentPayload): Promise<MarketResearch> };
+  researcher: {
+    run(
+      payload: AgentPayload,
+      options?: { feedback?: ResearchFeedback },
+    ): Promise<MarketResearch>;
+  };
+  judge?(input: {
+    research: MarketResearch;
+    payload: AgentPayload;
+    tentativa: number;
+  }): Promise<JudgeAssessment>;
+  maxRetries?: number;
+  judgeInfo?: { modelo: string; esforco: string };
   analyst: {
-    run(input: { research: MarketResearch; payload: AgentPayload }): Promise<MarketAnalysis>;
+    run(input: {
+      research: MarketResearch;
+      payload: AgentPayload;
+      review?: ResearchReview;
+    }): Promise<MarketAnalysis>;
   };
   writer: {
     run(input: { analysis: MarketAnalysis; payload: AgentPayload }): Promise<InsightsBrief>;
@@ -22,10 +286,29 @@ export function createAgentOrchestrator(deps: {
 }) {
   return {
     async run(payload: AgentPayload): Promise<AgentOutput> {
-      const research = await deps.researcher.run(payload);
-      const analysis = await deps.analyst.run({ research, payload });
+      const { research, review } = await runResearchWithReview(
+        {
+          research: (p, options) =>
+            options ? deps.researcher.run(p, options) : deps.researcher.run(p),
+          judge: deps.judge,
+          maxRetries: deps.maxRetries ?? 2,
+          judgeInfo: deps.judgeInfo,
+        },
+        payload,
+      );
+
+      const analysis =
+        review.status === "baixa_confianca"
+          ? await deps.analyst.run({ research, payload, review })
+          : await deps.analyst.run({ research, payload });
       const insights = await deps.writer.run({ analysis, payload });
-      return { research, analysis, insights };
+
+      return {
+        research,
+        analysis,
+        insights,
+        ...(deps.judge ? { review } : {}),
+      };
     },
   };
 }
