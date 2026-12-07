@@ -351,7 +351,7 @@ locale?: { pais: string; idioma: string; idiomaBusca: string }
 | Regra "Cidade/UF" duplicada em quatro arquivos | `DiagnosticPortal.tsx:35`, `report-generator.ts:694`, `analysis-service.ts:200`, `admin-service.ts:197` | Mudar a regra para países exigiria quatro edições divergentes. | `location-label.ts` centraliza; tasks T21–T24 trocam cada cópia. |
 | `screen-service.test.ts`/`smoke-e2e-flow.test.ts` podem comparar o payload com `toEqual` | `src/lib/service/screen-service.test.ts` | Campos novos `pais`/`idioma` quebram asserts antigos. | T14 atualiza esses asserts no mesmo commit (`pais: "BR"`, `idioma: "pt-BR"`). |
 | `leadSchema` vira `ZodEffects` por causa do `superRefine` | `src/lib/schemas/lead.ts:18` | Código que usa `leadSchema.shape`/`.extend` quebra. | Grep atual: só `src/app/api/leads/route.ts` usa `leadSchema.safeParse`; T17 confirma com `npm run typecheck`. |
-| Critério de predominância contestável (IN, ZA, PH, LU) | `src/lib/geo/countries.ts` | Dono pode discordar. | Decisões listadas no spec com `Confirmed? n`; trocar é editar uma linha da lista. |
+| Critério de predominância contestável (IN, ZA, PH, LU) | `src/lib/geo/countries.ts` | Dono pode discordar. | Confirmado pelo dono em 2026-12-07; trocar é editar uma linha da lista. |
 | Combobox próprio sem biblioteca | `src/app/components/CountrySelect.tsx` | Acessibilidade e teclado precisam ser testados. | Testes de componente cobrem filtro, teclado, blur e vazio; padrão ARIA 1.2 combobox. |
 | Número da migration `0019` pode colidir com outra feature | `supabase/migrations/` | Duas migrations com o mesmo prefixo. | F2/F3 não planejam migration hoje; se planejarem, F1 mescla primeiro e mantém `0019`. |
 
