@@ -129,6 +129,7 @@ export async function runResearchWithReview(
     try {
       assessment = await deps.judge({ research, payload, tentativa });
     } catch (err) {
+      console.error("[orchestrator] juiz falhou na tentativa", tentativa, err);
       const message = errorMessage(err);
       await emit({ type: "judge_error", tentativa, message, durationMs: now() - judgeStart });
       historico[historico.length - 1] = {

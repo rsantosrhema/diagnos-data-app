@@ -187,7 +187,11 @@ export function createJudgeAgent(deps: {
           decision: computeJudgeDecision(output.notas),
         };
       } catch (err) {
-        throw new JudgeError("Falha ao julgar a pesquisa de mercado", { cause: err });
+        const causa =
+          err instanceof Error
+            ? sanitizeUntrusted(err.message, 120).replace(/\s+/g, " ").trim()
+            : "erro desconhecido";
+        throw new JudgeError(`Falha ao julgar a pesquisa de mercado: ${causa}`, { cause: err });
       }
     },
   };

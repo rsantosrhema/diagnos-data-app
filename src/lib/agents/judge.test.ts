@@ -240,3 +240,17 @@ describe("createJudgeAgent", () => {
     ).rejects.toBeInstanceOf(JudgeError);
   });
 });
+
+describe("JudgeError com causa", () => {
+  it("inclui a causa sanitizada do generate na mensagem", async () => {
+    const generate = vi.fn().mockRejectedValue(new Error("reasoning_effort inválido"));
+
+    await expect(
+      judgeWith(generate).run({
+        research: makeResearch(),
+        payload: makePayload(),
+        tentativa: 1,
+      }),
+    ).rejects.toThrow(/reasoning_effort inválido/);
+  });
+});

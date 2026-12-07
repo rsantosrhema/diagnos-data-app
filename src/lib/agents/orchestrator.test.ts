@@ -503,3 +503,21 @@ describe("runResearchWithReview — erro longo do juiz", () => {
     errorSpy.mockRestore();
   });
 });
+
+describe("runResearchWithReview — causa da falha do juiz", () => {
+  it("loga o erro e registra a causa no histórico", async () => {
+    const payload = makePayload();
+    const researchFn = vi.fn().mockResolvedValue(researchCom("R1"));
+    const judge = vi.fn().mockRejectedValue(new Error("judge: causa verificável"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 2 },
+      payload,
+    );
+
+    expect(errorSpy).toHaveBeenCalled();
+    expect(result.review.historico[0].erro).toContain("causa verificável");
+    errorSpy.mockRestore();
+  });
+});
