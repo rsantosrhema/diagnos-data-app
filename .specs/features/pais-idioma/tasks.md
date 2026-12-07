@@ -445,10 +445,10 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: `location: { cidade: "Toronto", estado: null, pais: "CA" }` → `empresa.pais === "CA"`, `empresa.idioma === "en"`.
-- [ ] Teste: sem `location` → `empresa.pais === "BR"`, `empresa.idioma === "pt-BR"`.
-- [ ] Teste: `agentPayloadSchema.safeParse(buildAgentPayload(...)).success === true` para os dois casos.
-- [ ] Gate passa: `npx vitest run src/lib/screener/agent-payload.test.ts src/lib/service/screen-service.test.ts src/lib/service/smoke-e2e-flow.test.ts`
+- [x] Teste: `location: { cidade: "Toronto", estado: null, pais: "CA" }` → `empresa.pais === "CA"`, `empresa.idioma === "en"`.
+- [x] Teste: sem `location` → `empresa.pais === "BR"`, `empresa.idioma === "pt-BR"`.
+- [x] Teste: `agentPayloadSchema.safeParse(buildAgentPayload(...)).success === true` para os dois casos.
+- [x] Gate passa: `npx vitest run src/lib/screener/agent-payload.test.ts src/lib/service/screen-service.test.ts src/lib/service/smoke-e2e-flow.test.ts`
 
 **Tests**: unit
 **Gate**: quick

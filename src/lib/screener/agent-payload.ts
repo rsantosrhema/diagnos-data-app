@@ -1,5 +1,6 @@
 import type { ScreenerContract } from "./contract";
 import type { ScreenerResult } from "./scoring";
+import { getCountry } from "@/lib/geo/countries";
 
 // --- Types ---
 
@@ -7,7 +8,7 @@ export interface AgentPayloadInput {
   contract: ScreenerContract;
   respondent: { name: string; role: string };
   company?: { name?: string; size?: string };
-  location?: { cidade: string | null; estado: string | null };
+  location?: { cidade: string | null; estado: string | null; pais?: string | null };
   profileAnswers?: Record<string, string>;
   contextAnswers: Record<string, string>;
   dimensionAnswers: { dimensionId: string; nivel: number }[];
@@ -27,6 +28,8 @@ export interface AgentPayload {
     faturamento: string | null;
     cidade?: string | null;
     estado?: string | null;
+    pais?: string | null;
+    idioma?: string | null;
   };
   contexto: Record<string, string>;
   perfil_empresa: Record<string, string>;
@@ -77,6 +80,7 @@ export function buildAgentPayload(input: AgentPayloadInput): AgentPayload {
   });
 
   const profileAnswersFlat = profileAnswers ?? {};
+  const pais = location?.pais ?? "BR";
 
   return {
     versao: "1.0",
@@ -89,6 +93,8 @@ export function buildAgentPayload(input: AgentPayloadInput): AgentPayload {
       faturamento: profileAnswersFlat.perfil_03 ?? null,
       cidade: location?.cidade ?? null,
       estado: location?.estado ?? null,
+      pais,
+      idioma: getCountry(pais)?.idioma ?? "pt-BR",
     },
     contexto: { ...contextAnswers },
     perfil_empresa: { ...profileAnswersFlat },

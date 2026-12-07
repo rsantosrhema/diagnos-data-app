@@ -186,6 +186,22 @@ describe("buildAgentPayload", () => {
       expect(withState.empresa.estado).toBe("RJ");
     });
 
+    it("grava pais e idioma derivado da localização", () => {
+      const payload = buildAgentPayload(
+        makeInput({ location: { cidade: "Toronto", estado: null, pais: "CA" } }),
+      );
+      expect(payload.empresa.pais).toBe("CA");
+      expect(payload.empresa.idioma).toBe("en");
+      expect(agentPayloadSchema.safeParse(payload).success).toBe(true);
+    });
+
+    it("usa BR e pt-BR quando não há localização", () => {
+      const payload = buildAgentPayload(makeInput());
+      expect(payload.empresa.pais).toBe("BR");
+      expect(payload.empresa.idioma).toBe("pt-BR");
+      expect(agentPayloadSchema.safeParse(payload).success).toBe(true);
+    });
+
     it("valida no agentPayloadSchema com e sem localização", () => {
       const withLocation = buildAgentPayload(
         makeInput({ location: { cidade: "São José do Rio Preto", estado: "SP" } }),
