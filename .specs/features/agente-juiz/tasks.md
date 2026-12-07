@@ -324,10 +324,10 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Rodar antes `grep -rn analysis_job_logs_step_check supabase/migrations` e partir da lista mais recente de steps
-- [ ] SQL igual ao do design, re-executável (`if exists` / `if not exists`)
-- [ ] Aplica sem erro num banco vazio após 0001-0019 (`supabase db reset` local, se disponível; senão anotar no commit que a validação fica para o smoke)
-- [ ] Gate full passa
+- [x] Rodar antes `grep -rn analysis_job_logs_step_check supabase/migrations` e partir da lista mais recente de steps
+- [x] SQL igual ao do design, re-executável (`if exists` / `if not exists`)
+- [x] Aplica sem erro num banco vazio após 0001-0019 (`supabase db reset` local, se disponível; senão anotar no commit que a validação fica para o smoke)
+- [x] Gate full passa
 
 **Tests**: none
 **Gate**: full
