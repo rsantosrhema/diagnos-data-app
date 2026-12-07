@@ -6,6 +6,7 @@ import type { ScoringCalibration } from "@/lib/screener/scoring-calibration";
 import type { InsightsBrief, MarketAnalysis } from "@/lib/agents/types";
 import { computeScores, computeContextualScores } from "@/lib/screener/scoring";
 import { buildAgentPayload } from "@/lib/screener/agent-payload";
+import { corporateEmailDomain } from "@/lib/agents/email-domain";
 
 export class ScreenServiceError extends Error {
   constructor(
@@ -118,6 +119,7 @@ export function createScreenService(deps: {
         respondent: { name: submission.name, role },
         company: submission.company,
         location,
+        emailDomain: corporateEmailDomain(email),
         profileAnswers: profile,
         contextAnswers: submission.context,
         dimensionAnswers,
