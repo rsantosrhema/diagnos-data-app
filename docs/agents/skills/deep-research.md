@@ -20,7 +20,7 @@ Posicionamento: o índice é proprietário da Rhema Data, estruturado sobre as �
 - Só atribua fato à empresa quando a identidade estiver `confirmada` ou `provavel`. Sem isso, o fato não é da empresa.
 - Homônimos são o erro mais comum: nomes genéricos ("Grupo Silva", "Central", "Nova") casam com empresas de outros setores e países. Trate todo resultado como candidato até desambiguar.
 - A identidade é decidida por três sinais combinados: nome da empresa + segmento + localização (cidade/estado/país). Nome sozinho nunca confirma.
-- O domínio do e-mail é **sinal fraco**: só soma pontos a um candidato que já casa nome, segmento e localização. Nunca é termo de busca, e nenhuma palavra derivada dele (marca, produto, subdomínio) entra em query — `nunca termo de busca` vale para toda a execução.
+- O domínio do e-mail é **sinal fraco**: só soma pontos a um candidato que já casa o nome completo da empresa (segmento e localização reforçam a identidade, mas não são exigidos para esse peso). Nunca é termo de busca, e nenhuma palavra derivada dele (marca, produto, subdomínio) entra em query — `nunca termo de busca` vale para toda a execução.
 - Domínio de provedor genérico (gmail, hotmail, outlook e afins) não é sinal nenhum; descarte antes de usar.
 - Identidade `nao_encontrada` significa pesquisa apenas de mercado, segmento, porte e região. Nenhum fato sobre a empresa em si — nem notícia, nem expansão, nem vaga, nem concorrente apresentado como "dela".
 - Registre o status e as fontes que sustentam a decisão. A decisão de identidade precisa ser auditável depois.
