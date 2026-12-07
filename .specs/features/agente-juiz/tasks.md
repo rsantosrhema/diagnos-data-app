@@ -450,8 +450,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Função pura, sem I/O
-- [ ] Gate passa
+- [x] Função pura, sem I/O
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
