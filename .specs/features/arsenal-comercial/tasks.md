@@ -307,6 +307,8 @@ The user prompt, in this order: the skill text; `## Catálogo de serviços` list
 
 ### T6: Migration 0019 do Arsenal
 
+> Renumerada para `supabase/migrations/0021_market_insights_arsenal.sql` na mescla com a `dev` (`0019_lead_pais` e `0020_agent_judge` ocupam os números). O CHECK recriado passou a incluir também `judge` e `research_retry` da `0020`. O texto abaixo registra o plano original.
+
 **What**: Add the `arsenal` column and the two new log steps, apply it twice to the LOCAL Supabase (ARS-24, ARS-43).
 **Where**: `supabase/migrations/0019_market_insights_arsenal.sql`
 **Depends on**: T5

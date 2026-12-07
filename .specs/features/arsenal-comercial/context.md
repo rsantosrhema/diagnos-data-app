@@ -36,7 +36,7 @@ Um agente comercial com skill de SPIN Selling lê o diagnóstico (payload do scr
 - Falha do agente comercial não derruba o job: PDF e e-mail saem sem Arsenal, status continua `analisado`, log ganha `arsenal` (ok) e `arsenal_failed` (erro). Sem retry automático do Arsenal.
 - "Gerar relatório" de novo regenera tudo; o campo `arsenal` é sempre sobrescrito (valor novo ou `null`), nunca retém o anterior.
 - Lead antigo sem Arsenal baixa o PDF atual, sem erro. Arsenal persistido que deixou de validar (catálogo mudou) é ignorado no PDF.
-- Persistência: coluna `arsenal jsonb` nova em `market_insights` e steps `arsenal`/`arsenal_failed` na constraint de `analysis_job_logs` (migration 0019, aplicável em banco vazio).
+- Persistência: coluna `arsenal jsonb` nova em `market_insights` e steps `arsenal`/`arsenal_failed` na constraint de `analysis_job_logs` (migration 0021, aplicável em banco vazio).
 - Custo: 1 execução do agente por relatório (até 3 tentativas internas de schema, como analyst e writer).
 
 ### D. Aparência no PDF

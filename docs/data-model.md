@@ -193,7 +193,7 @@ Sinal **fraco**: serve apenas para desambiguar a identidade da empresa no resear
 
 **Índices**: `market_insights_lead_id_idx`.
 
-**Arsenal Comercial**: a coluna `arsenal` guarda o material interno da reunião de venda gerado pelo agente comercial no worker (pontos-chave, serviço ideal, objeções e perguntas SPIN). É sempre sobrescrita no `upsert` (valor novo ou `null`); `null` significa que o agente falhou e o PDF saiu sem o Arsenal. Nunca é exposta no portal. Migration: `0019_market_insights_arsenal`.
+**Arsenal Comercial**: a coluna `arsenal` guarda o material interno da reunião de venda gerado pelo agente comercial no worker (pontos-chave, serviço ideal, objeções e perguntas SPIN). É sempre sobrescrita no `upsert` (valor novo ou `null`); `null` significa que o agente falhou e o PDF saiu sem o Arsenal. Nunca é exposta no portal. Migration: `0021_market_insights_arsenal`.
 
 **RLS**: habilitado, sem policies (service-role only).
 

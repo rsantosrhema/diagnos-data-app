@@ -68,7 +68,7 @@ Fluxo do agente: `buildCommercialSignals(payload)` (código) + catálogo + skill
 | System | Integration Method |
 | ------ | ------------------ |
 | `analysis-service.processNext` | Nova dep opcional `orchestrator.commercial`; passo após `runPipelineWithLogs` |
-| `market_insights` | Coluna `arsenal jsonb` (migration 0019); `upsert` sempre grava a chave |
+| `market_insights` | Coluna `arsenal jsonb` (migration 0021); `upsert` sempre grava a chave |
 | `analysis_job_logs` | Steps `arsenal` e `arsenal_failed` na constraint e em `AnalysisJobLogStep` |
 | `admin-service.getReportPdf` | Parse do `arsenal` persistido com `commercialArsenalSchema.safeParse`; entra no input do PDF |
 | Admin UI | `LOG_STEP_LABELS` e `LOG_ERROR_STEPS` em `src/app/admin/components.tsx` |
@@ -153,7 +153,7 @@ type CommercialArsenal = {
 };
 ```
 
-Banco (migration `0019_market_insights_arsenal.sql`): `alter table public.market_insights add column if not exists arsenal jsonb;` (nullable, sem default) e `analysis_job_logs_step_check` recriada com os 12 steps atuais mais `'arsenal'`, `'arsenal_failed'`. `MarketInsightsRow.arsenal?: unknown` (opcional na interface para não quebrar fixtures existentes).
+Banco (migration `0021_market_insights_arsenal.sql`): `alter table public.market_insights add column if not exists arsenal jsonb;` (nullable, sem default) e `analysis_job_logs_step_check` recriada com os 14 steps da `0020_agent_judge` (12 originais mais `judge`, `research_retry`) mais `'arsenal'`, `'arsenal_failed'`. `MarketInsightsRow.arsenal?: unknown` (opcional na interface para não quebrar fixtures existentes).
 
 Catálogo (`servicos.json`): `{ versao: "0.1", status, servicos: [{ id, nome, resumo, dimensoes, quando_indicar }] }`. `objecoes.json`: `{ versao: "0.1", status, grupos: [{ id, nome, descricao }] }`.
 

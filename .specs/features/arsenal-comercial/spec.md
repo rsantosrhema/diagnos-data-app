@@ -104,7 +104,7 @@ Nenhuma linha abaixo foi confirmada pelo usuário: o coordenador encerrou sem re
 3. IF the commercial agent throws THEN `processNext` SHALL log `arsenal_failed` with the error message, upsert `arsenal` as `null`, keep status `analisado`, generate the PDF without Arsenal, send the e-mail and ack `analisado` without requeue. <!-- ARS-21 -->
 4. WHEN a lead is processed again THEN the `upsert` SHALL always write the `arsenal` key, with the new value or `null`, never leaving the previous Arsenal. <!-- ARS-22 -->
 5. IF the pipeline fails in researcher, analyst or writer THEN `processNext` SHALL NOT call the commercial agent, and the final-failure fallback PDF SHALL carry no Arsenal. <!-- ARS-23 -->
-6. The migration `0019_market_insights_arsenal.sql` SHALL add nullable column `arsenal jsonb` to `market_insights` and allow steps `arsenal` and `arsenal_failed` in `analysis_job_logs`, and SHALL be re-executable. <!-- ARS-24 -->
+6. The migration `0021_market_insights_arsenal.sql` SHALL add nullable column `arsenal jsonb` to `market_insights` and allow steps `arsenal` and `arsenal_failed` in `analysis_job_logs`, and SHALL be re-executable. <!-- ARS-24 -->
 7. The repository SHALL select `arsenal` in `findByLeadId`, write it in `upsert`, and `AnalysisJobLogStep` SHALL include `arsenal` and `arsenal_failed`. <!-- ARS-25 -->
 8. The admin log SHALL label `arsenal` as "Arsenal comercial (LLM)" and `arsenal_failed` as "Falha no Arsenal comercial", the latter in the error tone. <!-- ARS-26 -->
 
@@ -171,7 +171,7 @@ Nenhuma linha abaixo foi confirmada pelo usuário: o coordenador encerrou sem re
 **Why P2**: O Verifier e o dono dependem dessa evidência; não muda o produto.
 
 **Acceptance Criteria**:
-1. WHEN `0019_market_insights_arsenal.sql` is applied twice with `docker exec -i supabase_db_diagnos-data-app psql -U postgres -d postgres -v ON_ERROR_STOP=1` THEN both runs SHALL exit 0, the column `market_insights.arsenal` SHALL exist and an insert into `analysis_job_logs` with step `arsenal_failed` SHALL succeed. <!-- ARS-43 -->
+1. WHEN `0021_market_insights_arsenal.sql` is applied twice with `docker exec -i supabase_db_diagnos-data-app psql -U postgres -d postgres -v ON_ERROR_STOP=1` THEN both runs SHALL exit 0, the column `market_insights.arsenal` SHALL exist and an insert into `analysis_job_logs` with step `arsenal_failed` SHALL succeed. <!-- ARS-43 -->
 2. WHEN `npm run pdf:arsenal-sample` runs THEN it SHALL write a PDF from a fixed fixture, with no LLM call, and `npm run pdf:png` SHALL render each page to a PNG in the scratch folder. <!-- ARS-44 -->
 3. WHEN the commercial agent runs against the real LLM on the fixture payload, at most 2 times and without sending e-mail, THEN its output SHALL satisfy `commercialArsenalSchema` and the resulting PDF SHALL render the Arsenal pages. <!-- ARS-45 -->
 4. WHEN the manager clicks "Exportar PDF" in the local admin (`npm run dev` against the local Supabase) for a lead with a persisted Arsenal THEN the downloaded PDF SHALL contain the Arsenal pages. <!-- ARS-46 -->

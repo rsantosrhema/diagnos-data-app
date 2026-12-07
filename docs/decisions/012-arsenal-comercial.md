@@ -30,7 +30,7 @@ O PDF que o gerente baixa no admin e recebe por e-mail entrega o diagnóstico e 
 - O agente recebe o payload do screener, a análise, os insights, o catálogo de serviços (`docs/comercial/servicos.json`) e os grupos de objeção (`docs/comercial/objecoes.json`), ambos validados por Zod no load. Trocar o catálogo é mudança de dado, não de código.
 - O PDF ganha 3 páginas internas depois do diagnóstico: pontos-chave, serviço ideal, contorno de objeções e 10 perguntas SPIN. O worker e o download do admin montam o input pelo mesmo `buildPdfInput`, então o conteúdo é idêntico nos dois caminhos.
 - Falha do agente é isolada: log `arsenal_failed`, `arsenal = null`, PDF sai sem o Arsenal, o status continua `analisado` e não há retry de job.
-- A migration `0019_market_insights_arsenal.sql` adiciona a coluna `arsenal jsonb` e libera os steps `arsenal` e `arsenal_failed` em `analysis_job_logs`.
+- A migration `0021_market_insights_arsenal.sql` adiciona a coluna `arsenal jsonb` e libera os steps `arsenal` e `arsenal_failed` em `analysis_job_logs`.
 
 ## Consequências
 
