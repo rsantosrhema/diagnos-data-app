@@ -651,8 +651,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Verificação manual no `npm run dev` (roteiro em `validation.md` §Smoke) ou screenshot anexado ao PR
-- [ ] Gate full passa
+- [x] Verificação manual no `npm run dev` (roteiro em `validation.md` §Smoke) ou screenshot anexado ao PR
+- [x] Gate full passa
 
 **Tests**: none
 **Gate**: full
