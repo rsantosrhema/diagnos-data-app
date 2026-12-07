@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 17,
+  "next_id": 18,
   "lessons": [
     {
       "id": "L-002",
@@ -274,6 +274,24 @@
       ],
       "created": "2026-12-07T23:09:29Z",
       "last_seen": "2026-12-07T23:09:29Z"
+    },
+    {
+      "id": "L-017",
+      "key": "surviving_mutant::assert a safety time budget with literal millisecond values and a cap below the queue visibility timeout not by adding the exported constant under test",
+      "text": "Assert a safety time budget with literal millisecond values and a cap below the queue visibility timeout, not by adding the exported constant under test",
+      "signal": "surviving_mutant",
+      "scope": "src/lib/service",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "S2 src/lib/service/analysis-service.ts:41 (src/lib/service)"
+      ],
+      "created": "2026-12-07T23:15:53Z",
+      "last_seen": "2026-12-07T23:15:53Z"
     }
   ]
 }

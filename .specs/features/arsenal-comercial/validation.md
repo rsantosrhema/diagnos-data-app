@@ -1,6 +1,59 @@
 # Arsenal Comercial Validation
 
-## Validation: Arsenal Comercial sobre a nova `dev` - FAIL ❌ (iteração 4, pós-merge)
+## Validation: Arsenal Comercial sobre a nova `dev` - PASS ✅ (iteração 5, pós-merge, após os fixes)
+
+**Date**: 2026-12-07
+**Spec**: `.specs/features/arsenal-comercial/spec.md`
+**Diff range**: fixes `cdd87a8..e21c524` (`f66c46a`, `df57c60`, `ae0e480`, `e21c524`), HEAD `e21c524`; total `origin/dev...HEAD`.
+**Verifier**: independent agent (author ≠ verifier)
+**Verdict**: ✅ **PASS**. O mutante M9 da iteração 4 morre, os 4 fixes fazem o que dizem, o gate fica verde e nenhuma asserção do Arsenal foi enfraquecida. Restam 3 itens de melhoria, nenhum bloqueante.
+
+### Gate (rodado por mim, HEAD `e21c524`)
+
+| Comando | Resultado |
+| ------- | --------- |
+| `npm run typecheck` | exit 0 |
+| `npm run lint` | exit 0 (3 warnings `no-page-custom-font` em `src/app/layout.tsx`, pré-existentes) |
+| `npm run test` | exit 0: 97 arquivos passam, 3 pulados (smokes `RUN_*`); **1282 passaram**, 0 falharam, 5 pulados (+3 sobre a iteração 4: 1 do worker, 2 do orçamento de tempo) |
+| `npm run build` | exit 0 |
+
+### Banco local (informado, não verificado por mim)
+
+O coordenador informou que a `0021_market_insights_arsenal.sql` foi executada no Supabase local depois da `0019` e da `0020`, sem erro, e que o CHECK final de `analysis_job_logs.step` contém os 16 steps (`enqueued`, `started`, `researcher`, `analyst`, `writer`, `pdf`, `email`, `completed`, `failed`, `pdf_failed`, `email_failed`, `requeue`, `judge`, `research_retry`, `arsenal`, `arsenal_failed`). Não toquei em banco nem container nesta rodada; a leitura estática do arquivo (iteração 4) bate com esse resultado: `0021_market_insights_arsenal.sql:7-18`. ARS-24 e ARS-43 ficam com essa execução como evidência de banco.
+
+### Reverificação dos fixes
+
+| Fix | Resultado | Evidência |
+| --- | --------- | --------- |
+| `f66c46a` teste M9 do worker | ✅ | `route.test.ts` "injeta o agente comercial no orquestrador do worker com o LLM": afirma `typeof deps.orchestrator.commercial === "function"`, `createCommercialAgent` chamado com `objectContaining({ llm: modelo })` onde `modelo` vem de `getLlmModel.mock.results[0]`, `commercialRun` chamado com o input e retorno repassado. **M9 morto** (remover o bloco `commercial`), M9b (`llm: undefined`) morto, M9c (`run({})` em vez de `run(input)`) morto. Cada um falha 1 teste |
+| `f66c46a` ARS-42 ignora `*.test.ts(x)` | ✅ aceitável | `no-public-arsenal.test.ts:10-12,28`: a regex `/\.test\.tsx?$/` só exclui arquivos de teste, que o Next não serve (rota é `route.ts`, página é `page.tsx`). O motivo é real: o novo `route.test.ts` do worker menciona "arsenal" dentro de `src/app/api`. A varredura continua discriminando: acrescentar um comentário `// arsenal` em `src/app/r/[token]/page.tsx` faz o teste "não menciona arsenal em nenhum arquivo de src/app/r" falhar, e em `src/app/api/leads/route.ts` faz o teste "só permite menção ao arsenal no worker" falhar. O teste de caminho (`/arsenal/i` no nome de qualquer arquivo, inclusive de teste) não foi afrouxado. Risco residual pequeno: um vazamento escrito só dentro de um arquivo `*.test.ts` nunca chegaria ao cliente |
+| `df57c60` `ARSENAL_SKIP_AFTER_MS = 420_000` | ✅ funcional, ⚠️ constante sem trava | `analysis-service.ts:41` e `:163-169`: se `now() - pipelineStart > 420_000`, loga `arsenal_failed` com `"pulado: orçamento de tempo do job"` (sem duração), não chama o agente, grava `arsenal: null` e o relatório segue (PDF, e-mail, ack `analisado`). Testes `analysis-service.test.ts` "pula o Arsenal quando o job já passou de 420 s" (afirma `commercial` com 0 chamadas, mensagem exata do log, `upsert` com `arsenal: null`, e-mail 1x, ack `analisado`) e "roda o Arsenal quando o job ainda está dentro do orçamento" (exatamente 420 s roda). Mortos: S1 (`>` → `>=`), S3 (`pipelineStart` trocado por `Date.now()`), S4 (remove o log), S5 (devolve objeto em vez de `null`), S6 (zera `pipelineStart`). **S2 sobrevive** (ver melhoria 1) |
+| `ae0e480` `server-only` em `commercial-skill.ts` | ✅ | `commercial-skill.ts:1`; gate e build verdes, nenhum import cliente quebrou. Remover a linha (K1) não derruba teste algum, o que é esperado para esse tipo de guarda (efeito só no bundle) |
+| `e21c524` `arsenal` na lista azul da fila | ✅ | `fila/page.tsx:80`. F1 (tirar `"arsenal"`) sobrevive: a página não tem teste de cor do ponto, cosmético |
+
+### Sensor desta iteração (scratch worktree em `scratchpad/wt2`, removido; `git status --porcelain` igual ao baseline)
+
+11 mutantes: 8 mortos (M9, M9b, M9c, S1, S3, S4, S5, S6), 3 sobreviventes (S2, F1, K1). Os dois últimos são guardas sem comportamento testável no gate (cor de ponto, `server-only`); S2 é a melhoria 1.
+
+### Melhorias (não bloqueantes)
+
+1. **S2: o valor 420 s não está travado por teste.** Os dois testes do orçamento somam `ARSENAL_SKIP_AFTER_MS` importado (`analysis-service.test.ts` import na linha 2), então mudar a constante para `4_200_000` mantém 34/34 verdes e o guarda deixa de proteger o VT de 600 s sem ninguém notar (lesson L-014). Não é bloqueante porque nenhuma AC do spec fixa 420 s. Fix: em `analysis-service.test.ts`, nos dois testes novos, trocar `ARSENAL_SKIP_AFTER_MS + 1_000` por `421_000` e `ARSENAL_SKIP_AFTER_MS` por `420_000` (literais), e acrescentar `expect(ARSENAL_SKIP_AFTER_MS).toBeLessThan(600_000)`; reaplicar S2 e confirmar que falha. Opcional: AC no `spec.md` ("WHEN o job passou de 420 s antes do Arsenal THEN SHALL pular com `arsenal_failed`").
+2. **A etapa do Arsenal ainda pode estourar depois de começar.** O guarda só decide na entrada: um Arsenal iniciado aos 419 s roda até 3 tentativas de LLM sem `abortSignal` (`commercial.ts` → `llm-json.ts:62`) e pode passar de 600 s. O caso típico (~430-500 s no total) fica dentro; o pior caso melhora mas não some. Fix: passar `abortSignal: AbortSignal.timeout(90_000)` no `generateValidatedJson` de `commercial.ts` (linha ~374) e testar que o agente repassa o sinal ao `generate`.
+3. **Relógio misto em `processNext`.** `pipelineStart` agora vem de `now()` (`analysis-service.ts:295`), mas `totalMs` em `:335` e `:357` e o `ackMs` em `:300` ainda usam `Date.now() - pipelineStart`. Em produção é o mesmo relógio; com relógio injetado nos testes a duração gravada sai absurda. Fix: trocar esses três `Date.now()` por `now()`.
+
+**Informativo**: smoke real com Exa + LLM e relatório com as 3 páginas do Arsenal seguem pendentes (próximo passo do Handoff); `STATE.md` tem AD-009 duplicado desde a `dev`.
+
+### Summary (iteração 5)
+
+**Overall**: ✅ Ready (3 melhorias, nenhuma bloqueante)
+
+**Spec-anchored check**: 46/46 ACs com teste passando; o gap de precisão da ligação do worker está fechado por teste (sem AC nova no spec)
+**Sensor**: 8/11 mortos; 3 sobreviventes explicados (1 melhoria, 2 guardas sem teste possível)
+**Gate**: typecheck 0, lint 0, 1282 passed / 0 failed / 5 skipped (gated), build 0
+
+---
+
+## Iteração 4, pós-merge, antes dos fixes: Arsenal Comercial sobre a nova `dev` - FAIL ❌
 
 **Date**: 2026-12-07
 **Spec**: `.specs/features/arsenal-comercial/spec.md`

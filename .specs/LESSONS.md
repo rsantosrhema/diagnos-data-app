@@ -104,6 +104,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: M9 src/app/api/analysis-worker/route.ts:106 (src/app/api/analysis-worker)
 - last seen: 2026-12-07T23:09:29Z
 
+### L-017 - Assert a safety time budget with literal millisecond values and a cap below the queue visibility timeout, not by adding the exported constant under test
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `src/lib/service` · harmful: 0
+- features: arsenal-comercial
+- evidence: S2 src/lib/service/analysis-service.ts:41 (src/lib/service)
+- last seen: 2026-12-07T23:15:53Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
