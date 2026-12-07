@@ -54,6 +54,17 @@ function getSelect(label: string): HTMLSelectElement {
   return screen.getByLabelText(label) as HTMLSelectElement;
 }
 
+function getPaisInput(): HTMLInputElement {
+  return screen.getByLabelText("País") as HTMLInputElement;
+}
+
+function chooseCountry(texto: string, nome: string) {
+  const pais = getPaisInput();
+  fireEvent.focus(pais);
+  fireEvent.change(pais, { target: { value: texto } });
+  fireEvent.click(screen.getByRole("option", { name: nome }));
+}
+
 function chooseState(uf: string) {
   fireEvent.change(getSelect("Estado"), { target: { value: uf } });
 }
@@ -287,3 +298,114 @@ describe("HomePage - localização do lead", () => {
     expect(screen.queryByRole("option", { name: "Campinas" })).toBeNull();
   });
 });
+
+describe("HomePage - país do lead", () => {
+  it("mostra País com Brasil selecionado e Estado/Cidade como hoje", () => {
+    renderPage();
+
+    expect(getPaisInput().value).toBe("Brasil");
+    const estado = getSelect("Estado");
+    expect(estado.querySelectorAll("option")).toHaveLength(28);
+    expect(getSelect("Cidade").tagName).toBe("SELECT");
+  });
+
+  it("escolher Canadá esconde o Estado e transforma a Cidade em texto livre vazio", async () => {
+    renderPage();
+
+    chooseState("SP");
+    await screen.findByRole("option", { name: "Campinas" });
+    chooseCity("Campinas");
+
+    chooseCountry("cana", "Canadá");
+
+    expect(getPaisInput().value).toBe("Canadá");
+    expect(screen.queryByLabelText("Estado")).toBeNull();
+    const cidade = screen.getByLabelText("Cidade") as HTMLInputElement;
+    expect(cidade.tagName).toBe("INPUT");
+    expect(cidade.value).toBe("");
+    expect(cidade.getAttribute("placeholder")).toBe("Cidade da empresa");
+  });
+
+  it("voltar para Brasil mostra o Estado de novo com a Cidade vazia", async () => {
+    renderPage();
+
+    chooseCountry("cana", "Canadá");
+    fireEvent.change(screen.getByLabelText("Cidade"), { target: { value: "Toronto" } });
+
+    chooseCountry("bras", "Brasil");
+
+    expect(getPaisInput().value).toBe("Brasil");
+    expect(getSelect("Estado").value).toBe("");
+    expect(getSelect("Cidade").value).toBe("");
+  });
+
+  it("recolher o mesmo país mantém Estado e Cidade preenchidos", async () => {
+    renderPage();
+
+    chooseState("SP");
+    await screen.findByRole("option", { name: "Campinas" });
+    chooseCity("Campinas");
+
+    chooseCountry("bras", "Brasil");
+
+    expect(getPaisInput().value).toBe("Brasil");
+    expect(getSelect("Estado").value).toBe("SP");
+    expect(getSelect("Cidade").value).toBe("Campinas");
+    expect(screen.getByRole("option", { name: "Campinas" })).toBeTruthy();
+  });
+
+  it("enviar Canadá sem cidade mostra erro e não chama o servidor", async () => {
+    const api = await import("@/lib/api/client");
+    renderPage();
+
+    fillBaseForm();
+    chooseCountry("cana", "Canadá");
+    submitForm();
+
+    expect(await screen.findByText("Informe a cidade")).toBeTruthy();
+    expect(api.submitLead).not.toHaveBeenCalled();
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+
+  it("enviar Canadá com Toronto manda pais CA sem estado e grava na sessão", async () => {
+    const api = await import("@/lib/api/client");
+    renderPage();
+
+    fillBaseForm();
+    chooseCountry("cana", "Canadá");
+    fireEvent.change(screen.getByLabelText("Cidade"), { target: { value: "Toronto" } });
+    submitForm();
+
+    await waitFor(() =>
+      expect(api.submitLead).toHaveBeenCalledWith(
+        expect.objectContaining({ pais: "CA", city: "Toronto" }),
+      ),
+    );
+    const payload = vi.mocked(api.submitLead).mock.calls[0][0];
+    expect(payload.state).toBeUndefined();
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/diagnostico"));
+    const stored = JSON.parse(sessionStorage.getItem("diagnos_lead") ?? "{}") as {
+      pais?: string;
+    };
+    expect(stored.pais).toBe("CA");
+  });
+
+  it("enviar Brasil completo manda pais BR com o estado", async () => {
+    const api = await import("@/lib/api/client");
+    renderPage();
+
+    fillBaseForm();
+    chooseState("SP");
+    await screen.findByRole("option", { name: "Campinas" });
+    chooseCity("Campinas");
+    submitForm();
+
+    await waitFor(() =>
+      expect(api.submitLead).toHaveBeenCalledWith(
+        expect.objectContaining({ pais: "BR", state: "SP", city: "Campinas" }),
+      ),
+    );
+  });
+});
+

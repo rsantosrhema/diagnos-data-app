@@ -360,6 +360,78 @@ describe("ScreenService", () => {
     expect(payload.empresa.estado).toBeNull();
   });
 
+  it("leadId com país: payload leva pais e idioma derivados do lead (PAIS-18)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(
+          leadRow({ id: "lead-1", city: "Toronto", state: null, pais: "CA" }),
+        ),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(validSubmission({ leadId: "lead-1" }));
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.pais).toBe("CA");
+    expect(payload.empresa.idioma).toBe("en");
+  });
+
+  it("lead antigo sem pais: payload com BR e pt-BR (PAIS-18)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(leadRow({ id: "lead-1" })),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(validSubmission({ leadId: "lead-1" }));
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.pais).toBe("BR");
+    expect(payload.empresa.idioma).toBe("pt-BR");
+  });
+
+  it("fallback por email que cria lead: payload com BR e pt-BR (PAIS-18)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const create = vi.fn().mockResolvedValue("lead-new");
+    const findByEmail = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(leadRow({ id: "lead-new", status: "pendente" }));
+    const service = createService({
+      leadRepo: mockLeadRepo({ findById: vi.fn(), findByEmail, create }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(validSubmission({ leadId: undefined }));
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.pais).toBe("BR");
+    expect(payload.empresa.idioma).toBe("pt-BR");
+  });
+
+  it("fallback por email reutilizando lead estrangeiro: payload com pais do lead (PAIS-18)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn(),
+        findByEmail: vi.fn().mockResolvedValue(
+          leadRow({ id: "lead-9", status: "pendente", city: "Toronto", state: null, pais: "CA" }),
+        ),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(validSubmission({ leadId: undefined }));
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.pais).toBe("CA");
+    expect(payload.empresa.idioma).toBe("en");
+  });
+
   it("leadId inválido: 401 e nenhum assessment persistido", async () => {
     const createAssessmentResponse = vi.fn();
     const createDiagnostic = vi.fn();
@@ -432,5 +504,33 @@ describe("ScreenService", () => {
     for (const resposta of payload.respostas) {
       expect(resposta.peso).toBe(expectedPesos.get(resposta.dimensao_id));
     }
+  });
+
+  it("grava o domínio corporativo do e-mail no payload", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({ leadId: "lead-1", email: "Ana@GrupoSilva.com.br" }),
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.dominio_email).toBe("gruposilva.com.br");
+  });
+
+  it("grava null quando o e-mail usa provedor genérico", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({ leadId: "lead-1", email: "ana@gmail.com" }),
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.dominio_email).toBeNull();
   });
 });

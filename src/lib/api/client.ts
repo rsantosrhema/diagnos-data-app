@@ -53,8 +53,9 @@ export interface LeadInput {
   email: string;
   role: string;
   website?: string;
+  pais: string;
   city: string;
-  state: string;
+  state?: string;
 }
 
 export async function submitLead(
@@ -186,6 +187,7 @@ export interface ManagerPortalResponse {
     company: string;
     city?: string | null;
     state?: string | null;
+    pais?: string | null;
   };
   email: string;
   score: { valor: number; faixa: string; descricao: string };
@@ -268,6 +270,7 @@ export interface PublicPortalResponse {
     company: string;
     city?: string | null;
     state?: string | null;
+    pais?: string | null;
   };
   score: { valor: number; faixa: string; descricao: string };
   dimensions: ManagerPortalResponse["dimensions"];

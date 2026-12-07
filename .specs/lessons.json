@@ -3,25 +3,151 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 2,
+  "next_id": 10,
   "lessons": [
     {
-      "id": "L-001",
-      "key": "spec_precision_gap::repository layer sql state transitions queue read marks processando attempts 1 have no js unit test cover rpc bodies or assert them via integration instead of relying on code review",
-      "text": "Repository-layer SQL state transitions (queue read marks processando / attempts+1) have no JS unit test; cover RPC bodies or assert them via integration instead of relying on code review",
-      "signal": "spec_precision_gap",
-      "scope": "",
+      "id": "L-002",
+      "key": "surviving_mutant::when a spec says an external verdict can never raise a deterministic ceiling assert it from the highest risk starting state provavel with sim not only from the lowest state",
+      "text": "When a spec says an external verdict can never raise a deterministic ceiling, assert it from the highest-risk starting state (provavel with sim), not only from the lowest state",
+      "signal": "surviving_mutant",
+      "scope": "agents",
       "status": "candidate",
       "features": [
-        "report-observability"
+        "deep-research"
       ],
       "recurrence": 1,
       "harmful": 0,
       "evidence": [
-        "validation.md"
+        "mutant M2 identity.ts applyLlmVerdict (agents)"
       ],
-      "created": "2026-08-31T15:54:20Z",
-      "last_seen": "2026-08-31T15:54:20Z"
+      "created": "2026-12-07T21:54:59Z",
+      "last_seen": "2026-12-07T21:54:59Z"
+    },
+    {
+      "id": "L-003",
+      "key": "surviving_mutant::assert every numeric option the spec fixes on external search calls numresults maxcharacters on the exact call not only on the first call type",
+      "text": "Assert every numeric option the spec fixes on external search calls (numResults, maxCharacters) on the exact call, not only on the first call type",
+      "signal": "surviving_mutant",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "deep-research"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutants M21,M22 researcher.ts roundOptions (agents)"
+      ],
+      "created": "2026-12-07T21:54:59Z",
+      "last_seen": "2026-12-07T21:54:59Z"
+    },
+    {
+      "id": "L-004",
+      "key": "spec_precision_gap::when an allowlist of citable urls is built from every url seen exclude urls already judged to belong to the wrong entity and test the homonym case end to end",
+      "text": "When an allowlist of citable URLs is built from every URL seen, exclude URLs already judged to belong to the wrong entity and test the homonym case end to end",
+      "signal": "spec_precision_gap",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "deep-research"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "spec Goal 2 vs AC11; researcher.ts:364 (agents)"
+      ],
+      "created": "2026-12-07T21:54:59Z",
+      "last_seen": "2026-12-07T21:54:59Z"
+    },
+    {
+      "id": "L-005",
+      "key": "surviving_mutant::when the same guard is applied at several call sites add a test per call site so removing one site fails a test",
+      "text": "When the same guard is applied at several call sites, add a test per call site so removing one site fails a test",
+      "signal": "surviving_mutant",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "deep-research"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutant N5 researcher.ts dropCompanyQuestions on novas_buscas (agents)"
+      ],
+      "created": "2026-12-07T22:05:09Z",
+      "last_seen": "2026-12-07T22:05:09Z"
+    },
+    {
+      "id": "L-006",
+      "key": "spec_precision_gap::compute every worked numeric example with the real formula before writing it into design tasks or test plans",
+      "text": "Compute every worked numeric example with the real formula before writing it into design, tasks or test plans",
+      "signal": "spec_precision_gap",
+      "scope": "specs",
+      "status": "candidate",
+      "features": [
+        "agente-juiz"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/features/agente-juiz/design.md:162 (specs)"
+      ],
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-007",
+      "key": "surviving_mutant::test threshold comparisons with a value exactly at the boundary not only below and above it",
+      "text": "Test threshold comparisons with a value exactly at the boundary, not only below and above it",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "agente-juiz"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M11 src/lib/agents/research-feedback.ts:32 (tests)"
+      ],
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-008",
+      "key": "surviving_mutant::test every input clamp or cap with a value beyond the cap not only values inside the range",
+      "text": "Test every input clamp or cap with a value beyond the cap, not only values inside the range",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "agente-juiz"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M22 src/lib/agents/orchestrator.ts:92 (tests)"
+      ],
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-009",
+      "key": "surviving_mutant::when a spec says an option goes on every external search call assert it in one test per call type identity domain base rounds with the llm and corporate domain paths enabled not only on the default path",
+      "text": "When a spec says an option goes on every external search call, assert it in one test per call type (identity, domain, base, rounds) with the LLM and corporate-domain paths enabled, not only on the default path",
+      "signal": "surviving_mutant",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "integracao-f1-f2-f3"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutants M3,M4 researcher.ts userLocation (agents)"
+      ],
+      "created": "2026-12-07T22:22:57Z",
+      "last_seen": "2026-12-07T22:22:57Z"
     }
   ]
 }

@@ -23,6 +23,7 @@ erDiagram
         timestamptz created_at
         text city "nullable"
         text state "nullable, check 27 UFs"
+        text pais "default BR, ISO alfa-2"
     }
     diagnostics {
         uuid id PK
@@ -54,6 +55,7 @@ erDiagram
         jsonb sources
         text status
         text error
+        jsonb research_review "nullable, veredito do juiz"
         timestamptz created_at
         timestamptz updated_at
         timestamptz queued_at
@@ -114,10 +116,13 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 | `created_at` | `timestamptz` | not null, default `now()` |
 | `city` | `text` | nullable (cidade da empresa) |
 | `state` | `text` | nullable, **check** nas 27 UFs (`leads_state_uf_check`) |
+| `pais` | `text` | not null, default `'BR'`, **check** `^[A-Z]{2}$` (`leads_pais_format_check`) e `pais = 'BR' or state is null` (`leads_state_only_br_check`) |
 
 **Ciclo de status**: `pendente` (cadastro na landing) → `concluido` (submit do screener). Leads `pendente` podem ser reutilizados por novo cadastro do mesmo email; leads `concluido` são bloqueados (409).
 
 **Localização**: `city` e `state` vêm do cadastro da landing (obrigatórios na aplicação) e alimentam o contexto de busca de concorrentes. São **nullable** porque leads antigos não têm localização e não há backfill. `state` guarda a sigla da UF e tem **check** (`leads_state_uf_check`) restrito às 27 UFs. Migration: `0018_lead_location`.
+
+**País**: `pais` guarda o código ISO 3166-1 alfa-2 da empresa (default `'BR'`, que cobre os leads antigos). É obrigatório na aplicação e validado contra a lista de `src/lib/geo/countries.ts`; o idioma predominante é **derivado** dessa lista (não há coluna `idioma` em `leads`) e vai como snapshot no `agent_payload`. `state` é nulo quando `pais` é diferente de `BR`. Migration: `0019_lead_pais`.
 
 **RLS**: habilitado, sem policies (service-role only).
 
@@ -156,6 +161,14 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 
 **RLS**: habilitado, sem policies (service-role only).
 
+**`agent_payload.empresa.dominio_email`** (campo novo no `jsonb`, sem migration):
+
+| Campo | Tipo | Valores / observações |
+| --- | --- | --- |
+| `empresa.dominio_email` | `text` nullable / opcional | domínio corporativo extraído do e-mail do lead, sempre em **minúsculas** (ex.: `gruposilva.com.br`). `null` quando o e-mail usa um provedor genérico — gmail, hotmail, outlook, yahoo, yahoo.com.br, icloud, live, msn, bol, uol, terra, ig, protonmail, proton, aol, gmx, zoho, yandex (**18 provedores**, `src/lib/agents/email-domain.ts`). **Ausente** (`undefined`) em leads gravados antes do campo existir. |
+
+Sinal **fraco**: serve apenas para desambiguar a identidade da empresa no researcher e **nunca** vira termo de busca (`query`). Como vive dentro do `jsonb`, leads antigos permanecem válidos sem backfill nem migration.
+
 ### `market_insights`
 
 | Coluna | Tipo | Constraints |
@@ -174,6 +187,7 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 | `processing_started_at` | `timestamptz` | nullable (preenchido no `read` da fila) |
 | `completed_at` | `timestamptz` | nullable (preenchido no ack de sucesso) |
 | `attempts` | `integer` | not null, default `0` (incrementado a cada `read`) |
+| `research_review` | `jsonb` | nullable (veredito do agente juiz: status, score, notas, histórico; migration `0020_agent_judge`) |
 
 **Índices**: `market_insights_lead_id_idx`.
 
@@ -181,13 +195,43 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 
 **Fila**: os jobs de análise são enfileirados na fila `analysis_jobs` (extensão `pgmq`) via wrappers `security definer` `analysis_queue_enqueue(uuid)` / `analysis_queue_read()` / `analysis_queue_ack(...)` / `analysis_queue_requeue(...)` / `analysis_queue_stats()` / `analysis_queue_cancel(uuid)`, chamados pelo service-role através de `supabase.rpc`. Semântica **read + ack/archive** (ADR-010): `read` usa visibility timeout de 600s (a mensagem não é apagada ao ler; se o worker cair, ela volta à fila), e `ack` arquiva a mensagem em `pgmq_archived` preservando histórico. `analysis_queue_cancel` (migration `0017_analysis_queue_cancel`) marca o insight como `falha` com `error = 'Cancelado pelo gerente'` e arquiva as mensagens pendentes do lead, liberando o reprocessamento. A fila é independente do PostgREST (não exposta a `anon`/`authenticated`).
 
+**`research.identidade`** (objeto novo, opcional no `jsonb`) — quem é a empresa, antes de atribuir qualquer fato a ela:
+
+| Campo | Tipo | Valores / observações |
+| --- | --- | --- |
+| `status` | `text` | `confirmada` \| `provavel` \| `nao_encontrada` |
+| `nome_pesquisado` | `text` | nome da empresa usado na busca de identidade |
+| `pontuacao` | `number` | 0–1 (força dos sinais que conferiram) |
+| `sinais` | `text[]` | subconjunto de `nome`, `nome_parcial`, `segmento`, `cidade`, `estado`, `dominio_email` |
+| `site` | `text` | opcional |
+| `descricao` | `text` | opcional |
+| `fontes` | `text[]` | URLs que sustentam a identidade |
+| `verificacao_llm` | `text` | `sim` \| `nao` \| `incerto` \| `nao_executada` |
+| `dominio_email.uso` | `text` | `ausente` \| `ignorado_generico` \| `ignorado_divergente` \| `sem_resultado` \| `confirmou` |
+| `dominio_email.dominio` | `text` | opcional; presente só quando o domínio foi aproveitado |
+
+**`research.aprofundamento`** (objeto novo, opcional no `jsonb`) — rodadas extras de deep research sobre os temas que ficaram abertos:
+
+| Campo | Tipo | Valores / observações |
+| --- | --- | --- |
+| `metodologia` | `text` | `deep-research@N` (versão da skill em `docs/agents/skills/deep-research.md`) ou `fallback` |
+| `rodadas` | `integer` | 0–2 |
+| `consultas` | `jsonb[]` | `rodada` (1 ou 2), `tema`, `query`, `status` (`ok`/`erro`), `resultados`, `error` (opcional) |
+| `achados` | `jsonb[]` | `tema`, `pergunta`, `achado`, `fontes` — `fontes` com **ao menos 1 URL** |
+| `lacunas` | `text[]` | perguntas que ficaram sem fonte |
+| `encerramento` | `text` | `completo` \| `orcamento_esgotado` \| `tempo_esgotado` \| `falha_llm` |
+| `feedback_aplicado` | `boolean` | `true` quando um feedback do juiz (F3) foi recebido e entrou nos prompts do pesquisador |
+| `idioma` | `text` | idioma das buscas (ex.: `pt-BR`) |
+
+Ambos são **opcionais** no `jsonb`: registros criados antes da feature continuam válidos e **nenhuma migration é necessária**.
+
 ### `analysis_job_logs`
 
 | Coluna | Tipo | Constraints |
 | --- | --- | --- |
 | `id` | `uuid` | PK, default `gen_random_uuid()` |
 | `lead_id` | `uuid` | not null, **FK** → `leads(id)` `on delete cascade` |
-| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`) |
+| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`,`pdf_failed`,`email_failed`,`requeue`,`judge`,`research_retry`,`arsenal`,`arsenal_failed`) (os dois últimos preservam a feature arsenal-comercial, ainda não mesclada) |
 | `message` | `text` | nullable (ex.: mensagem de erro no `failed`) |
 | `duration_ms` | `integer` | nullable (duração da etapa, quando aplicável) |
 | `created_at` | `timestamptz` | not null, default `now()` |
@@ -196,7 +240,7 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 
 **RLS**: habilitado, sem policies (service-role only).
 
-**Ciclo de eventos**: `enqueued` (no enqueue) → `started`/`researcher`/`analyst`/`writer`/`pdf`/`email` (durante o processamento) → `completed` (sucesso) ou `failed` (falha, com a mensagem de erro).
+**Ciclo de eventos**: `enqueued` (no enqueue) → `started`/`researcher`/`judge`/`research_retry`/`analyst`/`writer`/`pdf`/`email` (durante o processamento) → `completed` (sucesso) ou `failed` (falha, com a mensagem de erro). O juiz registra um step `judge` por tentativa avaliada (inclusive `erro: ...`) e `research_retry` a cada refação pedida.
 
 ### `share_tokens`
 

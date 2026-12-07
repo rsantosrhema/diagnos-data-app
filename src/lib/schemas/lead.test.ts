@@ -148,3 +148,47 @@ describe("leadSchema estado", () => {
     expect(issue.message).toBe("Informe um estado válido");
   });
 });
+
+describe("leadSchema país", () => {
+  it("trata corpo sem pais como Brasil", () => {
+    const data = parseLead(baseLead());
+
+    expect(data.pais).toBe("BR");
+    expect(data.state).toBe("SP");
+  });
+
+  it("aceita lead estrangeiro sem estado", () => {
+    const { state: _state, ...semEstado } = baseLead();
+    const data = parseLead({ ...semEstado, pais: "CA", city: "Toronto" });
+
+    expect(data.pais).toBe("CA");
+    expect(data.state).toBeUndefined();
+  });
+
+  it("rejeita país fora da lista", () => {
+    const issue = issueDoCampo({ ...baseLead(), pais: "XX" }, "pais");
+
+    expect(issue.message).toBe("Selecione o país");
+  });
+
+  it("rejeita país em minúsculas", () => {
+    issueDoCampo({ ...baseLead(), pais: "ca" }, "pais");
+  });
+
+  it("rejeita estado em lead fora do Brasil", () => {
+    const issue = issueDoCampo({ ...baseLead(), pais: "CA", city: "Toronto" }, "state");
+
+    expect(issue.message).toBe("Estado só se aplica a empresas no Brasil");
+  });
+
+  it("rejeita Brasil sem estado", () => {
+    const { state: _state, ...semEstado } = baseLead();
+    const issue = issueDoCampo({ ...semEstado, pais: "BR" }, "state");
+    expect(issue.message).toBe("Informe um estado válido");
+  });
+
+  it("rejeita estado desconhecido mesmo em lead estrangeiro", () => {
+    issueDoCampo({ ...baseLead(), pais: "CA", state: "XX", city: "Toronto" }, "state");
+  });
+});
+

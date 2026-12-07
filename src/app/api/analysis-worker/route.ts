@@ -10,6 +10,9 @@ import { generateScreenerPdf } from "@/lib/report/report-generator";
 import { sendReportEmail } from "@/lib/email/send-report";
 import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
+import type { MarketResearch, ResearchFeedback } from "@/lib/agents/types";
+import type { JudgeLocale } from "@/lib/agents/judge";
+import { getJudgeLlmModel, getJudgeSettings } from "@/lib/agents/llm";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 
@@ -47,18 +50,49 @@ export async function POST(req: Request) {
   const assessmentRepo = createAssessmentRepository(supabase);
   const queueRepo = createAnalysisQueueRepository(supabase);
   const insightsRepo = createMarketInsightsRepository(supabase);
+  let judgeSettings: ReturnType<typeof getJudgeSettings>;
+  try {
+    judgeSettings = getJudgeSettings();
+  } catch (err) {
+    console.error("[analysis-worker] env do juiz inválida; juiz desligado nesta execução:", err);
+    judgeSettings = { enabled: false, modelo: "", esforco: "high", maxRetries: 0 };
+  }
 
   const analysisService = createAnalysisService({
     queueRepo,
     insightsRepo,
     orchestrator: {
-      research: async (payload: AgentPayload) => {
+      research: async (
+        payload: AgentPayload,
+        options?: { feedback?: ResearchFeedback },
+      ) => {
         const { createResearcherAgent } = await import("@/lib/agents/researcher");
         const { Exa } = await import("exa-js");
         const { getEnv } = await import("@/lib/env");
+        const { getLlmModel } = await import("@/lib/agents/llm");
         const env = getEnv();
-        return createResearcherAgent({ exa: new Exa(env.EXA_API_KEY) }).run(payload);
+        const researcher = createResearcherAgent({
+          exa: new Exa(env.EXA_API_KEY),
+          llm: getLlmModel(),
+        });
+        return options ? researcher.run(payload, options) : researcher.run(payload);
       },
+      ...(judgeSettings.enabled
+        ? {
+            judge: async (input: {
+              research: MarketResearch;
+              payload: AgentPayload;
+              tentativa: number;
+              locale?: JudgeLocale;
+            }) => {
+              const { createJudgeAgent } = await import("@/lib/agents/judge");
+              return createJudgeAgent({
+                llm: getJudgeLlmModel(),
+                reasoning: judgeSettings.esforco,
+              }).run(input);
+            },
+          }
+        : {}),
       analyst: async (input: { research: unknown; payload: AgentPayload }) => {
         const { createAnalystAgent } = await import("@/lib/agents/analyst");
         const { getLlmModel } = await import("@/lib/agents/llm");
@@ -70,6 +104,10 @@ export async function POST(req: Request) {
         return createWriterAgent({ llm: getLlmModel() }).run(input as never);
       },
     },
+    judgeMaxRetries: judgeSettings.maxRetries,
+    ...(judgeSettings.enabled
+      ? { judgeInfo: { modelo: judgeSettings.modelo, esforco: judgeSettings.esforco } }
+      : {}),
     payloadLoader: async (leadId: string): Promise<AgentPayload | null> => {
       const row = await assessmentRepo.findByLeadId(leadId);
       if (!row) return null;

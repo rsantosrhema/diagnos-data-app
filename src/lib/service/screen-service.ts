@@ -6,6 +6,7 @@ import type { ScoringCalibration } from "@/lib/screener/scoring-calibration";
 import type { InsightsBrief, MarketAnalysis } from "@/lib/agents/types";
 import { computeScores, computeContextualScores } from "@/lib/screener/scoring";
 import { buildAgentPayload } from "@/lib/screener/agent-payload";
+import { corporateEmailDomain } from "@/lib/agents/email-domain";
 
 export class ScreenServiceError extends Error {
   constructor(
@@ -30,7 +31,7 @@ export interface GeneratePdfInput {
   riskDimension: { name: string; nivel: number };
   imbalance: boolean;
   commercialAnswer: string;
-  location?: { city: string; state: string };
+  location?: { city: string; state: string | null; pais?: string };
   analysis?: MarketAnalysis;
   insights?: InsightsBrief;
 }
@@ -56,22 +57,30 @@ export function createScreenService(deps: {
 
       // 2. Resolve o lead: via leadId (cadastro na landing) ou fallback por email
       let leadId: string;
-      let location: { cidade: string | null; estado: string | null };
+      let location: { cidade: string | null; estado: string | null; pais: string };
       if (submission.leadId) {
         const lead = await leadRepo.findById(submission.leadId);
         if (!lead) {
           throw new ScreenServiceError("Lead inválido", 401);
         }
         leadId = lead.id;
-        location = { cidade: lead.city ?? null, estado: lead.state ?? null };
+        location = {
+          cidade: lead.city ?? null,
+          estado: lead.state ?? null,
+          pais: lead.pais ?? "BR",
+        };
       } else {
         // Fallback: tenta reutilizar lead existente não-concluído
         const existing = await leadRepo.findByEmail(email);
         if (existing && existing.status !== "concluido") {
           leadId = existing.id;
-          location = { cidade: existing.city ?? null, estado: existing.state ?? null };
+          location = {
+            cidade: existing.city ?? null,
+            estado: existing.state ?? null,
+            pais: existing.pais ?? "BR",
+          };
         } else {
-          location = { cidade: null, estado: null };
+          location = { cidade: null, estado: null, pais: "BR" };
           leadId = await createLeadWithRepo({
             leadRepo,
             name: submission.name,
@@ -118,6 +127,7 @@ export function createScreenService(deps: {
         respondent: { name: submission.name, role },
         company: submission.company,
         location,
+        emailDomain: corporateEmailDomain(email),
         profileAnswers: profile,
         contextAnswers: submission.context,
         dimensionAnswers,

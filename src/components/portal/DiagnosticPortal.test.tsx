@@ -249,6 +249,30 @@ describe("DiagnosticPortal", () => {
     expect(line.textContent).toBe("João Silva · 10 dimensões avaliadas · São Paulo/SP");
   });
 
+  it("lead estrangeiro mostra Cidade, País no modo público e manager (PAIS-30)", () => {
+    for (const mode of ["public", "manager"] as const) {
+      const { unmount } = render(
+        <DiagnosticPortal
+          data={portalData({
+            lead: {
+              id: "lead-1",
+              name: "João Silva",
+              company: "Corp LTDA",
+              city: "Toronto",
+              state: null,
+              pais: "CA",
+            },
+          })}
+          mode={mode}
+        />,
+      );
+      expect(
+        screen.getByText("João Silva · 10 dimensões avaliadas · Toronto, Canadá"),
+      ).toBeTruthy();
+      unmount();
+    }
+  });
+
   it("lead antigo sem localização mantém a linha original sem separador extra", () => {
     render(<DiagnosticPortal data={portalData()} mode="public" />);
     const line = screen.getByText("João Silva · 10 dimensões avaliadas");
