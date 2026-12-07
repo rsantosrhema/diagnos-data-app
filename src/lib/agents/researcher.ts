@@ -14,6 +14,7 @@ import type {
 } from "./types";
 import {
   applyLlmVerdict,
+  companyNameTokens,
   decideIdentity,
   normalizeForMatch,
   resolveDomainUse,
@@ -236,7 +237,8 @@ function dropCompanyQuestions(
 ): PerguntaPlano[] {
   if (status !== "nao_encontrada" || !nome) return perguntas;
 
-  const alvo = normalizeForMatch(nome);
+  // Tokens sem sufixo societário: "Grupo Silva Ltda" tem que casar "Grupo Silva".
+  const alvo = companyNameTokens(nome).join(" ");
   if (!alvo) return perguntas;
 
   return perguntas.filter(

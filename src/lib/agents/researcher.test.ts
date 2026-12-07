@@ -1216,3 +1216,57 @@ describe("createResearcherAgent — query de identidade (I7)", () => {
     expect(identidade?.[0]).toBe('"Corp Silva LTDA" Indústria São Paulo SP Brasil');
   });
 });
+
+describe("createResearcherAgent — nome com sufixo societário (R1)", () => {
+  it("descarta consulta com o nome societário encurtado (Grupo Silva Ltda → Grupo Silva)", async () => {
+    const search = vi.fn(() => Promise.resolve({ results: [] }));
+    const generate = makeGenerate({
+      plan: () => ({
+        ...PLANO_PADRAO,
+        perguntas: [
+          {
+            tema: "Sinais da empresa",
+            pergunta: "Quais vagas de dados o Grupo Silva abriu?",
+            query: "Grupo Silva vagas de dados",
+          },
+          {
+            tema: "Regulação",
+            pergunta: "Qual a regulação do varejo?",
+            query: "regulação varejo Brasil 2026",
+          },
+          {
+            tema: "Benchmark",
+            pergunta: "Qual o benchmark do setor?",
+            query: "benchmark dados varejo 2026",
+          },
+        ],
+      }),
+      gaps: () => ({ ...LACUNAS_PADRAO, novas_buscas: [] }),
+    });
+
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(
+      makePayload({
+        empresa: {
+          ...makePayload().empresa,
+          nome: "Grupo Silva Ltda",
+          segmento: "Varejo",
+          cidade: "Ribeirão Preto",
+          estado: "SP",
+        },
+      }),
+    );
+
+    expect(research.identidade?.status).toBe("nao_encontrada");
+    const queries = (search.mock.calls as unknown as [string, unknown][]).map(([q]) => q);
+    expect(queries).not.toContain("Grupo Silva vagas de dados");
+    expect(queries).toContain("regulação varejo Brasil 2026");
+  });
+});
