@@ -7,6 +7,11 @@ const API_DIR = join(ROOT, "src", "app", "api");
 const PUBLIC_DIR = join(ROOT, "src", "app", "r");
 const ALLOWED_API_FILE = "src/app/api/analysis-worker/route.ts";
 
+/** Testes não são rotas: ficam fora da varredura da superfície pública. */
+function isTestFile(file: string): boolean {
+  return /\.test\.tsx?$/.test(file);
+}
+
 function listFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const full = join(dir, entry.name);
@@ -20,6 +25,7 @@ function relativePath(full: string): string {
 
 function filesMentioningArsenal(dir: string): string[] {
   return listFiles(dir)
+    .filter((file) => !isTestFile(file))
     .filter((file) => /arsenal/i.test(readFileSync(file, "latin1")))
     .map(relativePath);
 }
