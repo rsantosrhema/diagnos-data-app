@@ -98,6 +98,47 @@ describe("researcher com feedback do juiz", () => {
     expect(queriesChamadas.filter((q) => q.includes("Indústria"))).toHaveLength(1);
   });
 
+  it("descarta a sugestão de concorrentes com o nome da empresa em nao_encontrada (A-4)", async () => {
+    const research = await agent().run(makePayload(), {
+      feedback: makeFeedback({
+        queries_sugeridas: [{ key: "concorrentes", query: "Corp LTDA concorrentes em Recife" }],
+      }),
+    });
+
+    const queries = searchMock.mock.calls.map((c) => c[0] as string);
+    expect(queries).not.toContain("Corp LTDA concorrentes em Recife");
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toBe(
+      "principais empresas de Indústria em Brasil — leading Indústria companies in Brasil",
+    );
+  });
+
+  it("usa a sugestão de concorrentes com o nome da empresa quando a identidade é confirmada", async () => {
+    searchMock.mockImplementation((query: string) =>
+      Promise.resolve({
+        results: query.startsWith('"Corp LTDA"')
+          ? [
+              {
+                title: "Corp LTDA Indústria",
+                url: "https://corp.com.br",
+                text: "Corp LTDA, indústria metalúrgica",
+              },
+            ]
+          : [],
+      }),
+    );
+
+    const research = await agent().run(makePayload(), {
+      feedback: makeFeedback({
+        queries_sugeridas: [{ key: "concorrentes", query: "Corp LTDA concorrentes em Recife" }],
+      }),
+    });
+
+    expect(research.identidade?.status).not.toBe("nao_encontrada");
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toBe("Corp LTDA concorrentes em Recife");
+  });
+
   it("não cria seção nova quando a key sugerida não existe no payload", async () => {
     const research = await agent().run(
       makePayload({ empresa: { ...makePayload().empresa, nome: null } }),
@@ -267,12 +308,12 @@ describe("researcher com feedback do juiz — pesquisador da F2 (T24)", () => {
       makePayload({ empresa: { ...makePayload().empresa, pais: "CA", cidade: "Toronto" } }),
       {
         feedback: makeFeedback({
-          queries_sugeridas: [{ key: "concorrentes", query: "Corp competitors Toronto" }],
+          queries_sugeridas: [{ key: "concorrentes", query: "Indústria competitors Toronto" }],
         }),
       },
     );
 
-    const chamada = searchMock.mock.calls.find((c) => c[0] === "Corp competitors Toronto");
+    const chamada = searchMock.mock.calls.find((c) => c[0] === "Indústria competitors Toronto");
     expect(chamada?.[1]).toEqual(expect.objectContaining({ userLocation: "CA" }));
     for (const [, options] of searchMock.mock.calls) {
       expect(options).toEqual(expect.objectContaining({ userLocation: "CA" }));

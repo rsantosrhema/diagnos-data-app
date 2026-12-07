@@ -281,6 +281,16 @@ function bestCandidate(
   return best;
 }
 
+function carriesCompanyName(text: string, nome: string | null): boolean {
+  if (!nome) return false;
+
+  // Tokens sem sufixo societário: "Grupo Silva Ltda" tem que casar "Grupo Silva".
+  const alvo = companyNameTokens(nome).join(" ");
+  if (!alvo) return false;
+
+  return normalizeForMatch(text).includes(alvo);
+}
+
 function dropCompanyQuestions(
   perguntas: PerguntaPlano[],
   nome: string | null,
@@ -288,12 +298,9 @@ function dropCompanyQuestions(
 ): PerguntaPlano[] {
   if (status !== "nao_encontrada" || !nome) return perguntas;
 
-  // Tokens sem sufixo societário: "Grupo Silva Ltda" tem que casar "Grupo Silva".
-  const alvo = companyNameTokens(nome).join(" ");
-  if (!alvo) return perguntas;
-
   return perguntas.filter(
-    (pergunta) => !normalizeForMatch(`${pergunta.tema} ${pergunta.pergunta} ${pergunta.query}`).includes(alvo),
+    (pergunta) =>
+      !carriesCompanyName(`${pergunta.tema} ${pergunta.pergunta} ${pergunta.query}`, nome),
   );
 }
 
@@ -465,9 +472,15 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       const addCompetitors = async (): Promise<void> => {
         if (!payload.empresa.nome) return;
 
+        const sugestao = sugeridas.get("concorrentes");
         const competitorsQuery =
-          sugeridas.get("concorrentes") ??
-          buildCompetitorsQuery(payload, locale, identidade.status);
+          sugestao &&
+          !(
+            identidade.status === "nao_encontrada" &&
+            carriesCompanyName(sugestao, payload.empresa.nome)
+          )
+            ? sugestao
+            : buildCompetitorsQuery(payload, locale, identidade.status);
         if (budget.expired()) {
           sections.push(
             buildSection("concorrentes", competitorsQuery, "erro", [], "tempo esgotado"),
