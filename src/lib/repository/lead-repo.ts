@@ -63,7 +63,7 @@ export function createLeadRepository(supabase: SupabaseClient) {
       email: string;
       role: string;
       city?: string;
-      state?: string;
+      state?: string | null;
       pais?: string;
     }): Promise<string> {
       const { data, error } = await supabase

@@ -393,12 +393,12 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: lead novo com `pais: "CA", state: null` chama `create` com `pais: "CA", state: null`.
-- [ ] Teste: lead novo sem `pais` chama `create` com `pais: "BR"`.
-- [ ] Teste: e-mail pendente existente chama `updateLocation(id, { city, state: null, pais: "CA" })` e devolve o mesmo `leadId`.
-- [ ] Teste: caminho `23505` com lead pendente também grava `pais`.
-- [ ] Teste: e-mail concluído continua 409 sem chamar `updateLocation`.
-- [ ] Gate passa: `npx vitest run src/lib/service/lead-service.test.ts`
+- [x] Teste: lead novo com `pais: "CA", state: null` chama `create` com `pais: "CA", state: null`.
+- [x] Teste: lead novo sem `pais` chama `create` com `pais: "BR"`.
+- [x] Teste: e-mail pendente existente chama `updateLocation(id, { city, state: null, pais: "CA" })` e devolve o mesmo `leadId`.
+- [x] Teste: caminho `23505` com lead pendente também grava `pais`.
+- [x] Teste: e-mail concluído continua 409 sem chamar `updateLocation`.
+- [x] Gate passa: `npx vitest run src/lib/service/lead-service.test.ts`
 
 **Tests**: unit
 **Gate**: quick
