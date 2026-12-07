@@ -101,8 +101,8 @@ O cadastro da landing assume que toda empresa é brasileira: só coleta Estado (
 
 1. PAIS-18: WHEN o submit do screener monta o `agent_payload` THEN the system SHALL incluir `empresa.pais` do lead e `empresa.idioma` derivado da lista.
 2. PAIS-19: IF o `agent_payload` não tem `empresa.pais`/`empresa.idioma`, ou tem um país fora da lista THEN `resolveResearchLocale` SHALL devolver `pais = "BR"` e `idioma = "pt-BR"`.
-3. PAIS-20: WHILE o locale é BR the `researcher` SHALL montar as quatro queries com strings idênticas às atuais.
-4. PAIS-21: WHEN o locale não é BR e o idioma de busca tem template THEN the `researcher` SHALL montar as queries de segmento, faturamento, porte e concorrentes nesse idioma, e a de concorrentes SHALL conter o nome da empresa e o nome do país (e a cidade, quando houver).
+3. PAIS-20: WHILE o locale é BR the `researcher` SHALL montar as queries de segmento, faturamento e porte com strings idênticas às atuais e, na de concorrentes, SHALL usar o nome da empresa, o segmento e a localização quando a identidade não for `nao_encontrada`; IF a identidade for `nao_encontrada` THEN a de concorrentes SHALL usar a string atual de empresas líderes do segmento, sem o nome da empresa.
+4. PAIS-21: WHEN o locale não é BR e o idioma de busca tem template THEN the `researcher` SHALL montar as queries de segmento, faturamento, porte e concorrentes nesse idioma, e a de concorrentes SHALL conter o nome da empresa e o nome do país (e a cidade, quando houver), exceto quando a identidade for `nao_encontrada` ou a empresa não tiver nome: nesses casos a de concorrentes SHALL usar as empresas líderes do segmento, sem o nome da empresa.
 5. PAIS-22: IF o idioma predominante do país não tem template THEN the `researcher` SHALL montar as queries em inglês, com o nome do país em inglês.
 6. PAIS-23: The `researcher` SHALL passar `userLocation` igual ao `pais` do locale em toda chamada `exa.search`.
 7. PAIS-24: The `researcher` SHALL incluir no `MarketResearch` o campo opcional `locale` com `pais`, `idioma` e `idiomaBusca`.

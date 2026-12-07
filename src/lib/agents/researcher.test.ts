@@ -41,10 +41,10 @@ function makeResult(title: string | null, url: string, highlights?: string[]) {
   return { title, url, ...(highlights ? { highlights } : {}) };
 }
 
-const LEGACY_COMPETITORS_QUERY =
+const BR_MARKET_COMPETITORS_QUERY =
   "principais empresas de Indústria em Brasil — leading Indústria companies in Brasil";
 
-const REGIONAL_COMPETITORS_QUERY =
+const BR_REGIONAL_MARKET_COMPETITORS_QUERY =
   "principais empresas de Indústria em São Paulo, SP, Brasil — leading Indústria companies in São Paulo, SP, Brasil";
 
 function makePayloadComLocalizacao(
@@ -213,9 +213,9 @@ describe("createResearcherAgent", () => {
     );
 
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
-    expect(conc.query).toBe(REGIONAL_COMPETITORS_QUERY);
+    expect(conc.query).toBe(BR_REGIONAL_MARKET_COMPETITORS_QUERY);
     expect(searchMock).toHaveBeenCalledWith(
-      REGIONAL_COMPETITORS_QUERY,
+      BR_REGIONAL_MARKET_COMPETITORS_QUERY,
       expect.objectContaining({ type: "auto", numResults: 5, contents: { highlights: true } }),
     );
   });
@@ -230,9 +230,9 @@ describe("createResearcherAgent", () => {
     );
 
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
-    expect(conc.query).toBe(LEGACY_COMPETITORS_QUERY);
+    expect(conc.query).toBe(BR_MARKET_COMPETITORS_QUERY);
     expect(searchMock).toHaveBeenCalledWith(
-      LEGACY_COMPETITORS_QUERY,
+      BR_MARKET_COMPETITORS_QUERY,
       expect.objectContaining({ type: "auto", numResults: 5, contents: { highlights: true } }),
     );
   });
@@ -266,7 +266,7 @@ describe("createResearcherAgent", () => {
         esperado:
           "principais empresas de Indústria em SP, Brasil — leading Indústria companies in SP, Brasil",
       },
-      { localizacao: { cidade: "", estado: "   " }, esperado: LEGACY_COMPETITORS_QUERY },
+      { localizacao: { cidade: "", estado: "   " }, esperado: BR_MARKET_COMPETITORS_QUERY },
     ];
 
     for (const { localizacao, esperado } of casos) {
@@ -286,7 +286,7 @@ describe("createResearcherAgent", () => {
     );
 
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
-    expect(conc.query).toBe(REGIONAL_COMPETITORS_QUERY);
+    expect(conc.query).toBe(BR_REGIONAL_MARKET_COMPETITORS_QUERY);
     expect(conc.query).not.toContain("\n");
     expect(conc.query).not.toContain("\r");
   });
@@ -1406,7 +1406,7 @@ describe("createResearcherAgent com país", () => {
     return agent.run(payload);
   }
 
-  it("mantém as quatro queries de hoje para payload sem país (PAIS-20)", async () => {
+  it("mantém as queries base de hoje e usa a de mercado sem o nome quando a identidade não é confirmada (PAIS-20)", async () => {
     const research = await runWith(makePayload());
 
     const queries = Object.fromEntries(
@@ -1421,16 +1421,16 @@ describe("createResearcherAgent com país", () => {
     expect(queries.porte).toBe(
       "Problemas de dados em empresas de 51 a 200 funcionários — data problems in companies with 51 a 200 employees",
     );
-    expect(queries.concorrentes).toBe(LEGACY_COMPETITORS_QUERY);
+    expect(queries.concorrentes).toBe(BR_MARKET_COMPETITORS_QUERY);
   });
 
-  it("mantém a query regional brasileira com cidade e UF (PAIS-20)", async () => {
+  it("mantém a query regional de mercado com cidade e UF quando a identidade não é confirmada (PAIS-20)", async () => {
     const research = await runWith(
       makePayloadComLocalizacao({ cidade: "São Paulo", estado: "SP" }),
     );
 
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
-    expect(conc.query).toBe(REGIONAL_COMPETITORS_QUERY);
+    expect(conc.query).toBe(BR_REGIONAL_MARKET_COMPETITORS_QUERY);
   });
 
   it("monta as queries em inglês e no Canadá (PAIS-21)", async () => {
