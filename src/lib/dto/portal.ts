@@ -60,6 +60,7 @@ export const portalDTOSchema = z
 
 export const managerPortalDTOSchema = portalDTOSchema.extend({
   email: z.string(),
+  phone: z.string(),
   share: z
     .object({
       active: z.boolean(),

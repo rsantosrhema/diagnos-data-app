@@ -244,6 +244,7 @@ describe("managerPortalDTOSchema", () => {
     const manager = {
       ...FULL_DTO,
       email: "joao@corp.com",
+      phone: "11999999999",
       share: { active: true, url: "/r/tok123", expiresAt: "2027-01-01T00:00:00Z" },
     };
     const result = managerPortalDTOSchema.safeParse(manager);
@@ -255,10 +256,26 @@ describe("managerPortalDTOSchema", () => {
     }
   });
 
+  it("exige phone no DTO gerencial (F-06)", () => {
+    const manager = {
+      ...FULL_DTO,
+      email: "joao@corp.com",
+      share: { active: false, url: null, expiresAt: null },
+    };
+
+    const result = managerPortalDTOSchema.safeParse(manager);
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((issue) => issue.path[0] === "phone")).toBe(true);
+    }
+  });
+
   it("valida share sem link ativo (url/expiresAt nulos)", () => {
     const manager = {
       ...FULL_DTO,
       email: "joao@corp.com",
+      phone: "11999999999",
       share: { active: false, url: null, expiresAt: null },
     };
     const result = managerPortalDTOSchema.safeParse(manager);
@@ -270,6 +287,7 @@ describe("managerPortalDTOSchema", () => {
       ...FULL_DTO,
       lead: { ...FULL_DTO.lead, city: "São Paulo", state: "SP" },
       email: "joao@corp.com",
+      phone: "11999999999",
       share: { active: true, url: "/r/tok123", expiresAt: null },
     };
     const result = managerPortalDTOSchema.safeParse(manager);

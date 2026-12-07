@@ -6,7 +6,7 @@ import type { MarketInsightsRepository } from "@/lib/repository/market-insights-
 import type { ShareTokenRepository } from "@/lib/repository/share-token-repo";
 import { SCREENER_CONTRACT } from "@/lib/screener/contract";
 import { createHash } from "node:crypto";
-import { portalDTOSchema } from "@/lib/dto/portal";
+import { managerPortalDTOSchema } from "@/lib/dto/portal";
 
 const LEAD_1_EMAIL = "joao@corp.com";
 const LEAD_1_PHONE = "11999999999";
@@ -290,7 +290,7 @@ describe("PortalService.getForManager", () => {
     const dto = await service.getForManager("lead-1");
 
     expect(dto.lead.pais).toBe("CA");
-    expect(portalDTOSchema.shape.lead.safeParse(dto.lead).success).toBe(true);
+    expect(managerPortalDTOSchema.safeParse(dto).success).toBe(true);
   });
 
   it("expõe país nulo para lead antigo sem país (PAIS-31)", async () => {
