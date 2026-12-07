@@ -1,6 +1,7 @@
 import { generateText } from "ai";
 import type { LanguageModel } from "ai";
 import type { ZodType, ZodTypeDef } from "zod";
+import type { JudgeReasoningEffort } from "@/lib/env";
 
 export class LlmJsonError extends Error {
   constructor(message: string) {
@@ -9,11 +10,13 @@ export class LlmJsonError extends Error {
   }
 }
 
-type GenerateTextFn = (options: {
+export type GenerateTextFn = (options: {
   model: LanguageModel;
   system?: string;
   prompt: string;
   maxOutputTokens: number;
+  reasoning?: JudgeReasoningEffort;
+  abortSignal?: AbortSignal;
 }) => Promise<{ text: string; finishReason: string }>;
 
 export interface GenerateValidatedJsonOptions<T> {
@@ -25,6 +28,8 @@ export interface GenerateValidatedJsonOptions<T> {
   attempts?: number;
   normalize?: (raw: unknown) => unknown;
   generate?: GenerateTextFn;
+  reasoning?: JudgeReasoningEffort;
+  abortSignal?: AbortSignal;
 }
 
 const DEFAULT_ATTEMPTS = 3;
@@ -65,6 +70,8 @@ export async function generateValidatedJson<T>(opts: GenerateValidatedJsonOption
       system: opts.system,
       prompt: feedback ? `${opts.prompt}\n\n${feedback}` : opts.prompt,
       maxOutputTokens: opts.maxOutputTokens,
+      ...(opts.reasoning !== undefined ? { reasoning: opts.reasoning } : {}),
+      ...(opts.abortSignal !== undefined ? { abortSignal: opts.abortSignal } : {}),
     });
 
     if (finishReason === "length") {

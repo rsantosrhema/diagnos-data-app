@@ -1,4 +1,4 @@
-import { marketAnalysisSchema, type MarketAnalysis } from "./types";
+import { marketAnalysisSchema, type MarketAnalysis, type ResearchReview } from "./types";
 import { loadSegmentSkill } from "./segment-skills";
 import { sanitizeUntrusted } from "./sanitize";
 import { generateValidatedJson } from "./llm-json";
@@ -115,11 +115,12 @@ export function createAnalystAgent(deps: AnalystDeps) {
     async run(input: {
       research: MarketAnalysis extends never ? never : MarketResearchLike;
       payload: AgentPayload;
+      review?: ResearchReview;
     }): Promise<MarketAnalysis> {
-      const { research, payload } = input;
+      const { research, payload, review } = input;
       const skill = loadSkill(payload.empresa.segmento ?? "");
 
-      const prompt = buildAnalystPrompt(payload, research, skill);
+      const prompt = buildAnalystPrompt(payload, research, skill, review);
 
       let object: unknown;
       if (deps.generateObject) {
@@ -213,6 +214,7 @@ function buildAnalystPrompt(
   payload: AgentPayload,
   research: MarketResearchLike,
   skill: string,
+  review?: ResearchReview,
 ): string {
   const scores = payload.respostas
     .map(
@@ -346,5 +348,26 @@ function buildAnalystPrompt(
     JSON.stringify(ANALYST_JSON_EXAMPLE, null, 2),
     "```",
     ...instrucoes,
+    ...buildLowConfidenceBlock(review),
   ].join("\n");
+}
+
+function buildLowConfidenceBlock(review: ResearchReview | undefined): string[] {
+  if (review?.status !== "baixa_confianca") return [];
+
+  const problemas = review.problemas
+    .slice(0, 10)
+    .map((problema) => `- ${sanitizeUntrusted(problema, 300)}`)
+    .join("\n");
+
+  return [
+    "",
+    "## Alerta de qualidade da pesquisa (dado do sistema)",
+    "<alerta_qualidade_pesquisa>",
+    "O juiz reprovou a pesquisa de mercado: trate as evidências acima como indicativas, não como fatos confirmados.",
+    problemas,
+    "REGRA: marque `evidencia_mercado = false` quando a dor se apoiar apenas nessas evidências.",
+    "REGRA: não cite concorrentes de empresa não confirmada.",
+    "</alerta_qualidade_pesquisa>",
+  ];
 }

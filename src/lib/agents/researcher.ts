@@ -3,6 +3,7 @@ import type { Exa, RegularSearchOptions } from "exa-js";
 import type { LanguageModel } from "ai";
 import { sanitizeUntrusted } from "./sanitize";
 import { QUERY_TEMPLATES } from "./research-query-templates";
+import { researchFeedbackSchema } from "./types";
 import type {
   Aprofundamento,
   AchadoPesquisa,
@@ -10,6 +11,7 @@ import type {
   IdentidadeEmpresa,
   IdentidadeStatus,
   MarketResearch,
+  ResearchFeedback,
   ResearchResult,
   ResearchSection,
 } from "./types";
@@ -74,7 +76,23 @@ export type ResearcherDeps = {
   log?: (line: string) => void;
 };
 
+// `unknown` mantém o pesquisador desacoplado da forma do feedback; o contrato
+// do juiz (ResearchFeedback) é validado em runtime em `juizFeedback`.
 export type ResearcherRunOptions = { feedback?: unknown };
+
+function juizFeedback(feedback: unknown): ResearchFeedback | null {
+  const parsed = researchFeedbackSchema.safeParse(feedback);
+  return parsed.success ? parsed.data : null;
+}
+
+function suggestedQueries(feedback: ResearchFeedback | null): Map<SectionKey, string> {
+  const porKey = new Map<SectionKey, string>();
+  for (const sugestao of feedback?.queries_sugeridas ?? []) {
+    const query = sanitizeQueryPart(sugestao.query, 200);
+    if (query && !porKey.has(sugestao.key)) porKey.set(sugestao.key, query);
+  }
+  return porKey;
+}
 
 function sanitizeQueryPart(value: string | null | undefined, max = 80): string | null {
   if (typeof value !== "string") return null;
@@ -320,6 +338,9 @@ export function createResearcherAgent(deps: ResearcherDeps) {
     ): Promise<MarketResearch> {
       const budget = createResearchBudget(limits, now);
       const locale = resolveLocale(payload);
+      const feedbackJuiz = juizFeedback(options?.feedback);
+      const sugeridas = suggestedQueries(feedbackJuiz);
+      const descartar = new Set(feedbackJuiz?.descartar_fontes ?? []);
 
       const search = async (
         query: string,
@@ -333,7 +354,11 @@ export function createResearcherAgent(deps: ResearcherDeps) {
             deps.exa.search(query, searchOptions),
             budget.remainingMs(),
           );
-          return { ok: true, results: (response.results ?? []) as ExaResult[] };
+          const results = (response.results ?? []) as ExaResult[];
+          return {
+            ok: true,
+            results: results.filter((result) => !descartar.has(result.url)),
+          };
         } catch (err) {
           if (err instanceof ResearchDeadlineError) {
             return { ok: false, error: "tempo esgotado" };
@@ -387,7 +412,10 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         },
       };
 
-      const baseQueries = buildBaselineQueries(payload, locale);
+      const baseQueries = buildBaselineQueries(payload, locale).map((item) => ({
+        key: item.key,
+        query: sugeridas.get(item.key) ?? item.query,
+      }));
 
       const [identityOutcome, domainOutcome, ...baseOutcomes] = await Promise.all([
         identityQuery ? search(identityQuery, identityOptions) : Promise.resolve(null),
@@ -437,7 +465,9 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       const addCompetitors = async (): Promise<void> => {
         if (!payload.empresa.nome) return;
 
-        const competitorsQuery = buildCompetitorsQuery(payload, locale, identidade.status);
+        const competitorsQuery =
+          sugeridas.get("concorrentes") ??
+          buildCompetitorsQuery(payload, locale, identidade.status);
         if (budget.expired()) {
           sections.push(
             buildSection("concorrentes", competitorsQuery, "erro", [], "tempo esgotado"),
