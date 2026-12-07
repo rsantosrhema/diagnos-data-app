@@ -715,7 +715,9 @@ describe("createResearcherAgent — deep research", () => {
 
     expect(generate).toHaveBeenCalledTimes(3);
 
-    const chamadaRodada1 = search.mock.calls.find(
+    const chamadas = search.mock.calls as unknown as [string, Record<string, unknown>][];
+
+    const chamadaRodada1 = chamadas.find(
       ([query]) => query === PLANO_PADRAO.perguntas[0].query,
     );
     expect(chamadaRodada1?.[1]).toMatchObject({
@@ -723,7 +725,7 @@ describe("createResearcherAgent — deep research", () => {
       contents: { text: { maxCharacters: 2500 } },
     });
 
-    const chamadaRodada2 = search.mock.calls.find(
+    const chamadaRodada2 = chamadas.find(
       ([query]) => query === LACUNAS_PADRAO.novas_buscas[0].query,
     );
     expect(chamadaRodada2?.[1]).toMatchObject({
@@ -1049,4 +1051,29 @@ describe("createResearcherAgent — homônima não vira evidência (B1)", () => 
     expect(research.identidade?.status).toBe("confirmada");
     expect(research.sources).toContain("https://corp.com.br");
   });
+});
+
+describe("createResearcherAgent — prazo na busca do Exa (I1)", () => {
+  it("busca que nunca resolve estoura o prazo e vira seção com erro, sem pendurar o run", async () => {
+    let current = 1_000;
+    const search = vi.fn(() => {
+      // Ao iniciar a primeira busca, o prazo restante cai para 40 ms.
+      current = 1_000 + 119_960;
+      return new Promise(() => {});
+    });
+
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      now: () => current,
+      limits: { deadlineMs: 120_000 },
+      log: () => {},
+    });
+
+    const research = await agent.run(makePayload());
+
+    const segmento = research.sections.find((s) => s.key === "segmento")!;
+    expect(segmento.status).toBe("erro");
+    expect(segmento.error).toBe("tempo esgotado");
+    expect(research.identidade?.status).toBe("nao_encontrada");
+  }, 5_000);
 });

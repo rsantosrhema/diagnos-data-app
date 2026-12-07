@@ -274,9 +274,15 @@ export function createResearcherAgent(deps: ResearcherDeps) {
           return { ok: false, error: "orçamento de buscas esgotado" };
         }
         try {
-          const response = await deps.exa.search(query, searchOptions);
+          const response = await withDeadline(
+            deps.exa.search(query, searchOptions),
+            budget.remainingMs(),
+          );
           return { ok: true, results: (response.results ?? []) as ExaResult[] };
         } catch (err) {
+          if (err instanceof ResearchDeadlineError) {
+            return { ok: false, error: "tempo esgotado" };
+          }
           return { ok: false, error: errorMessage(err) };
         }
       };
