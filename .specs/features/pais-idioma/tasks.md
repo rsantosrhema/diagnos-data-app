@@ -280,10 +280,10 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: research sem `locale` continua válido.
-- [ ] Teste: research com `locale: { pais: "CA", idioma: "en", idiomaBusca: "en" }` é válido.
-- [ ] Teste: `locale` com chave extra é rejeitado (`.strict()`).
-- [ ] Gate passa: `npx vitest run src/lib/agents/types.test.ts`
+- [x] Teste: research sem `locale` continua válido.
+- [x] Teste: research com `locale: { pais: "CA", idioma: "en", idiomaBusca: "en" }` é válido.
+- [x] Teste: `locale` com chave extra é rejeitado (`.strict()`).
+- [x] Gate passa: `npx vitest run src/lib/agents/types.test.ts`
 
 **Tests**: unit
 **Gate**: quick

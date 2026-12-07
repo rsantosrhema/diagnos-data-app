@@ -46,6 +46,10 @@ export const marketResearchSchema = z
       .strict(),
     sections: z.array(researchSectionSchema),
     sources: z.array(z.string()),
+    locale: z
+      .object({ pais: z.string(), idioma: z.string(), idiomaBusca: z.string() })
+      .strict()
+      .optional(),
   })
   .strict();
 export type MarketResearch = z.infer<typeof marketResearchSchema>;
