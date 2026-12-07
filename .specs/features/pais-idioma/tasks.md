@@ -468,14 +468,14 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: com `value="BR"` o input mostra "Brasil".
-- [ ] Teste: digitar "cana" lista "Canadá"; digitar "eua" lista "Estados Unidos"; a primeira opção com texto vazio é "Brasil".
-- [ ] Teste: clicar em "Canadá" chama `onChange("CA")` uma vez e fecha a lista.
-- [ ] Teste: `ArrowDown` + `Enter` seleciona a opção ativa; `Escape` fecha e restaura o nome do valor atual.
-- [ ] Teste: texto "zzz" mostra "Nenhum país encontrado" e não chama `onChange`.
-- [ ] Teste: `blur` sem seleção restaura o nome do país atual.
-- [ ] Teste: prop `error` renderiza a mensagem e o input tem `aria-invalid="true"`.
-- [ ] Gate passa: `npx vitest run src/app/components/CountrySelect.test.tsx`
+- [x] Teste: com `value="BR"` o input mostra "Brasil".
+- [x] Teste: digitar "cana" lista "Canadá"; digitar "eua" lista "Estados Unidos"; a primeira opção com texto vazio é "Brasil".
+- [x] Teste: clicar em "Canadá" chama `onChange("CA")` uma vez e fecha a lista.
+- [x] Teste: `ArrowDown` + `Enter` seleciona a opção ativa; `Escape` fecha e restaura o nome do valor atual.
+- [x] Teste: texto "zzz" mostra "Nenhum país encontrado" e não chama `onChange`.
+- [x] Teste: `blur` sem seleção restaura o nome do país atual.
+- [x] Teste: prop `error` renderiza a mensagem e o input tem `aria-invalid="true"`.
+- [x] Gate passa: `npx vitest run src/app/components/CountrySelect.test.tsx`
 
 **Tests**: unit
 **Gate**: quick

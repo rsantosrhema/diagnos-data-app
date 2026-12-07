@@ -1,0 +1,122 @@
+// @vitest-environment jsdom
+import React from "react";
+import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import CountrySelect from "./CountrySelect";
+
+function renderSelect(props: Partial<React.ComponentProps<typeof CountrySelect>> = {}) {
+  const onChange = vi.fn();
+  render(
+    React.createElement(CountrySelect, {
+      id: "pais",
+      value: "BR",
+      onChange,
+      ...props,
+    }),
+  );
+  const input = screen.getByRole("combobox") as HTMLInputElement;
+  return { input, onChange };
+}
+
+describe("CountrySelect", () => {
+  it("mostra o nome do país selecionado", () => {
+    const { input } = renderSelect({ value: "BR" });
+
+    expect(input.value).toBe("Brasil");
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("lista todos os países com o Brasil primeiro ao focar", () => {
+    const { input } = renderSelect();
+
+    fireEvent.focus(input);
+
+    const options = screen.getAllByRole("option");
+    expect(options[0].textContent).toBe("Brasil");
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    expect(input.getAttribute("aria-controls")).toBe("pais-listbox");
+  });
+
+  it("filtra por nome sem acento e por código", () => {
+    const { input } = renderSelect();
+
+    fireEvent.change(input, { target: { value: "cana" } });
+    expect(screen.getByRole("option", { name: "Canadá" })).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: "eua" } });
+    expect(screen.getByRole("option", { name: "Estados Unidos" })).toBeTruthy();
+
+    fireEvent.change(input, { target: { value: "Estados" } });
+    expect(screen.getByRole("option", { name: "Estados Unidos" })).toBeTruthy();
+  });
+
+  it("seleciona a opção clicada e fecha a lista", () => {
+    const { input, onChange } = renderSelect();
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "cana" } });
+    fireEvent.click(screen.getByRole("option", { name: "Canadá" }));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith("CA");
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("navega com setas e seleciona com Enter", () => {
+    const { input, onChange } = renderSelect();
+
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onChange).toHaveBeenCalledWith("ZA");
+
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(input.getAttribute("aria-activedescendant")).toBe("pais-listbox-BR");
+  });
+
+  it("fecha com Escape e restaura o nome do país selecionado", () => {
+    const { input, onChange } = renderSelect({ value: "CA" });
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "bra" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(input.value).toBe("Canadá");
+  });
+
+  it("mostra mensagem de vazio e não seleciona nada", () => {
+    const { input, onChange } = renderSelect();
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "zzz" } });
+
+    expect(screen.getByText("Nenhum país encontrado")).toBeTruthy();
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole("option")).toBeNull();
+  });
+
+  it("restaura o nome do país ao sair do campo sem selecionar", () => {
+    const { input } = renderSelect({ value: "CA" });
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "bra" } });
+    fireEvent.blur(input);
+
+    expect(input.value).toBe("Canadá");
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("exibe o erro e marca o campo como inválido", () => {
+    const { input } = renderSelect({ error: "Selecione o país" });
+
+    expect(screen.getByText("Selecione o país")).toBeTruthy();
+    expect(input.getAttribute("aria-invalid")).toBe("true");
+  });
+});
