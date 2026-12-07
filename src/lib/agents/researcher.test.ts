@@ -1270,3 +1270,54 @@ describe("createResearcherAgent — nome com sufixo societário (R1)", () => {
     expect(queries).toContain("regulação varejo Brasil 2026");
   });
 });
+
+describe("createResearcherAgent — novas buscas com o nome em nao_encontrada (R2)", () => {
+  it("descarta novas buscas que carregam o nome da empresa não confirmada", async () => {
+    const search = vi.fn(() => Promise.resolve({ results: [] }));
+    const generate = makeGenerate({
+      gaps: () => ({
+        ...LACUNAS_PADRAO,
+        novas_buscas: [
+          {
+            tema: "Sinais da empresa",
+            pergunta: "O que o Grupo Silva publicou sobre dados?",
+            query: "Grupo Silva notícias dados 2026",
+          },
+          {
+            tema: "Benchmark",
+            pergunta: "Qual o benchmark do setor?",
+            query: "benchmark dados varejo 2026",
+          },
+        ],
+      }),
+    });
+
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(
+      makePayload({
+        empresa: {
+          ...makePayload().empresa,
+          nome: "Grupo Silva",
+          segmento: "Varejo",
+          cidade: "Ribeirão Preto",
+          estado: "SP",
+        },
+      }),
+    );
+
+    const queries = (search.mock.calls as unknown as [string, unknown][]).map(([q]) => q);
+    expect(queries).not.toContain("Grupo Silva notícias dados 2026");
+    expect(queries).toContain("benchmark dados varejo 2026");
+
+    const rodada2 = research.aprofundamento?.consultas.filter((c) => c.rodada === 2) ?? [];
+    expect(rodada2.map((c) => c.query)).toEqual(["benchmark dados varejo 2026"]);
+    expect(research.aprofundamento?.rodadas).toBe(2);
+  });
+});
