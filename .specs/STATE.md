@@ -34,5 +34,5 @@
   - Migrations: `0019_lead_pais` (F1) e `0020_agent_judge` (F3), sem colisão; nenhuma aplicada.
   - Gate: `typecheck`, `lint`, `test` (1150 passam, 1 skip), `build` e `NEXT_OUTPUT=standalone build` (copia `docs/agents/skills/{deep-research,juiz-mercado}.md` e `segmentos/*`).
 - **Next step**: aplicar 0019 e 0020 no Supabase local/dev; smoke real com Exa + LLM: lead BR (queries iguais às de hoje, caso "Grupo Silva"), lead estrangeiro (CA/MX: queries no idioma, `userLocation`, identidade com nome em inglês do país), refação do juiz com feedback (query sugerida e fonte descartada), `category: "company"` + `userLocation` aceitos pelo Exa, duração total < 600 s e `metodologia = deep-research@1` no Docker; depois PR para `dev`.
-- **Blockers**: none
+- **Blockers**: a branch não mesclada `feat/arsenal-comercial` também usa o número `0019` (`0019_market_insights_arsenal.sql`) e recria `analysis_job_logs_step_check`; ao ser mesclada depois desta, precisa renumerar a migration dela (próximo livre após `0020`) e manter `judge`/`research_retry` no CHECK. A `0020_agent_judge` já preserva `arsenal`/`arsenal_failed` (bancos locais com o arsenal aplicado quebravam na 0020).
 - **Uncommitted files**: none

@@ -231,7 +231,7 @@ Ambos são **opcionais** no `jsonb`: registros criados antes da feature continua
 | --- | --- | --- |
 | `id` | `uuid` | PK, default `gen_random_uuid()` |
 | `lead_id` | `uuid` | not null, **FK** → `leads(id)` `on delete cascade` |
-| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`,`pdf_failed`,`email_failed`,`requeue`,`judge`,`research_retry`) |
+| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`,`pdf_failed`,`email_failed`,`requeue`,`judge`,`research_retry`,`arsenal`,`arsenal_failed`) (os dois últimos preservam a feature arsenal-comercial, ainda não mesclada) |
 | `message` | `text` | nullable (ex.: mensagem de erro no `failed`) |
 | `duration_ms` | `integer` | nullable (duração da etapa, quando aplicável) |
 | `created_at` | `timestamptz` | not null, default `now()` |
