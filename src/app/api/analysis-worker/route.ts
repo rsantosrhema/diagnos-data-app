@@ -10,6 +10,7 @@ import { generateScreenerPdf } from "@/lib/report/report-generator";
 import { sendReportEmail } from "@/lib/email/send-report";
 import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
+import type { MarketResearch, ResearchFeedback } from "@/lib/agents/types";
 import { getJudgeLlmModel, getJudgeSettings } from "@/lib/agents/llm";
 
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -60,20 +61,21 @@ export async function POST(req: Request) {
     queueRepo,
     insightsRepo,
     orchestrator: {
-      research: async (payload: AgentPayload, options?: { feedback?: unknown }) => {
+      research: async (
+        payload: AgentPayload,
+        options?: { feedback?: ResearchFeedback },
+      ) => {
         const { createResearcherAgent } = await import("@/lib/agents/researcher");
         const { Exa } = await import("exa-js");
         const { getEnv } = await import("@/lib/env");
         const env = getEnv();
         const researcher = createResearcherAgent({ exa: new Exa(env.EXA_API_KEY) });
-        return options
-          ? researcher.run(payload, options as never)
-          : researcher.run(payload);
+        return options ? researcher.run(payload, options) : researcher.run(payload);
       },
       ...(judgeSettings.enabled
         ? {
             judge: async (input: {
-              research: unknown;
+              research: MarketResearch;
               payload: AgentPayload;
               tentativa: number;
             }) => {
@@ -81,7 +83,7 @@ export async function POST(req: Request) {
               return createJudgeAgent({
                 llm: getJudgeLlmModel(),
                 reasoning: judgeSettings.esforco,
-              }).run(input as never);
+              }).run(input);
             },
           }
         : {}),
