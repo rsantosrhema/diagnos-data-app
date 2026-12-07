@@ -8,6 +8,8 @@ import { submitLead, getMunicipios, type LeadInput } from "@/lib/api/client";
 import { CARGOS } from "@/lib/screener/contract";
 import { ESTADOS } from "@/lib/localidades/estados";
 import { LEAD_STORAGE_KEY, type StoredLead } from "@/lib/lead-storage";
+import CountrySelect from "./components/CountrySelect";
+import type { PaisCode } from "@/lib/geo/countries";
 
 type LeadForm = LeadInput & { city: string; state: string };
 
@@ -18,6 +20,7 @@ const INITIAL_FORM: LeadForm = {
   email: "",
   role: "",
   website: "",
+  pais: "BR",
   city: "",
   state: "",
 };
@@ -67,13 +70,28 @@ export default function HomePage() {
     }
   }
 
+  function handleCountryChange(code: PaisCode) {
+    if (code === form.pais) return;
+    setForm((prev) => ({ ...prev, pais: code, state: "", city: "" }));
+    setErrors((prev) => ({
+      ...prev,
+      pais: undefined,
+      state: undefined,
+      city: undefined,
+    }));
+    setMunicipios([]);
+    setCityFallback(false);
+    setLoadingMunicipios(false);
+  }
+
   function validate(): boolean {
     const e: Partial<Record<keyof LeadForm, string>> = {};
+    if (!form.pais) e.pais = "Selecione o país";
     if (form.name.trim().length < 2) e.name = "Informe seu nome completo";
     if (form.company.trim().length < 2) e.company = "Informe sua empresa";
     if (form.phone.trim().length < 8) e.phone = "Informe um telefone válido";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Informe um email válido";
-    if (!form.state) e.state = "Informe o estado";
+    if (form.pais === "BR" && !form.state) e.state = "Informe o estado";
     if (form.city.trim().length < 2) e.city = "Informe a cidade";
     if (!form.role) e.role = "Selecione seu cargo";
     setErrors(e);
@@ -89,8 +107,9 @@ export default function HomePage() {
     try {
       const result = await submitLead({
         ...form,
+        pais: form.pais,
         city: form.city.trim(),
-        state: form.state,
+        state: form.pais === "BR" ? form.state : undefined,
       });
       try {
         const lead: StoredLead = {
@@ -99,6 +118,7 @@ export default function HomePage() {
           email: form.email.trim(),
           company: form.company.trim(),
           role: form.role,
+          pais: form.pais,
           city: form.city.trim(),
           state: form.state,
         };
@@ -193,31 +213,39 @@ export default function HomePage() {
               autoComplete="off"
             />
             {fields.map(renderField)}
-            <div>
-              <label htmlFor="state" className="rd-label">Estado</label>
-              <select
-                id="state"
-                className={`rd-input ${errors.state ? "error" : ""}`}
-                value={form.state}
-                onChange={(e) => handleStateChange(e.target.value)}
-              >
-                <option value="" disabled>Selecione o estado</option>
-                {ESTADOS.map((estado) => (
-                  <option key={estado.sigla} value={estado.sigla}>
-                    {estado.sigla} — {estado.nome}
-                  </option>
-                ))}
-              </select>
-              {errors.state && <p className="mt-1 text-xs text-[#b23a34]">{errors.state}</p>}
-            </div>
+            <CountrySelect
+              id="pais"
+              value={form.pais as PaisCode | ""}
+              onChange={handleCountryChange}
+              error={errors.pais}
+            />
+            {form.pais === "BR" && (
+              <div>
+                <label htmlFor="state" className="rd-label">Estado</label>
+                <select
+                  id="state"
+                  className={`rd-input ${errors.state ? "error" : ""}`}
+                  value={form.state}
+                  onChange={(e) => handleStateChange(e.target.value)}
+                >
+                  <option value="" disabled>Selecione o estado</option>
+                  {ESTADOS.map((estado) => (
+                    <option key={estado.sigla} value={estado.sigla}>
+                      {estado.sigla} — {estado.nome}
+                    </option>
+                  ))}
+                </select>
+                {errors.state && <p className="mt-1 text-xs text-[#b23a34]">{errors.state}</p>}
+              </div>
+            )}
             <div>
               <label htmlFor="city" className="rd-label">Cidade</label>
-              {cityFallback ? (
+              {form.pais !== "BR" || cityFallback ? (
                 <input
                   id="city"
                   type="text"
                   className={`rd-input ${errors.city ? "error" : ""}`}
-                  placeholder="Sua cidade"
+                  placeholder={form.pais === "BR" ? "Sua cidade" : "Cidade da empresa"}
                   value={form.city}
                   onChange={(e) => update("city", e.target.value)}
                 />

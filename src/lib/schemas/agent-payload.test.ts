@@ -111,4 +111,58 @@ describe("agentPayloadSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it("aceita e preserva empresa.pais e empresa.idioma", () => {
+    const parsed = parseValido(payloadComLocalizacao({ pais: "CA", idioma: "en" }));
+    expect(parsed.empresa.pais).toBe("CA");
+    expect(parsed.empresa.idioma).toBe("en");
+  });
+
+  it("aceita payload antigo sem empresa.pais e empresa.idioma", () => {
+    const parsed = parseValido(payloadComLocalizacao({ cidade: "São Paulo", estado: "SP" }));
+    expect(parsed.empresa.pais).toBeUndefined();
+    expect(parsed.empresa.idioma).toBeUndefined();
+  });
+
+  it("aceita empresa.pais e empresa.idioma nulos", () => {
+    const parsed = parseValido(payloadComLocalizacao({ pais: null, idioma: null }));
+    expect(parsed.empresa.pais).toBeNull();
+    expect(parsed.empresa.idioma).toBeNull();
+  });
+
+  it("rejeita empresa.pais não string", () => {
+    const result = agentPayloadSchema.safeParse(payloadComLocalizacao({ pais: 42 }));
+    expect(result.success).toBe(false);
+  });
+
+  describe("empresa.dominio_email", () => {
+    it("mantém o domínio corporativo no round-trip do payload", () => {
+      const parsed = parseValido(payloadComLocalizacao({ dominio_email: "x.com.br" }));
+      expect(parsed.empresa.dominio_email).toBe("x.com.br");
+    });
+
+    it("aceita dominio_email nulo (provedor genérico)", () => {
+      const parsed = parseValido(payloadComLocalizacao({ dominio_email: null }));
+      expect(parsed.empresa.dominio_email).toBeNull();
+    });
+
+    it("aceita lead antigo sem o campo", () => {
+      const parsed = parseValido(validPayload);
+      expect(parsed.empresa.dominio_email).toBeUndefined();
+    });
+
+    it("rejeita domínio acima de 253 caracteres", () => {
+      const result = agentPayloadSchema.safeParse(
+        payloadComLocalizacao({ dominio_email: `${"a".repeat(254)}.com` }),
+      );
+      expect(result.success).toBe(false);
+    });
+
+    it("rejeita dominio_email não string", () => {
+      const result = agentPayloadSchema.safeParse(
+        payloadComLocalizacao({ dominio_email: 123 }),
+      );
+      expect(result.success).toBe(false);
+    });
+  });
 });

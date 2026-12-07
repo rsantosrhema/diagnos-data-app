@@ -6,6 +6,15 @@ const EnvSchema = z
     LLM_BASE_URL: z.string().url(),
     LLM_API_KEY: z.string().min(1),
     LLM_MODEL: z.string().min(1).default("deepseek/deepseek-v4-flash"),
+    LLM_JUDGE_MODEL: z.string().min(1).optional(),
+    LLM_JUDGE_REASONING_EFFORT: z
+      .enum(["provider-default", "none", "minimal", "low", "medium", "high", "xhigh"])
+      .default("high"),
+    LLM_JUDGE_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(2),
+    LLM_JUDGE_ENABLED: z
+      .enum(["true", "false"])
+      .default("true")
+      .transform((v) => v === "true"),
     EXA_API_KEY: z.string().min(1),
   })
   .strict();
@@ -23,11 +32,21 @@ const AppSecretsSchema = z
 
 export type Env = z.infer<typeof EnvSchema>;
 export type AppSecrets = z.infer<typeof AppSecretsSchema>;
+export type JudgeReasoningEffort = Env["LLM_JUDGE_REASONING_EFFORT"];
 
 let cached: Env | null = null;
 let cachedSecrets: AppSecrets | null = null;
 
-const ENV_KEYS = ["LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "EXA_API_KEY"] as const;
+const ENV_KEYS = [
+  "LLM_BASE_URL",
+  "LLM_API_KEY",
+  "LLM_MODEL",
+  "LLM_JUDGE_MODEL",
+  "LLM_JUDGE_REASONING_EFFORT",
+  "LLM_JUDGE_MAX_RETRIES",
+  "LLM_JUDGE_ENABLED",
+  "EXA_API_KEY",
+] as const;
 
 const SECRET_KEYS = [
   "INTERNAL_API_KEY",
@@ -37,6 +56,11 @@ const SECRET_KEYS = [
   "MANAGER_NOTIFICATION_EMAIL",
   "SUPABASE_SERVICE_ROLE_KEY",
 ] as const;
+
+export function resetEnvCacheForTests(): void {
+  cached = null;
+  cachedSecrets = null;
+}
 
 export function getEnv(): Env {
   if (cached) return cached;

@@ -40,7 +40,8 @@ export async function POST(req: Request) {
       email: parsed.data.email.trim().toLowerCase(),
       role: sanitizeText(parsed.data.role),
       city: sanitizeText(parsed.data.city),
-      state: parsed.data.state,
+      pais: parsed.data.pais,
+      state: parsed.data.state ?? null,
     });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {

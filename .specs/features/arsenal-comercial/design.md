@@ -201,4 +201,4 @@ Catálogo (`servicos.json`): `{ versao: "0.1", status, servicos: [{ id, nome, re
 | Smokes locais | `describe.skipIf` por env, no padrão do repo | Suíte padrão continua determinística e sem custo de LLM |
 | Entrega local do PDF real | Smoke com `sendEmail` no-op | Chaves de LLM/Exa/Resend são reais; nenhum e-mail pode sair |
 
-Decisões de projeto registradas em `.specs/STATE.md`: AD-013 (Arsenal é interno e fora do portal) e AD-014 (Arsenal persistido em `market_insights.arsenal`, falha isolada).
+Decisões de projeto registradas em `.specs/STATE.md`: AD-016 (Arsenal é interno e fora do portal) e AD-017 (Arsenal persistido em `market_insights.arsenal`, falha isolada).

@@ -33,6 +33,13 @@ const cspDirectives = [
 const nextConfig = {
   reactStrictMode: true,
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
+  // As skills são lidas em runtime via process.cwd(); o tracing do Next não
+  // segue esses caminhos dinâmicos e sem isto a imagem standalone perde docs/.
+  experimental: {
+    outputFileTracingIncludes: {
+      "/api/analysis-worker": ["./docs/agents/**/*"],
+    },
+  },
   async headers() {
     return [
       {

@@ -3,8 +3,30 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 const mockProcessNext = vi.fn();
 const mockFailStale = vi.fn();
 
-const { mockVerifyInternalApiKey } = vi.hoisted(() => ({
+const { mockVerifyInternalApiKey, mockGetJudgeSettings, capturedDeps } = vi.hoisted(() => ({
   mockVerifyInternalApiKey: vi.fn(),
+  mockGetJudgeSettings: vi.fn(),
+  capturedDeps: { value: undefined as unknown },
+}));
+
+const agentMocks = vi.hoisted(() => {
+  const run = vi.fn().mockResolvedValue({ empresa: {}, sections: [], sources: [] });
+  const createResearcherAgent = vi.fn(() => ({ run }));
+  const getLlmModel = vi.fn(() => ({ modelId: "mock-llm-model" }));
+  class Exa {
+    constructor(public readonly apiKey: string) {}
+  }
+  return { run, createResearcherAgent, getLlmModel, Exa };
+});
+
+vi.mock("@/lib/agents/researcher", () => ({
+  createResearcherAgent: agentMocks.createResearcherAgent,
+}));
+
+vi.mock("exa-js", () => ({ Exa: agentMocks.Exa }));
+
+vi.mock("@/lib/env", () => ({
+  getEnv: () => ({ EXA_API_KEY: "exa-test-key" }),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -37,11 +59,20 @@ vi.mock("@/lib/repository/analysis-queue-repo", () => ({
 }));
 
 vi.mock("@/lib/service/analysis-service", () => ({
-  createAnalysisService: vi.fn().mockReturnValue({
-    enqueue: vi.fn(),
-    processNext: mockProcessNext,
-    failStale: mockFailStale,
-  }),
+  createAnalysisService: (deps: unknown) => {
+    capturedDeps.value = deps;
+    return {
+      enqueue: vi.fn(),
+      processNext: mockProcessNext,
+      failStale: mockFailStale,
+    };
+  },
+}));
+
+vi.mock("@/lib/agents/llm", () => ({
+  getJudgeSettings: mockGetJudgeSettings,
+  getJudgeLlmModel: vi.fn().mockReturnValue({ modelId: "judge-model" }),
+  getLlmModel: agentMocks.getLlmModel,
 }));
 
 beforeAll(() => {
@@ -56,6 +87,13 @@ beforeEach(() => {
   mockVerifyInternalApiKey.mockReturnValue(true);
   mockProcessNext.mockResolvedValue({ processed: true });
   mockFailStale.mockResolvedValue(0);
+  capturedDeps.value = undefined;
+  mockGetJudgeSettings.mockReturnValue({
+    enabled: true,
+    modelo: "modelo-forte",
+    esforco: "high",
+    maxRetries: 2,
+  });
 });
 
 function makeRequest() {
@@ -133,11 +171,109 @@ describe("POST /api/analysis-worker", () => {
     expect(mockFailStale).toHaveBeenCalledWith(30);
   });
 
+  describe("agente juiz", () => {
+    type Deps = {
+      orchestrator: { judge?: (...args: unknown[]) => unknown };
+      judgeMaxRetries?: number;
+      judgeInfo?: { modelo: string; esforco: string };
+    };
+
+    it("injeta o juiz e as configurações quando LLM_JUDGE_ENABLED=true", async () => {
+      mockGetJudgeSettings.mockReturnValue({
+        enabled: true,
+        modelo: "modelo-forte",
+        esforco: "xhigh",
+        maxRetries: 3,
+      });
+      const { POST } = await import("./route");
+
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      expect(typeof deps.orchestrator.judge).toBe("function");
+      expect(deps.judgeMaxRetries).toBe(3);
+      expect(deps.judgeInfo).toEqual({ modelo: "modelo-forte", esforco: "xhigh" });
+    });
+
+    it("env do juiz inválida não derruba o worker: 200 e processNext chamado", async () => {
+      mockGetJudgeSettings.mockImplementation(() => {
+        throw new Error("env inválida");
+      });
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { POST } = await import("./route");
+
+      const res = await POST(makeRequest());
+
+      expect(res.status).toBe(200);
+      expect(mockProcessNext).toHaveBeenCalled();
+      const deps = capturedDeps.value as Deps;
+      expect(deps.orchestrator.judge).toBeUndefined();
+      errorSpy.mockRestore();
+    });
+
+    it("não injeta o juiz quando LLM_JUDGE_ENABLED=false", async () => {
+      mockGetJudgeSettings.mockReturnValue({
+        enabled: false,
+        modelo: "modelo-forte",
+        esforco: "high",
+        maxRetries: 2,
+      });
+      const { POST } = await import("./route");
+
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      expect(deps.orchestrator.judge).toBeUndefined();
+      expect(deps.judgeInfo).toBeUndefined();
+    });
+  });
+
   it("não derruba o worker quando failStale falha (loga e segue)", async () => {
     mockFailStale.mockRejectedValue(new Error("stale rpc down"));
     const { POST } = await import("./route");
     const res = await POST(makeRequest());
     expect(res.status).toBe(200);
     expect(mockProcessNext).toHaveBeenCalled();
+  });
+
+  it("injeta o LLM no pesquisador do worker", async () => {
+    agentMocks.createResearcherAgent.mockClear();
+    agentMocks.getLlmModel.mockClear();
+
+    const { POST } = await import("./route");
+    await POST(makeRequest());
+
+    const deps = capturedDeps.value as {
+      orchestrator: { research: (payload: unknown, options?: unknown) => Promise<unknown> };
+    };
+
+    await deps.orchestrator.research({});
+
+    const modelo = agentMocks.getLlmModel.mock.results[0]?.value;
+    expect(modelo).toBeDefined();
+    expect(agentMocks.createResearcherAgent).toHaveBeenCalledWith(
+      expect.objectContaining({ llm: modelo }),
+    );
+    expect(agentMocks.run).toHaveBeenCalledTimes(1);
+    expect(agentMocks.run).toHaveBeenLastCalledWith({});
+  });
+
+  it("repassa o feedback do juiz ao pesquisador com LLM", async () => {
+    agentMocks.createResearcherAgent.mockClear();
+    agentMocks.run.mockClear();
+
+    const { POST } = await import("./route");
+    await POST(makeRequest());
+
+    const deps = capturedDeps.value as {
+      orchestrator: { research: (payload: unknown, options?: unknown) => Promise<unknown> };
+    };
+    const options = { feedback: { tentativa: 2 } };
+    await deps.orchestrator.research({}, options);
+
+    expect(agentMocks.createResearcherAgent).toHaveBeenCalledWith(
+      expect.objectContaining({ llm: expect.anything() }),
+    );
+    expect(agentMocks.run).toHaveBeenLastCalledWith({}, options);
   });
 });

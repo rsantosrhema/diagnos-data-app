@@ -103,4 +103,35 @@ describe("generateValidatedJson", () => {
     ).rejects.toThrow("Resposta do LLM não contém JSON válido (após 3 tentativas)");
     expect(generate).toHaveBeenCalledTimes(3);
   });
+
+  it("repassa reasoning e abortSignal em todas as tentativas, inclusive no re-prompt", async () => {
+    const generate = fakeGenerate({ text: "nada" }, { text: '{"bullets":["ok"]}' });
+    const abortSignal = AbortSignal.timeout(5_000);
+
+    await generateValidatedJson({
+      llm,
+      prompt: "p",
+      schema,
+      maxOutputTokens: 100,
+      generate,
+      reasoning: "high",
+      abortSignal,
+    });
+
+    expect(generate).toHaveBeenCalledTimes(2);
+    for (const call of generate.mock.calls) {
+      expect(call[0].reasoning).toBe("high");
+      expect(call[0].abortSignal).toBe(abortSignal);
+    }
+  });
+
+  it("omite reasoning e abortSignal quando não configurados", async () => {
+    const generate = fakeGenerate({ text: '{"bullets":[]}' });
+
+    await generateValidatedJson({ llm, prompt: "p", schema, maxOutputTokens: 100, generate });
+
+    const options = generate.mock.calls[0][0];
+    expect(options).not.toHaveProperty("reasoning");
+    expect(options).not.toHaveProperty("abortSignal");
+  });
 });

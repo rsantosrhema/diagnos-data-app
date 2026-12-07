@@ -36,9 +36,11 @@ const row = {
   created_at: "2026-08-29T00:00:00Z",
   city: "São Paulo",
   state: "SP",
+  pais: "BR",
 };
 
-const expectedColumns = "id, name, company, email, phone, role, status, created_at, city, state";
+const expectedColumns =
+  "id, name, company, email, phone, role, status, created_at, city, state, pais";
 
 describe("LeadRepository", () => {
   describe("findById", () => {
@@ -160,6 +162,7 @@ describe("LeadRepository", () => {
         role: "CDO",
         city: "São Paulo",
         state: "SP",
+        pais: "BR",
         status: "pendente",
       });
       expect(id).toBe("lead-new");
@@ -178,7 +181,7 @@ describe("LeadRepository", () => {
       });
 
       expect(insert).toHaveBeenCalledWith(
-        expect.objectContaining({ city: null, state: null }),
+        expect.objectContaining({ city: null, state: null, pais: "BR" }),
       );
     });
 
@@ -208,7 +211,7 @@ describe("LeadRepository", () => {
       await repo.updateLocation("lead-1", { city: "Campinas", state: "SP" });
 
       expect(from).toHaveBeenCalledWith("leads");
-      expect(update).toHaveBeenCalledWith({ city: "Campinas", state: "SP" });
+      expect(update).toHaveBeenCalledWith({ city: "Campinas", state: "SP", pais: "BR" });
       expect(updateEq).toHaveBeenCalledWith("id", "lead-1");
     });
 
@@ -219,6 +222,36 @@ describe("LeadRepository", () => {
       await expect(
         repo.updateLocation("lead-1", { city: "Campinas", state: "SP" }),
       ).rejects.toThrow("update failed");
+    });
+
+    it("atualiza city, state nulo e pais de lead estrangeiro", async () => {
+      const { sb, update } = mockSupabase({ error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.updateLocation("lead-1", { city: "Toronto", state: null, pais: "CA" });
+
+      expect(update).toHaveBeenCalledWith({ city: "Toronto", state: null, pais: "CA" });
+    });
+  });
+
+  describe("create com país", () => {
+    it("insere pais informado e state nulo", async () => {
+      const { sb, insert } = mockSupabase({ data: { id: "lead-new" }, error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.create({
+        name: "Ana",
+        company: "Corp",
+        phone: "11999999999",
+        email: "ana@corp.com",
+        role: "CDO",
+        city: "Toronto",
+        pais: "CA",
+      });
+
+      expect(insert).toHaveBeenCalledWith(
+        expect.objectContaining({ city: "Toronto", state: null, pais: "CA" }),
+      );
     });
   });
 });

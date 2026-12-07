@@ -6,6 +6,7 @@ import { Toolbar, SiteFooter, Icon } from "@/app/components/PageShell";
 import type { MarketAnalysis, InsightsBrief } from "@/lib/agents/types";
 import type { PortalDTO } from "@/lib/dto/portal";
 import { METHOD_NOTE } from "@/lib/maturity/methodology";
+import { formatLocationLabel } from "@/lib/geo/location-label";
 import { AnalysisPlaceholder } from "./AnalysisPlaceholder";
 import { AnswersTable } from "./AnswersTable";
 import { CompetitorsGrid } from "./CompetitorsGrid";
@@ -30,13 +31,6 @@ interface DiagnosticPortalProps {
   empty?: ReactNode;
   actions?: ReactNode;
   onReprocess?: () => void;
-}
-
-function formatLocation(lead: DiagnosticPortalData["lead"]): string | null {
-  const city = lead.city?.trim();
-  const state = lead.state?.trim();
-  if (!city || !state) return null;
-  return `${city}/${state}`;
 }
 
 function placeholderStatus(status: DiagnosticPortalData["analysisStatus"]) {
@@ -90,7 +84,7 @@ export function DiagnosticPortal({
 }: DiagnosticPortalProps) {
   const [highlightIds, setHighlightIds] = useState<string[] | null>(null);
   const isManager = mode === "manager";
-  const location = data ? formatLocation(data.lead) : null;
+  const location = data ? formatLocationLabel(data.lead) : null;
 
   return (
     <>

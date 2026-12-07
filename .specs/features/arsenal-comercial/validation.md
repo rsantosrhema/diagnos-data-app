@@ -136,7 +136,7 @@ Nenhum bloqueante.
 
 ## Lessons
 
-Esta iteração é PASS limpo: nenhum sinal novo, nenhuma lesson nova. L-002 a L-007 (todas `candidate`, x1, uma feature só) permanecem candidatas: a promoção exige corroboração em 2 features distintas (`promote_threshold`), e forçar a promoção feriria a regra do `lessons.py`. As L-002..L-005 estão fechadas na prática (gaps corrigidos e reverificados), sem ação adicional.
+Esta iteração é PASS limpo: nenhum sinal novo, nenhuma lesson nova. L-010 a L-015 (renumeradas de L-002 a L-007 na mescla com a `dev`; todas `candidate`, x1, uma feature só) permanecem candidatas: a promoção exige corroboração em 2 features distintas (`promote_threshold`), e forçar a promoção feriria a regra do `lessons.py`. As L-010..L-013 estão fechadas na prática (gaps corrigidos e reverificados), sem ação adicional.
 
 ---
 
@@ -547,7 +547,7 @@ Scratch: `git worktree add --detach <scratchpad>/mut HEAD` com `node_modules` po
 
 | Check | Status |
 | --- | --- |
-| Minimum code / sem abstração de uso único | ✅ `build-pdf-input.ts` unifica duas cópias antes duplicadas (AD-014); `report-primitives.ts` é extração pura (conferi: `diff` ordenado de `report-generator.ts` antigo contra `report-primitives.ts` + novo mostra só `export`, imports e a linha do Arsenal) |
+| Minimum code / sem abstração de uso único | ✅ `build-pdf-input.ts` unifica duas cópias antes duplicadas (AD-017); `report-primitives.ts` é extração pura (conferi: `diff` ordenado de `report-generator.ts` antigo contra `report-primitives.ts` + novo mostra só `export`, imports e a linha do Arsenal) |
 | Surgical changes / sem scope creep | ✅ `screen-service.ts` só ganha o campo `arsenal` do tipo; portal e `/r` intocados |
 | Matches patterns (Route → Service → Repo → DTO) | ✅ sem rota nova; serviço orquestra, repo só persiste |
 | Zod `.strict()` em fronteiras | ✅ `commercial-types.ts` e `catalog.ts` estritos; `safeParse` em `admin-service.ts:166` |

@@ -531,6 +531,19 @@ describe("AdminService", () => {
       return { service, generatePdf };
     }
 
+    it("passa location com país ao PDF para lead estrangeiro (PAIS-30)", async () => {
+      const { service, generatePdf } = serviceWithLead({
+        city: "Toronto",
+        state: null,
+        pais: "CA",
+      });
+
+      await service.getReportPdf("l1");
+
+      const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
+      expect(input.location).toEqual({ city: "Toronto", state: null, pais: "CA" });
+    });
+
     it("passa location ao PDF quando o lead tem cidade e estado (LOC-16)", async () => {
       const { service, generatePdf } = serviceWithLead({ city: "São Paulo", state: "SP" });
 
@@ -538,7 +551,7 @@ describe("AdminService", () => {
 
       expect(generatePdf).toHaveBeenCalledTimes(1);
       const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
-      expect(input.location).toEqual({ city: "São Paulo", state: "SP" });
+      expect(input.location).toEqual({ city: "São Paulo", state: "SP", pais: "BR" });
     });
 
     it("omite a chave location para lead legado sem cidade e estado (LOC-16)", async () => {
@@ -598,7 +611,11 @@ describe("AdminService", () => {
       await service.getReportPdf("l1");
 
       const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
-      expect(input.location).toEqual({ city: "São José do Rio Preto", state: "SP" });
+      expect(input.location).toEqual({
+        city: "São José do Rio Preto",
+        state: "SP",
+        pais: "BR",
+      });
     });
 
     it("mantém os campos existentes do PDF sem localização (regressão LOC-16)", async () => {
@@ -742,7 +759,7 @@ describe("AdminService", () => {
             insights: { bullets: [{ texto: "b", prioridade: "alta" }] },
             arsenal,
           },
-          { city: "São Paulo", state: "SP" },
+          { city: "São Paulo", state: "SP", pais: "BR" },
         ),
       );
     });

@@ -8,6 +8,7 @@ import { shortDimensionLabel } from "./dimension-label";
 import { registerReportFonts } from "./fonts";
 import { buildArsenalPages } from "./arsenal-pages";
 import { COLORS, footer, h, sectionHeader, spacer, styles } from "./report-primitives";
+import { formatLocationLabel } from "@/lib/geo/location-label";
 
 const BAND_LABELS = ["Inicial", "Emergente", "Estruturado", "Gerenciado", "Otimizado"];
 
@@ -127,11 +128,7 @@ function metaDot(key: string) {
 }
 
 function locationLabel(location: GeneratePdfInput["location"]): string | null {
-  if (!location) return null;
-  const city = location.city.trim();
-  const state = location.state.trim();
-  if (city === "" || state === "") return null;
-  return `${city}/${state}`;
+  return formatLocationLabel(location);
 }
 
 function reportHeader(input: GeneratePdfInput) {

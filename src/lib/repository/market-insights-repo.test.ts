@@ -26,6 +26,7 @@ function mockSupabase(response: { data?: unknown; error?: unknown }) {
     updateEq,
     queryEq: builder.eq as ReturnType<typeof vi.fn>,
     querySelect: builder.select as ReturnType<typeof vi.fn>,
+    select: builder.select as ReturnType<typeof vi.fn>,
   };
 }
 
@@ -105,6 +106,44 @@ describe("MarketInsightsRepository", () => {
       );
     });
 
+    it("grava research_review quando researchReview é definido", async () => {
+      const { sb, upsert } = mockSupabase({ error: null });
+      const repo = createMarketInsightsRepository(sb);
+
+      const review = { status: "aprovado", score: 80 };
+
+      await repo.upsert({
+        leadId: "lead-1",
+        research: {},
+        analysis: {},
+        insights: [],
+        sources: [],
+        status: "analisado",
+        researchReview: review,
+      });
+
+      expect(upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ research_review: review }),
+        { onConflict: "lead_id" },
+      );
+    });
+
+    it("não envia research_review quando researchReview é ausente", async () => {
+      const { sb, upsert } = mockSupabase({ error: null });
+      const repo = createMarketInsightsRepository(sb);
+
+      await repo.upsert({
+        leadId: "lead-1",
+        research: {},
+        analysis: {},
+        insights: [],
+        sources: [],
+        status: "analisado",
+      });
+
+      expect(upsert.mock.calls[0][0]).not.toHaveProperty("research_review");
+    });
+
     it("propaga erro do upsert", async () => {
       const { sb } = mockSupabase({ error: new Error("upsert failed") });
       const repo = createMarketInsightsRepository(sb);
@@ -124,13 +163,14 @@ describe("MarketInsightsRepository", () => {
 
   describe("findByLeadId", () => {
     it("busca pela lead_id e retorna a linha", async () => {
-      const { sb, from, queryEq } = mockSupabase({ data: row, error: null });
+      const { sb, from, queryEq, select } = mockSupabase({ data: row, error: null });
       const repo = createMarketInsightsRepository(sb);
 
       const result = await repo.findByLeadId("lead-1");
 
       expect(from).toHaveBeenCalledWith("market_insights");
       expect(queryEq).toHaveBeenCalledWith("lead_id", "lead-1");
+      expect(select).toHaveBeenCalledWith(expect.stringContaining("research_review"));
       expect(result).toEqual(row);
     });
 
@@ -243,6 +283,20 @@ describe("MarketInsightsRepository", () => {
         message: "x",
         duration_ms: 5,
       });
+    });
+
+    it("aceita os steps judge e research_retry", async () => {
+      const { sb } = mockSupabase({ error: null });
+      const repo = createMarketInsightsRepository(sb);
+
+      await repo.logEvent("lead-1", "judge", "tentativa 1: aprovado, score 80/100", 1200);
+      await repo.logEvent("lead-1", "research_retry", "refazendo pesquisa (tentativa 2)");
+
+      const builder = sb.from("analysis_job_logs");
+      const inserts = (builder.insert as ReturnType<typeof vi.fn>).mock.calls.map(
+        (call) => call[0] as { step: string },
+      );
+      expect(inserts.map((i) => i.step)).toEqual(["judge", "research_retry"]);
     });
 
     it("insere sem mensagem/duração quando ausentes", async () => {

@@ -15,6 +15,7 @@ import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import { marketAnalysisSchema, insightsBriefSchema } from "@/lib/agents/types";
 import { commercialArsenalSchema } from "@/lib/agents/commercial-types";
 import { buildPdfInput } from "@/lib/report/build-pdf-input";
+import { toPdfLocation } from "@/lib/geo/location-label";
 
 export class AdminServiceError extends Error {
   constructor(
@@ -169,9 +170,7 @@ export function createAdminService(deps: {
         throw new AdminServiceError("Geração de PDF indisponível", 500);
       }
 
-      const city = lead.city?.trim() ?? "";
-      const state = lead.state?.trim() ?? "";
-      const location: PdfLocation | undefined = city && state ? { city, state } : undefined;
+      const location: PdfLocation | undefined = toPdfLocation(lead);
 
       return generatePdf(
         buildPdfInput(

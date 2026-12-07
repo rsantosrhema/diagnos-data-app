@@ -15,7 +15,7 @@ O PDF que o gerente baixa no admin e recebe por e-mail traz o diagnóstico e a a
 
 | Feature | Reason |
 | ------- | ------ |
-| Separar o worker em outro container ou mudar onde/como o PDF é gerado | Decidido pelo dono (AD-013) |
+| Separar o worker em outro container ou mudar onde/como o PDF é gerado | Decidido pelo dono (AD-016) |
 | Versão "cliente" do PDF e Arsenal no portal `/r` | Decidido pelo dono: Arsenal é interno |
 | Visualizar o Arsenal na tela do admin | Adiado (context.md, Deferred Ideas) |
 | Regenerar só o Arsenal sem reprocessar o relatório | Adiado; "Gerar relatório" cobre |

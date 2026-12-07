@@ -84,6 +84,8 @@ const LOG_STEP_LABELS: Record<string, string> = {
   pdf_failed: "Falha ao gerar PDF",
   email_failed: "Falha ao enviar e-mail",
   requeue: "Devolvido à fila (retry)",
+  judge: "Avaliação da pesquisa (juiz)",
+  research_retry: "Pesquisa refeita a pedido do juiz",
 };
 
 const LOG_ERROR_STEPS = new Set([
@@ -103,6 +105,12 @@ export function LogStepLabel({ step }: { step: string }) {
 
 export function isLogErrorStep(step: string): boolean {
   return LOG_ERROR_STEPS.has(step);
+}
+
+const LOG_INFO_STEPS = new Set(["judge", "research_retry"]);
+
+export function isLogInfoStep(step: string): boolean {
+  return LOG_INFO_STEPS.has(step);
 }
 
 export function Reveal({ delay = 0, children }: { delay?: number; children: React.ReactNode }) {
