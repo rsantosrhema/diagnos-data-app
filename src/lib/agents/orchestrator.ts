@@ -89,7 +89,9 @@ export async function runResearchWithReview(
   payload: AgentPayload,
 ): Promise<{ research: MarketResearch; review: ResearchReview }> {
   const now = deps.now ?? Date.now;
-  const maxRetries = Math.max(0, Math.min(3, deps.maxRetries));
+  const maxRetries = Number.isFinite(deps.maxRetries)
+    ? Math.max(0, Math.min(3, Math.trunc(deps.maxRetries)))
+    : 0;
 
   const emit = async (event: ResearchReviewEvent): Promise<void> => {
     if (!deps.onEvent) return;

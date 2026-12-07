@@ -569,3 +569,23 @@ describe("runResearchWithReview — teto de refações", () => {
     expect(result.review.tentativas).toBe(3);
   });
 });
+
+describe("runResearchWithReview — maxRetries não finito", () => {
+  it("NaN vira 0 refações: uma pesquisa e baixa confiança", async () => {
+    const payload = makePayload();
+    const researchFn = vi.fn().mockResolvedValue(researchCom("R"));
+    const judge = vi
+      .fn()
+      .mockResolvedValue(
+        makeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3]))),
+      );
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: Number.NaN },
+      payload,
+    );
+
+    expect(researchFn).toHaveBeenCalledTimes(1);
+    expect(result.review.status).toBe("baixa_confianca");
+  });
+});
