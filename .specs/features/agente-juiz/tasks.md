@@ -159,9 +159,9 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Exports exatamente como no design (`JUDGE_RUBRIC_VERSION`, `JUDGE_CRITERION_IDS`, `JudgeCriterionId`, `JUDGE_RUBRIC`, `JUDGE_APPROVAL_THRESHOLD`, `JUDGE_GATE_MIN_NOTA`, `JUDGE_MAX_NOTA`, `JudgeDecision`, `computeJudgeDecision`, `selectBestAttempt`, `renderRubricText`)
-- [ ] Todos os test cases acima escritos e passando
-- [ ] Gate passa
+- [x] Exports exatamente como no design (`JUDGE_RUBRIC_VERSION`, `JUDGE_CRITERION_IDS`, `JudgeCriterionId`, `JUDGE_RUBRIC`, `JUDGE_APPROVAL_THRESHOLD`, `JUDGE_GATE_MIN_NOTA`, `JUDGE_MAX_NOTA`, `JudgeDecision`, `computeJudgeDecision`, `selectBestAttempt`, `renderRubricText`)
+- [x] Todos os test cases acima escritos e passando
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
