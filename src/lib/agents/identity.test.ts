@@ -248,6 +248,16 @@ describe("applyLlmVerdict", () => {
     expect(sim.status).toBe("nao_encontrada");
     expect(sim.verificacao_llm).toBe("sim");
 
+    const provavel = decideIdentity(
+      [candidate({ title: "Grupo Silva Varejo", url: "https://gruposilva.com.br" })],
+      ctxBase,
+    );
+    expect(provavel.status).toBe("provavel");
+
+    const simProvavel = applyLlmVerdict(provavel, "sim");
+    expect(simProvavel.status).toBe("provavel");
+    expect(simProvavel.verificacao_llm).toBe("sim");
+
     expect(confirmed.status).toBe("confirmada");
   });
 });
