@@ -628,3 +628,53 @@ describe("runResearchWithReview — locale do juiz (T23)", () => {
     });
   });
 });
+
+describe("runResearchWithReview — log sem o prompt do AI SDK", () => {
+  function apiCallError(): Error {
+    return Object.assign(new Error("Bad Request", { cause: new Error("socket hang up") }), {
+      name: "AI_APICallError",
+      requestBodyValues: { prompt: "Corp LTDA segredo da empresa" },
+    });
+  }
+
+  it("falha do juiz loga só message e cause", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await runResearchWithReview(
+      {
+        research: vi.fn().mockResolvedValue(researchCom("R1")),
+        judge: vi.fn().mockRejectedValue(apiCallError()),
+        maxRetries: 2,
+      },
+      makePayload(),
+    );
+
+    const call = errorSpy.mock.calls.find((c) => String(c[0]).includes("juiz falhou"))!;
+    expect(call[2]).toEqual({ message: "Bad Request", cause: "Error: socket hang up" });
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("segredo da empresa");
+    errorSpy.mockRestore();
+  });
+
+  it("falha do pesquisador na refação loga só message e cause", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await runResearchWithReview(
+      {
+        research: vi
+          .fn()
+          .mockResolvedValueOnce(researchCom("R1"))
+          .mockRejectedValueOnce(apiCallError()),
+        judge: vi
+          .fn()
+          .mockResolvedValue(makeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3])))),
+        maxRetries: 1,
+      },
+      makePayload(),
+    );
+
+    const call = errorSpy.mock.calls.find((c) => String(c[0]).includes("refação"))!;
+    expect(call[2]).toEqual({ message: "Bad Request", cause: "Error: socket hang up" });
+    expect(JSON.stringify(errorSpy.mock.calls)).not.toContain("segredo da empresa");
+    errorSpy.mockRestore();
+  });
+});

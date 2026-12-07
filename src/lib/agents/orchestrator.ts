@@ -60,6 +60,23 @@ function errorMessage(err: unknown): string {
   return clean.length > 200 ? clean.slice(0, 200) : clean;
 }
 
+// Erros do AI SDK (APICallError) carregam o prompt com dados da empresa em
+// requestBodyValues; o log leva só a mensagem e a causa, nunca o objeto inteiro.
+function describeCause(cause: unknown): string | undefined {
+  if (cause === undefined || cause === null) return undefined;
+  if (cause instanceof Error) return `${cause.name}: ${cause.message}`;
+  if (typeof cause === "string" || typeof cause === "number" || typeof cause === "boolean") {
+    return String(cause);
+  }
+  return typeof cause;
+}
+
+function logFields(err: unknown): { message: string; cause?: string } {
+  if (!(err instanceof Error)) return { message: typeof err === "string" ? err : "erro desconhecido" };
+  const cause = describeCause(err.cause);
+  return cause === undefined ? { message: err.message } : { message: err.message, cause };
+}
+
 function buildReview(input: {
   status: ResearchReview["status"];
   tentativas: number;
@@ -136,7 +153,7 @@ export async function runResearchWithReview(
     try {
       assessment = await deps.judge({ research, payload, tentativa, locale });
     } catch (err) {
-      console.error("[orchestrator] juiz falhou na tentativa", tentativa, err);
+      console.error("[orchestrator] juiz falhou na tentativa", tentativa, logFields(err));
       const message = errorMessage(err);
       await emit({ type: "judge_error", tentativa, message, durationMs: now() - judgeStart });
       historico[historico.length - 1] = {
@@ -234,7 +251,7 @@ export async function runResearchWithReview(
     try {
       research = await deps.research(payload, { feedback });
     } catch (err) {
-      console.error("[orchestrator] pesquisador falhou na refação", proximaTentativa, err);
+      console.error("[orchestrator] pesquisador falhou na refação", proximaTentativa, logFields(err));
       historico.push({
         tentativa: proximaTentativa,
         score: null,
