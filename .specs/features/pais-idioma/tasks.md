@@ -208,12 +208,12 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] `QUERY_LANGUAGES` é exatamente `["pt", "en", "es", "fr", "de", "it", "nl"]`.
-- [ ] Teste: `QUERY_TEMPLATES.en.segmento("Saúde", "Canada") === "Data maturity challenges in the Saúde segment — Canada"`.
-- [ ] Teste: `QUERY_TEMPLATES.en.concorrentes({ nome: "Acme", cidade: "Toronto", pais: "Canada" }) === "Acme competitors Toronto, Canada data analytics"` e, com `cidade: null`, `"Acme competitors Canada data analytics"`.
-- [ ] Teste: para cada idioma, `faturamento(null, P)` e `porte(null, P)` usam a variante "sem valor" e terminam em `" — " + P`; `segmento(null, P)` usa o default do idioma.
-- [ ] Teste: `isQueryLanguage("es") === true`, `isQueryLanguage("ja") === false`.
-- [ ] Gate passa: `npx vitest run src/lib/agents/research-query-templates.test.ts`
+- [x] `QUERY_LANGUAGES` é exatamente `["pt", "en", "es", "fr", "de", "it", "nl"]`.
+- [x] Teste: `QUERY_TEMPLATES.en.segmento("Saúde", "Canada") === "Data maturity challenges in the Saúde segment — Canada"`.
+- [x] Teste: `QUERY_TEMPLATES.en.concorrentes({ nome: "Acme", cidade: "Toronto", pais: "Canada" }) === "Acme competitors Toronto, Canada data analytics"` e, com `cidade: null`, `"Acme competitors Canada data analytics"`.
+- [x] Teste: para cada idioma, `faturamento(null, P)` e `porte(null, P)` usam a variante "sem valor" e terminam em `" — " + P`; `segmento(null, P)` usa o default do idioma.
+- [x] Teste: `isQueryLanguage("es") === true`, `isQueryLanguage("ja") === false`.
+- [x] Gate passa: `npx vitest run src/lib/agents/research-query-templates.test.ts`
 
 **Tests**: unit
 **Gate**: quick
