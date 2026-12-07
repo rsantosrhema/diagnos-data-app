@@ -519,12 +519,12 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste schema: BR com `state: "SP"` válido; corpo sem `pais` com `state: "SP"` válido e `data.pais === "BR"`.
-- [ ] Teste schema: `pais: "CA"` sem `state` válido; `pais: "CA"` com `state: "SP"` inválido em `state`; `pais: "BR"` sem `state` inválido em `state`; `pais: "XX"` inválido em `pais`; `pais: "ca"` inválido.
-- [ ] Teste schema: chave desconhecida continua rejeitada (`.strict()`).
-- [ ] Teste rota: POST CA válido → 201 e serviço chamado com `pais: "CA", state: null`; POST com `pais: "XX"` → 400 com `issues.pais`; POST CA com `state` → 400 com `issues.state`; POST sem chave interna → 401.
-- [ ] `npm run typecheck` sem erro.
-- [ ] Gate passa: `npx vitest run src/lib/schemas/lead.test.ts src/app/api/leads/route.test.ts`
+- [x] Teste schema: BR com `state: "SP"` válido; corpo sem `pais` com `state: "SP"` válido e `data.pais === "BR"`.
+- [x] Teste schema: `pais: "CA"` sem `state` válido; `pais: "CA"` com `state: "SP"` inválido em `state`; `pais: "BR"` sem `state` inválido em `state`; `pais: "XX"` inválido em `pais`; `pais: "ca"` inválido.
+- [x] Teste schema: chave desconhecida continua rejeitada (`.strict()`).
+- [x] Teste rota: POST CA válido → 201 e serviço chamado com `pais: "CA", state: null`; POST com `pais: "XX"` → 400 com `issues.pais`; POST CA com `state` → 400 com `issues.state`; POST sem chave interna → 401.
+- [x] `npm run typecheck` sem erro.
+- [x] Gate passa: `npx vitest run src/lib/schemas/lead.test.ts src/app/api/leads/route.test.ts`
 
 **Tests**: unit
 **Gate**: quick
