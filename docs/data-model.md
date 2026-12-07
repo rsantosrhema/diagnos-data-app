@@ -54,6 +54,7 @@ erDiagram
         jsonb sources
         text status
         text error
+        jsonb research_review "nullable, veredito do juiz"
         timestamptz created_at
         timestamptz updated_at
         timestamptz queued_at
@@ -174,6 +175,7 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 | `processing_started_at` | `timestamptz` | nullable (preenchido no `read` da fila) |
 | `completed_at` | `timestamptz` | nullable (preenchido no ack de sucesso) |
 | `attempts` | `integer` | not null, default `0` (incrementado a cada `read`) |
+| `research_review` | `jsonb` | nullable (veredito do agente juiz: status, score, notas, histórico; migration `0020_agent_judge`) |
 
 **Índices**: `market_insights_lead_id_idx`.
 
@@ -187,7 +189,7 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 | --- | --- | --- |
 | `id` | `uuid` | PK, default `gen_random_uuid()` |
 | `lead_id` | `uuid` | not null, **FK** → `leads(id)` `on delete cascade` |
-| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`) |
+| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`,`pdf_failed`,`email_failed`,`requeue`,`judge`,`research_retry`) |
 | `message` | `text` | nullable (ex.: mensagem de erro no `failed`) |
 | `duration_ms` | `integer` | nullable (duração da etapa, quando aplicável) |
 | `created_at` | `timestamptz` | not null, default `now()` |
@@ -196,7 +198,7 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 
 **RLS**: habilitado, sem policies (service-role only).
 
-**Ciclo de eventos**: `enqueued` (no enqueue) → `started`/`researcher`/`analyst`/`writer`/`pdf`/`email` (durante o processamento) → `completed` (sucesso) ou `failed` (falha, com a mensagem de erro).
+**Ciclo de eventos**: `enqueued` (no enqueue) → `started`/`researcher`/`judge`/`research_retry`/`analyst`/`writer`/`pdf`/`email` (durante o processamento) → `completed` (sucesso) ou `failed` (falha, com a mensagem de erro). O juiz registra um step `judge` por tentativa avaliada (inclusive `erro: ...`) e `research_retry` a cada refação pedida.
 
 ### `share_tokens`
 

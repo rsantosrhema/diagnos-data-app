@@ -695,7 +695,7 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Gate full passa
+- [x] Gate full passa
 
 **Tests**: none
 **Gate**: full
