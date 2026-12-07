@@ -62,7 +62,7 @@ O cadastro da landing assume que toda empresa é brasileira: só coleta Estado (
 4. PAIS-04: WHILE o País selecionado é BR the system SHALL exibir Estado (27 UFs) e Cidade (municípios do IBGE), ambos obrigatórios, como hoje.
 5. PAIS-05: WHEN o visitante seleciona um país diferente de BR THEN the system SHALL ocultar o Estado, limpar Estado e Cidade e exibir Cidade como campo de texto livre obrigatório.
 6. PAIS-06: WHEN o visitante volta de outro país para BR THEN the system SHALL limpar a Cidade e exibir de novo Estado e Cidade como em PAIS-04.
-7. PAIS-07: IF o visitante envia o formulário sem país selecionado THEN the system SHALL exibir "Selecione o país" e não chamar o servidor.
+7. PAIS-07: IF o visitante envia o formulário sem país selecionado THEN the system SHALL exibir "Selecione o país" e não chamar o servidor. Cobertura: o combobox sempre emite um país da lista (Brasil pré-selecionado), então esse ramo não é alcançável pela UI; o requisito é coberto no servidor pela rejeição 400 com `issues.pais` (`src/app/api/leads/route.test.ts:147`). O guard `!form.pais` em `src/app/page.tsx` permanece como defesa em profundidade, sem teste de UI.
 8. PAIS-08: WHEN o formulário é enviado THEN the system SHALL enviar `pais` (ISO alfa-2) e persisti-lo em `leads.pais`, com `leads.state = null` quando `pais ≠ BR`.
 9. PAIS-09: IF o corpo enviado a `/api/leads` tem `pais` fora da lista de países THEN the system SHALL responder 400 com `{ error: "Dados inválidos", issues }` contendo a chave `pais`.
 10. PAIS-10: IF o corpo tem `pais = "BR"` sem `state` válido THEN the system SHALL responder 400 com `issues.state`.
