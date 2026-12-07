@@ -14,12 +14,7 @@ function createProvider(env: ReturnType<typeof getEnv>) {
 
 export function getLlmModel(): LanguageModel {
   const env = getEnv();
-  const provider = createOpenAICompatible({
-    name: "llm",
-    apiKey: env.LLM_API_KEY,
-    baseURL: env.LLM_BASE_URL,
-    supportsStructuredOutputs: false,
-  });
+  const provider = createProvider(env);
   return provider(env.LLM_MODEL);
 }
 
