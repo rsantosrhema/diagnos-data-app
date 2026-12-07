@@ -544,10 +544,10 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: lead resolvido por `leadId` com `pais: "CA"` → payload persistido tem `empresa.pais === "CA"` e `empresa.idioma === "en"`.
-- [ ] Teste: lead sem `pais` (linha antiga) → `empresa.pais === "BR"`, `empresa.idioma === "pt-BR"`.
-- [ ] Teste: fallback por e-mail que cria lead → `empresa.pais === "BR"`.
-- [ ] Gate passa: `npx vitest run src/lib/service/screen-service.test.ts`
+- [x] Teste: lead resolvido por `leadId` com `pais: "CA"` → payload persistido tem `empresa.pais === "CA"` e `empresa.idioma === "en"`.
+- [x] Teste: lead sem `pais` (linha antiga) → `empresa.pais === "BR"`, `empresa.idioma === "pt-BR"`.
+- [x] Teste: fallback por e-mail que cria lead → `empresa.pais === "BR"`.
+- [x] Gate passa: `npx vitest run src/lib/service/screen-service.test.ts`
 
 **Tests**: unit
 **Gate**: quick
