@@ -20,13 +20,19 @@
 | AD-012 | DAMA-DMBOK2 (cap. 15) como base metodológica única; faixas de estágio sempre as do contrato (1.8 / 2.6 / 3.4 / 4.2) para todo segmento, com diferenciação setorial só pelos pesos da calibração | active | 2026-11-24 | Híbrido DMBOK + DCAM + "CMMI-like" e faixas por segmento contradiziam o score no portal; decisão detalhada no ADR-011 |
 | AD-013 | País do lead em ISO 3166-1 alfa-2 (`leads.pais`, default 'BR'); idioma BCP-47 derivado de `src/lib/geo/countries.ts` (não persistido no lead, gravado no `agent_payload`); locale de pesquisa via `src/lib/agents/research-locale.ts`; relatório sempre em pt-BR | active | 2026-12-07 | Feature pais-idioma: pesquisa de mercado no idioma do país para multinacionais; contrato compartilhado com deep-research e agente-juiz |
 | AD-014 | Pesquisa de mercado passa por agente juiz com rubrica versionada (`juiz-mercado@N`), decisão determinística no código (score ≥ 70 e eliminatórios), até `LLM_JUDGE_MAX_RETRIES` refações, nunca bloqueia o relatório; veredito em `market_insights.research_review` | active | 2026-12-07 | Pesquisa errada (caso "Grupo Silva") contaminava o relatório; o juiz melhora a evidência sem impedir a entrega do PDF |
+| AD-015 | Pesquisador com identidade determinística da empresa (nome + segmento + localização; LLM só rebaixa) e deep research limitado (14 buscas Exa, 3 chamadas de LLM, 120 s), degradando sem falhar; domínio do e-mail só como sinal fraco, nunca termo de busca | active | 2026-12-07 | Feature deep-research (registrada na integração F1+F2+F3, como pede o design da F2): homônimas contaminavam concorrentes e achados; limites fixos mantêm custo e latência previsíveis |
 
 ## Handoff
 
-- **Feature**: agente-juiz (.specs/features/agente-juiz) — **verificada, PASS (escopo T1–T22)**
-- **Phase / Task**: T1–T22 e correções B1, B2, I1–I10 commitadas em `rsantosrhema/feat-agente-juiz` (HEAD 42ba8a9); re-verificação independente em 2026-12-07: gate verde (872 testes), sensor 13/13 mortos
-- **Completed**: loop pesquisador→juiz, rubrica `juiz-mercado@1`, feedback sanitizado, log por etapa, `research_review` validado, painel, alerta ao analista, migration `0020`, docs e AD-014 (registrada como AD-013 na branch; renumerada na integração F1+F2+F3)
-- **Next step**: T23–T25 depois da mescla com F1/F2 (locale do juiz, reconciliar `researcher.ts`, renumerar migration) e smoke com serviços reais (`reasoning_effort`, tempo < 600 s, caso "Grupo Silva")
+- **Feature**: integração F1 `pais-idioma` + F2 `deep-research` + F3 `agente-juiz` (.specs/features/{pais-idioma,deep-research,agente-juiz}) — **integradas e com gate verde; smoke real pendente**
+- **Branch**: `rsantosrhema/feat-pais-research-juiz` (a partir de `origin/dev` 7b26653), mescladas na ordem F1 → F2 → F3 com `--no-ff`; sem push
+- **Completed**:
+  - Pesquisador: estrutura da F2 (identidade, 2 rodadas, orçamento) + F1 (ramo BR idêntico, templates por idioma fora do BR nas buscas base, `userLocation` em toda busca, `locale` no `MarketResearch`, `buildResearchLanguageInstruction` nos prompts de planejamento/lacunas) + F3 (`options.feedback` validado com `researchFeedbackSchema`, troca de query por `key`, `descartar_fontes` filtrado em toda busca).
+  - Concorrentes fora do BR: `concorrentes` dos templates sem o termo "análise de dados" (achado DR-05 da F2) e `empresasLideres` sem o nome quando a identidade é `nao_encontrada`; no BR as strings da F2.
+  - Juiz: recebe `locale` (`paisNome`, `idiomaNome`) do orquestrador em toda tentativa (T23); logs do juiz e da refação sem o objeto de erro do AI SDK.
+  - T23, T24 e T25 da F3 concluídas (smoke de T25 pendente); AD-013 da F3 renumerada para AD-014; AD-015 registra a decisão da F2; lessons unidas (L-002..L-008).
+  - Migrations: `0019_lead_pais` (F1) e `0020_agent_judge` (F3), sem colisão; nenhuma aplicada.
+  - Gate: `typecheck`, `lint`, `test` (1150 passam, 1 skip), `build` e `NEXT_OUTPUT=standalone build` (copia `docs/agents/skills/{deep-research,juiz-mercado}.md` e `segmentos/*`).
+- **Next step**: aplicar 0019 e 0020 no Supabase local/dev; smoke real com Exa + LLM: lead BR (queries iguais às de hoje, caso "Grupo Silva"), lead estrangeiro (CA/MX: queries no idioma, `userLocation`, identidade com nome em inglês do país), refação do juiz com feedback (query sugerida e fonte descartada), `category: "company"` + `userLocation` aceitos pelo Exa, duração total < 600 s e `metodologia = deep-research@1` no Docker; depois PR para `dev`.
 - **Blockers**: none
 - **Uncommitted files**: none
-- **Branch**: rsantosrhema/feat-agente-juiz
