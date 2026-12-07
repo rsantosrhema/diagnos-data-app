@@ -80,9 +80,19 @@ export type ResearcherDeps = {
 // do juiz (ResearchFeedback) é validado em runtime em `juizFeedback`.
 export type ResearcherRunOptions = { feedback?: unknown };
 
-function juizFeedback(feedback: unknown): ResearchFeedback | null {
+function juizFeedback(
+  feedback: unknown,
+  log: (line: string) => void,
+): ResearchFeedback | null {
+  if (feedback === undefined || feedback === null) return null;
+
   const parsed = researchFeedbackSchema.safeParse(feedback);
-  return parsed.success ? parsed.data : null;
+  if (parsed.success) return parsed.data;
+
+  log(
+    `[researcher] feedback do juiz descartado: ${JSON.stringify(parsed.error.issues)}`,
+  );
+  return null;
 }
 
 function suggestedQueries(feedback: ResearchFeedback | null): Map<SectionKey, string> {
@@ -345,7 +355,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
     ): Promise<MarketResearch> {
       const budget = createResearchBudget(limits, now);
       const locale = resolveLocale(payload);
-      const feedbackJuiz = juizFeedback(options?.feedback);
+      const feedbackJuiz = juizFeedback(options?.feedback, log);
       const sugeridas = suggestedQueries(feedbackJuiz);
       const descartar = new Set(feedbackJuiz?.descartar_fontes ?? []);
 

@@ -299,6 +299,25 @@ describe("researcher com feedback do juiz — pesquisador da F2 (T24)", () => {
     );
   });
 
+  it("loga uma linha com as issues ao descartar feedback fora do contrato (M-2)", async () => {
+    const log = vi.fn();
+    const searchMock = vi.fn().mockResolvedValue({ results: [] });
+
+    await createResearcherAgent({
+      exa: { search: searchMock } as unknown as Pick<Exa, "search">,
+      log,
+    }).run(makePayload(), {
+      feedback: makeFeedback({ tentativa: 1 }),
+    });
+
+    const descartes = log.mock.calls
+      .map(([line]) => String(line))
+      .filter((line) => line.includes("feedback do juiz descartado"));
+
+    expect(descartes).toHaveLength(1);
+    expect(descartes[0]).toContain("tentativa");
+  });
+
   it("query sugerida para lead estrangeiro mantém userLocation do país (F1)", async () => {
     const searchMock = vi.fn().mockResolvedValue({ results: [] });
 
