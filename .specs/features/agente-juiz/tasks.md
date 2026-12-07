@@ -814,9 +814,9 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Nenhum número de migration duplicado
-- [ ] Smoke local de `validation.md` executado e registrado
-- [ ] Gate build passa
+- [x] Nenhum número de migration duplicado (`0019_lead_pais` da F1, `0020_agent_judge` da F3; F2 sem migration; sem renomear)
+- [ ] Smoke local de `validation.md` executado e registrado — **pendente**: a integração não podia tocar Supabase/LLM/Exa reais; fica para o smoke no ambiente local/dev
+- [x] Gate build passa (`typecheck`, `lint`, `test`, `build` e `NEXT_OUTPUT=standalone build` com `docs/agents` copiado)
 
 **Tests**: none
 **Gate**: build
