@@ -80,6 +80,9 @@ describe("createResearcherAgent", () => {
       expect.stringContaining("Indústria"),
       expect.objectContaining({ type: "auto", numResults: 5, contents: { highlights: true } }),
     );
+    for (const [, options] of searchMock.mock.calls) {
+      expect(options).toMatchObject({ userLocation: "BR" });
+    }
 
     expect(research.sections.map((s) => s.key)).toEqual([
       "segmento",
