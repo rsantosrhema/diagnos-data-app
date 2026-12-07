@@ -3,8 +3,10 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 const mockProcessNext = vi.fn();
 const mockFailStale = vi.fn();
 
-const { mockVerifyInternalApiKey } = vi.hoisted(() => ({
+const { mockVerifyInternalApiKey, mockGetJudgeSettings, capturedDeps } = vi.hoisted(() => ({
   mockVerifyInternalApiKey: vi.fn(),
+  mockGetJudgeSettings: vi.fn(),
+  capturedDeps: { value: undefined as unknown },
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -37,11 +39,20 @@ vi.mock("@/lib/repository/analysis-queue-repo", () => ({
 }));
 
 vi.mock("@/lib/service/analysis-service", () => ({
-  createAnalysisService: vi.fn().mockReturnValue({
-    enqueue: vi.fn(),
-    processNext: mockProcessNext,
-    failStale: mockFailStale,
-  }),
+  createAnalysisService: (deps: unknown) => {
+    capturedDeps.value = deps;
+    return {
+      enqueue: vi.fn(),
+      processNext: mockProcessNext,
+      failStale: mockFailStale,
+    };
+  },
+}));
+
+vi.mock("@/lib/agents/llm", () => ({
+  getJudgeSettings: mockGetJudgeSettings,
+  getJudgeLlmModel: vi.fn().mockReturnValue({ modelId: "judge-model" }),
+  getLlmModel: vi.fn().mockReturnValue({ modelId: "llm-model" }),
 }));
 
 beforeAll(() => {
@@ -56,6 +67,13 @@ beforeEach(() => {
   mockVerifyInternalApiKey.mockReturnValue(true);
   mockProcessNext.mockResolvedValue({ processed: true });
   mockFailStale.mockResolvedValue(0);
+  capturedDeps.value = undefined;
+  mockGetJudgeSettings.mockReturnValue({
+    enabled: true,
+    modelo: "modelo-forte",
+    esforco: "high",
+    maxRetries: 2,
+  });
 });
 
 function makeRequest() {
@@ -131,6 +149,47 @@ describe("POST /api/analysis-worker", () => {
     const res = await POST(makeRequest());
     expect(res.status).toBe(200);
     expect(mockFailStale).toHaveBeenCalledWith(30);
+  });
+
+  describe("agente juiz", () => {
+    type Deps = {
+      orchestrator: { judge?: (...args: unknown[]) => unknown };
+      judgeMaxRetries?: number;
+      judgeInfo?: { modelo: string; esforco: string };
+    };
+
+    it("injeta o juiz e as configurações quando LLM_JUDGE_ENABLED=true", async () => {
+      mockGetJudgeSettings.mockReturnValue({
+        enabled: true,
+        modelo: "modelo-forte",
+        esforco: "xhigh",
+        maxRetries: 3,
+      });
+      const { POST } = await import("./route");
+
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      expect(typeof deps.orchestrator.judge).toBe("function");
+      expect(deps.judgeMaxRetries).toBe(3);
+      expect(deps.judgeInfo).toEqual({ modelo: "modelo-forte", esforco: "xhigh" });
+    });
+
+    it("não injeta o juiz quando LLM_JUDGE_ENABLED=false", async () => {
+      mockGetJudgeSettings.mockReturnValue({
+        enabled: false,
+        modelo: "modelo-forte",
+        esforco: "high",
+        maxRetries: 2,
+      });
+      const { POST } = await import("./route");
+
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      expect(deps.orchestrator.judge).toBeUndefined();
+      expect(deps.judgeInfo).toBeUndefined();
+    });
   });
 
   it("não derruba o worker quando failStale falha (loga e segue)", async () => {

@@ -604,7 +604,7 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Gate build passa (`npm run build`)
+- [x] Gate build passa (`npm run build`)
 
 **Tests**: unit
 **Gate**: build
