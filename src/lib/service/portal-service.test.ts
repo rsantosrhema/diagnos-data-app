@@ -6,6 +6,7 @@ import type { MarketInsightsRepository } from "@/lib/repository/market-insights-
 import type { ShareTokenRepository } from "@/lib/repository/share-token-repo";
 import { SCREENER_CONTRACT } from "@/lib/screener/contract";
 import { createHash } from "node:crypto";
+import { portalDTOSchema } from "@/lib/dto/portal";
 
 const LEAD_1_EMAIL = "joao@corp.com";
 const LEAD_1_PHONE = "11999999999";
@@ -234,6 +235,7 @@ describe("PortalService.getForManager", () => {
       company: "Corp",
       city: null,
       state: null,
+      pais: null,
     });
     expect(dto.email).toBe(LEAD_1_EMAIL);
     expect(dto.score).toEqual({
@@ -274,6 +276,29 @@ describe("PortalService.getForManager", () => {
 
     expect(dto.lead.city).toBe("São Paulo");
     expect(dto.lead.state).toBe("SP");
+  });
+
+  it("expõe o país do lead no DTO do gerente (PAIS-31)", async () => {
+    const service = buildService({
+      leadRepo: {
+        findById: vi
+          .fn()
+          .mockResolvedValue({ ...LEAD_ROW, city: "Toronto", state: null, pais: "CA" }),
+      },
+    });
+
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.lead.pais).toBe("CA");
+    expect(portalDTOSchema.shape.lead.safeParse(dto.lead).success).toBe(true);
+  });
+
+  it("expõe país nulo para lead antigo sem país (PAIS-31)", async () => {
+    const service = buildService();
+
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.lead.pais).toBeNull();
   });
 
   it("mantém city e state nulos para lead antigo sem localização (LOC-15, LOC-18)", async () => {
@@ -551,6 +576,7 @@ describe("PortalService.getByToken", () => {
       "company",
       "id",
       "name",
+      "pais",
       "state",
     ]);
     expect("email" in dto.lead).toBe(false);

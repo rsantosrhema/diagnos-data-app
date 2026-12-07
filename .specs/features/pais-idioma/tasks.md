@@ -495,9 +495,9 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: lead com `pais: "CA"` → `dto.lead.pais === "CA"`; lead sem `pais` → `null`.
-- [ ] Teste: o DTO devolvido passa em `portalDTOSchema.safeParse`.
-- [ ] Gate passa: `npx vitest run src/lib/service/portal-service.test.ts`
+- [x] Teste: lead com `pais: "CA"` → `dto.lead.pais === "CA"`; lead sem `pais` → `null`.
+- [x] Teste: o DTO devolvido passa em `portalDTOSchema.safeParse`.
+- [x] Gate passa: `npx vitest run src/lib/service/portal-service.test.ts`
 
 **Tests**: unit
 **Gate**: quick
