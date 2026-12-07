@@ -325,9 +325,9 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: DTO com `lead.pais = "CA"` é válido; sem `pais` também.
-- [ ] Teste: `lead` com outra chave nova (ex.: `email`) continua rejeitado.
-- [ ] Gate passa: `npx vitest run src/lib/dto/portal.test.ts`
+- [x] Teste: DTO com `lead.pais = "CA"` é válido; sem `pais` também.
+- [x] Teste: `lead` com outra chave nova (ex.: `email`) continua rejeitado.
+- [x] Gate passa: `npx vitest run src/lib/dto/portal.test.ts`
 
 **Tests**: unit
 **Gate**: quick

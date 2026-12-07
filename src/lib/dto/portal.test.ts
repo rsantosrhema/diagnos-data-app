@@ -144,6 +144,26 @@ describe("portalDTOSchema", () => {
     expect(portalDTOSchema.safeParse(bad).success).toBe(false);
   });
 
+  it("aceita lead com pais e sem pais (PAIS-31)", () => {
+    const comPais = {
+      ...FULL_DTO,
+      lead: { ...FULL_DTO.lead, city: "Toronto", state: null, pais: "CA" },
+    };
+    const parsed = portalDTOSchema.safeParse(comPais);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.lead.pais).toBe("CA");
+
+    expect(portalDTOSchema.safeParse(FULL_DTO).success).toBe(true);
+  });
+
+  it("rejeita chave nova não prevista no lead", () => {
+    const comEmail = {
+      ...FULL_DTO,
+      lead: { ...FULL_DTO.lead, email: "ana@corp.com" },
+    };
+    expect(portalDTOSchema.safeParse(comEmail).success).toBe(false);
+  });
+
   it("preserva city e state do lead quando presentes (LOC-15)", () => {
     const located = {
       ...FULL_DTO,

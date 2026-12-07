@@ -22,6 +22,7 @@ export const portalDTOSchema = z
         company: z.string(),
         city: z.string().nullable().optional(),
         state: z.string().nullable().optional(),
+        pais: z.string().nullable().optional(),
       })
       .strict(),
     score: z
