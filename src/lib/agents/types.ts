@@ -1,5 +1,13 @@
 import { z } from "zod";
+import { JUDGE_CRITERION_IDS, type JudgeDecision } from "./judge-rubric";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
+
+function clampedString(max: number) {
+  return z.preprocess(
+    (v) => (typeof v === "string" && v.length > max ? truncateAtWord(v, max) : v),
+    z.string().max(max),
+  );
+}
 
 function clampedOptionalString(max: number) {
   return z.preprocess(
@@ -102,5 +110,125 @@ export const insightsBriefSchema = z
   })
   .strict();
 export type InsightsBrief = z.infer<typeof insightsBriefSchema>;
+
+export const judgeCriterionIdSchema = z.enum(JUDGE_CRITERION_IDS);
+
+export const judgeLlmOutputSchema = z
+  .object({
+    empresa_identificada: z.string().max(200).nullable(),
+    notas: z
+      .array(
+        z
+          .object({
+            criterio: judgeCriterionIdSchema,
+            nota: z.number().int().min(0).max(5),
+            justificativa: clampedString(300),
+          })
+          .strict(),
+      )
+      .length(6)
+      .superRefine((notas, ctx) => {
+        for (const id of JUDGE_CRITERION_IDS) {
+          const count = notas.filter((n) => n.criterio === id).length;
+          if (count !== 1) {
+            ctx.addIssue({
+              code: z.ZodIssueCode.custom,
+              message: `critério ${id} deve aparecer exatamente uma vez`,
+            });
+          }
+        }
+      }),
+    problemas: z
+      .array(
+        z
+          .object({
+            criterio: judgeCriterionIdSchema,
+            descricao: clampedString(300),
+            fonte_url: z.string().optional(),
+          })
+          .strict(),
+      )
+      .max(10),
+    feedback_pesquisador: z
+      .object({
+        instrucoes: clampedString(1000),
+        queries_sugeridas: z
+          .array(
+            z
+              .object({
+                key: researchSectionSchema.shape.key,
+                query: clampedString(200),
+              })
+              .strict(),
+          )
+          .max(4),
+        descartar_fontes: z.array(z.string()).max(20),
+      })
+      .strict(),
+    veredito_sugerido: z.enum(["aprovado", "reprovado"]),
+  })
+  .strict();
+export type JudgeLlmOutput = z.infer<typeof judgeLlmOutputSchema>;
+
+export const researchFeedbackSchema = z
+  .object({
+    tentativa: z.number().int().min(2),
+    instrucoes: z.string().max(1000),
+    problemas: z.array(z.string().max(300)).max(10),
+    criterios_reprovados: z.array(judgeCriterionIdSchema),
+    queries_sugeridas: z
+      .array(
+        z
+          .object({
+            key: researchSectionSchema.shape.key,
+            query: z.string().min(1).max(200),
+          })
+          .strict(),
+      )
+      .max(4),
+    descartar_fontes: z.array(z.string().max(500)).max(20),
+  })
+  .strict();
+export type ResearchFeedback = z.infer<typeof researchFeedbackSchema>;
+
+export interface JudgeAssessment {
+  tentativa: number;
+  output: JudgeLlmOutput;
+  decision: JudgeDecision;
+}
+
+export const researchReviewSchema = z
+  .object({
+    versao_rubrica: z.string(),
+    status: z.enum(["aprovado", "baixa_confianca", "nao_avaliado"]),
+    tentativas: z.number().int().min(1),
+    tentativa_escolhida: z.number().int().min(1),
+    score: z.number().int().min(0).max(100).nullable(),
+    limiar: z.number().int(),
+    notas: z.array(
+      z
+        .object({
+          criterio: judgeCriterionIdSchema,
+          nota: z.number().int().min(0).max(5),
+          justificativa: z.string(),
+        })
+        .strict(),
+    ),
+    problemas: z.array(z.string()).max(10),
+    historico: z.array(
+      z
+        .object({
+          tentativa: z.number().int().min(1),
+          score: z.number().int().nullable(),
+          aprovado: z.boolean().nullable(),
+          erro: z.string().max(200).optional(),
+        })
+        .strict(),
+    ),
+    modelo: z.string().nullable(),
+    esforco: z.string().nullable(),
+  })
+  .strict();
+export type ResearchReview = z.infer<typeof researchReviewSchema>;
 
 export type { AgentPayload };

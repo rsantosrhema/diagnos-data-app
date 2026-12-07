@@ -191,9 +191,9 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Só adições em `types.ts`; nada renomeado ou removido
-- [ ] Test cases escritos e passando; testes antigos de `types.test.ts` intactos
-- [ ] Gate passa
+- [x] Só adições em `types.ts`; nada renomeado ou removido
+- [x] Test cases escritos e passando; testes antigos de `types.test.ts` intactos
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
