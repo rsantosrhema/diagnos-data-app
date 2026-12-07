@@ -48,7 +48,13 @@ export async function POST(req: Request) {
   const assessmentRepo = createAssessmentRepository(supabase);
   const queueRepo = createAnalysisQueueRepository(supabase);
   const insightsRepo = createMarketInsightsRepository(supabase);
-  const judgeSettings = getJudgeSettings();
+  let judgeSettings: ReturnType<typeof getJudgeSettings>;
+  try {
+    judgeSettings = getJudgeSettings();
+  } catch (err) {
+    console.error("[analysis-worker] env do juiz inválida; juiz desligado nesta execução:", err);
+    judgeSettings = { enabled: false, modelo: "", esforco: "high", maxRetries: 0 };
+  }
 
   const analysisService = createAnalysisService({
     queueRepo,

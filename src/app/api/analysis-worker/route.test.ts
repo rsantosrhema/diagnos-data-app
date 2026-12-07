@@ -175,6 +175,22 @@ describe("POST /api/analysis-worker", () => {
       expect(deps.judgeInfo).toEqual({ modelo: "modelo-forte", esforco: "xhigh" });
     });
 
+    it("env do juiz inválida não derruba o worker: 200 e processNext chamado", async () => {
+      mockGetJudgeSettings.mockImplementation(() => {
+        throw new Error("env inválida");
+      });
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const { POST } = await import("./route");
+
+      const res = await POST(makeRequest());
+
+      expect(res.status).toBe(200);
+      expect(mockProcessNext).toHaveBeenCalled();
+      const deps = capturedDeps.value as Deps;
+      expect(deps.orchestrator.judge).toBeUndefined();
+      errorSpy.mockRestore();
+    });
+
     it("não injeta o juiz quando LLM_JUDGE_ENABLED=false", async () => {
       mockGetJudgeSettings.mockReturnValue({
         enabled: false,
