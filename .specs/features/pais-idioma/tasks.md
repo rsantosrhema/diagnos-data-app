@@ -709,15 +709,15 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: ao carregar, campo País mostra "Brasil" e Estado/Cidade aparecem como hoje.
-- [ ] Teste: escolher "Canadá" esconde o select de Estado, limpa a Cidade e mostra Cidade como `input` de texto.
-- [ ] Teste: voltar para "Brasil" mostra Estado de novo com Cidade vazia.
-- [ ] Teste: enviar Canadá sem Cidade mostra "Informe a cidade" e não chama `submitLead`.
-- [ ] Teste: enviar Canadá com "Toronto" chama `submitLead` com `pais: "CA"`, `city: "Toronto"` e sem `state` (ou `state: undefined`); `sessionStorage` recebe `pais: "CA"`.
-- [ ] Teste: enviar Brasil completo chama `submitLead` com `pais: "BR"`, `state: "SP"` (testes atuais continuam verdes).
-- [ ] Teste client: `submitLead` envia `pais` no corpo para `/public-proxy/leads`.
-- [ ] `npm run typecheck` sem erro.
-- [ ] Gate passa: `npx vitest run src/app/page.test.tsx src/lib/api/client.test.ts`
+- [x] Teste: ao carregar, campo País mostra "Brasil" e Estado/Cidade aparecem como hoje.
+- [x] Teste: escolher "Canadá" esconde o select de Estado, limpa a Cidade e mostra Cidade como `input` de texto.
+- [x] Teste: voltar para "Brasil" mostra Estado de novo com Cidade vazia.
+- [x] Teste: enviar Canadá sem Cidade mostra "Informe a cidade" e não chama `submitLead`.
+- [x] Teste: enviar Canadá com "Toronto" chama `submitLead` com `pais: "CA"`, `city: "Toronto"` e sem `state` (ou `state: undefined`); `sessionStorage` recebe `pais: "CA"`.
+- [x] Teste: enviar Brasil completo chama `submitLead` com `pais: "BR"`, `state: "SP"` (testes atuais continuam verdes).
+- [x] Teste client: `submitLead` envia `pais` no corpo para `/public-proxy/leads`.
+- [x] `npm run typecheck` sem erro.
+- [x] Gate passa: `npx vitest run src/app/page.test.tsx src/lib/api/client.test.ts`
 
 **Tests**: unit
 **Gate**: quick
