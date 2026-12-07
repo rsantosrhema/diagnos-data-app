@@ -32,6 +32,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: spec Goal 2 vs AC11; researcher.ts:364 (agents)
 - last seen: 2026-12-07T21:54:59Z
 
+### L-005 - When the same guard is applied at several call sites, add a test per call site so removing one site fails a test
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `agents` · harmful: 0
+- features: deep-research
+- evidence: mutant N5 researcher.ts dropCompanyQuestions on novas_buscas (agents)
+- last seen: 2026-12-07T22:05:09Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

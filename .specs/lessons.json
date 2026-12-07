@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 5,
+  "next_id": 6,
   "lessons": [
     {
       "id": "L-002",
@@ -58,6 +58,24 @@
       ],
       "created": "2026-12-07T21:54:59Z",
       "last_seen": "2026-12-07T21:54:59Z"
+    },
+    {
+      "id": "L-005",
+      "key": "surviving_mutant::when the same guard is applied at several call sites add a test per call site so removing one site fails a test",
+      "text": "When the same guard is applied at several call sites, add a test per call site so removing one site fails a test",
+      "signal": "surviving_mutant",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "deep-research"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutant N5 researcher.ts dropCompanyQuestions on novas_buscas (agents)"
+      ],
+      "created": "2026-12-07T22:05:09Z",
+      "last_seen": "2026-12-07T22:05:09Z"
     }
   ]
 }

@@ -1,13 +1,86 @@
 # Deep Research (F2) Validation
 
-**Result**: FAIL
+**Result**: PASS
 
-**Date**: 2026-12-07
+**Date**: 2026-12-07 (rodada 2)
 **Spec**: `.specs/features/deep-research/spec.md`
-**Diff range**: `origin/dev...HEAD` (21 commits, `a6583d3`), sem `.specs/`
+**Diff range**: `origin/dev...HEAD` (`59b20ee`); rodada 2 verifica `c52c3e5..59b20ee` (13 commits `e8bad49`…`59b20ee`)
 **Verifier**: sessão independente (autor ≠ verificador). Sem migrations, sem Supabase, sem serviços reais.
 
-Veredito: os gates passam e 18 de 19 requisitos têm evidência, mas há 1 bloqueio de código (URLs da homônima chegam a `sources` e podem passar no filtro de citações no caso "Grupo Silva") e 2 bloqueios de teste (mutantes sobreviventes que deixam DR-04 AC8 e DR-11 AC4 sem evidência discriminante).
+Veredito da rodada 2: **PASS**. B1, B2, B3, o follow-up do Docker e I1–I7 foram corrigidos e verificados; o gate completo passa (902 testes). Restam 4 achados não bloqueantes (R1–R4), o mais relevante é R1 (o filtro de perguntas com o nome da empresa falha quando o nome tem sufixo societário como "Ltda").
+
+---
+
+## Rodada 2 — reverificação
+
+### Itens da rodada 1
+
+| Item | Resultado | Evidência |
+| --- | --- | --- |
+| B1 homônima em `sources`/citações | ✅ corrigido | `researcher.ts:390-399` (`seenUrls` só com seções; `revealIdentityUrls` só quando status ≠ `nao_encontrada`), `researcher.ts:430-433` (`sources` sem `identidade.fontes` em `nao_encontrada`). Teste `researcher.test.ts:964` afirma `expect(research.sources).not.toContain(homonima)`, `achados` igual a `[]`, pergunta em `lacunas`, e que `identidade.fontes` segue preenchido; contraprova com identidade confirmada em `researcher.test.ts` (`quando a identidade é confirmada, as URLs do candidato valem como fonte`). Mutantes N1 e N2 mortos |
+| B2 DR-11 AC4 | ✅ corrigido | `researcher.test.ts:723-740` `toMatchObject` com `numResults: 5` e `text.maxCharacters: 2500` nas chamadas da rodada 1 e da rodada 2; M21 e M22 mortos |
+| B3 DR-04 AC8 | ✅ corrigido | `identity.test.ts:257-259` `expect(simProvavel.status).toBe("provavel")`; M2 morto |
+| Docker | ✅ corrigido | `next.config.mjs:36-42` (`experimental.outputFileTracingIncludes` para `/api/analysis-worker`); `NEXT_OUTPUT=standalone npm run build` exit 0 e `.next/standalone/docs/agents/skills/` contém `deep-research.md` e as 5 skills de segmento |
+| I1 prazo no Exa | ✅ corrigido | `researcher.ts:297-306` (`withDeadline` + `ResearchDeadlineError` → seção `erro` "tempo esgotado"); teste `researcher.test.ts:1059` (busca que nunca resolve); N4 e N10 mortos |
+| I2 consultas com o nome em `nao_encontrada` | ⚠️ parcial | `researcher.ts:232-246` descarta no plano e nas novas buscas, mas compara com o nome inteiro (inclui "Ltda"); ver R1. Teste `researcher.test.ts:1084`; N3 morto, N5 sobrevive (R2) |
+| I3 `feedback_aplicado` nos caminhos de degradação | ⚠️ parcial | testes `researcher.test.ts:1141+` matam 2 dos 4 pontos; M20-1 e M20-2 sobrevivem (R4) |
+| I4 `userLocation` nas buscas base | ✅ corrigido | `researcher.test.ts:84` `toMatchObject({ userLocation: "BR" })`; M26 morto |
+| I5 plano com 3 a 5 perguntas | ✅ corrigido | `research-planner.ts:26` `.min(3)`; `research-planner.test.ts:94,218`; N7 morto |
+| I6 skill alinhada ao spec | ✅ corrigido | `docs/agents/skills/deep-research.md:23` (nome completo; segmento e local não exigidos) |
+| I7 `Promise.all` direto e aspas | ✅ corrigido | `researcher.ts:507-510`; aspas removidas em `sanitizeQueryPart`; teste `researcher.test.ts` (`remove aspas do nome…`, `'"Corp Silva LTDA" Indústria São Paulo SP Brasil'`); N6 morto |
+
+### Mutantes sobreviventes da rodada 1
+
+| Mutante | Antes | Agora |
+| --- | --- | --- |
+| M2 `sim` promove `provavel` | sobreviveu | ✅ morto |
+| M20 `feedback_aplicado: false` (4 pontos) | 3 sobreviveram | pontos 0 e 3 mortos; **pontos 1 e 2 sobrevivem** (R4) |
+| M21 `numResults` 10 | sobreviveu | ✅ morto |
+| M22 `maxCharacters` 100 | sobreviveu | ✅ morto |
+| M26 `userLocation` removido | sobreviveu | ✅ morto |
+
+### Sensor da rodada 2 (19 mutações, worktree temporária removida, porcelain igual ao baseline)
+
+| # | Mutação | Resultado |
+| --- | --- | --- |
+| M2, M20-0, M20-3, M21, M22, M26 | itens da rodada 1 (ver acima) | ✅ mortos |
+| M20-1, M20-2 | `feedback_aplicado: false` na saída "sem novas buscas" (`researcher.ts:579`) e "prazo antes da rodada 2" (`:592`) | ❌ sobreviveram (R4) |
+| N1 | `seenUrls` volta a incluir candidatos em `nao_encontrada` | ✅ morto |
+| N2 | `sources` volta a incluir `identidade.fontes` | ✅ morto |
+| N3 | `dropCompanyQuestions` desligado | ✅ morto |
+| N4 | `withDeadline` removido da busca | ✅ morto |
+| N5 | filtro do nome removido das `novas_buscas` da rodada 2 | ❌ sobreviveu (R2) |
+| N6 | aspas não removidas | ✅ morto |
+| N7 | `min(3)` → `min(1)` | ✅ morto |
+| N8 | `encerramento` sempre `completo` | ✅ morto |
+| N9 | `revealIdentityUrls()` removido após o veredito do LLM | ❌ sobreviveu (R3) |
+| N10 | mensagem de prazo trocada | ✅ morto |
+| N11 | alvo do filtro com sufixo (sonda) | ✅ morto |
+
+**Sensor depth**: 19 mutações; 15 mortas, 4 sobreviventes, todas fora de AC do spec (R2–R4). Os mutantes ligados a ACs (B1, B2, B3) estão todos mortos.
+
+### Gate da rodada 2
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run typecheck` | exit 0 |
+| `npm run lint` | exit 0; 0 erros; 3 warnings pré-existentes de fonte |
+| `npm run test` | exit 0; 75 arquivos passaram, 1 pulado; **902 passed, 1 skipped** (rodada 1: 892; delta +10) |
+| `npm run build` | exit 0 |
+| `NEXT_OUTPUT=standalone npm run build` | exit 0; `docs/agents` presente no standalone |
+
+### Achados restantes (não bloqueantes)
+
+- **R1 (código, médio)** `researcher.ts:239` `dropCompanyQuestions` usa `normalizeForMatch(nome)` inteiro. Cenário (sonda): empresa "Grupo Silva Ltda", plano do LLM com a query "Grupo Silva vagas de dados" → a query é executada (o filtro procura "grupo silva ltda"). Correção: `import { companyNameTokens, normalizeForMatch } from "./identity"` e trocar a linha 239 por `const alvo = companyNameTokens(nome).join(" ");` mantendo `if (!alvo) return perguntas;`. Teste: payload com nome "Grupo Silva Ltda", identidade `nao_encontrada` e pergunta "Grupo Silva vagas de dados" → query ausente de `search.mock.calls`.
+- **R2 (teste)** `researcher.test.ts:1084` só cobre o filtro nas perguntas da rodada 1; N5 sobrevive. Correção: caso em que `gaps.novas_buscas` traz uma query com o nome da empresa e `identidade.status` é `nao_encontrada`; afirmar que a query não foi buscada e que `consultas` não tem rodada 2 com ela.
+- **R3 (teste)** N9: nenhum teste prende que, com identidade confirmada, um achado que cita a URL do site da empresa sobrevive ao filtro de citações da análise de lacunas. Correção: no teste `quando a identidade é confirmada…`, fazer o `gaps` do LLM citar `https://corp.com.br` e afirmar que o achado fica em `aprofundamento.achados`.
+- **R4 (teste)** M20-1 e M20-2: `feedback_aplicado: true` não é afirmado nas saídas "sem novas buscas" (`researcher.ts:579`) e "prazo antes da rodada 2" (`:592`). Correção: dois testes com `{ feedback }` (gaps sem `novas_buscas`; relógio injetado que estoura após a rodada 1) afirmando `feedback_aplicado` igual a `true`.
+
+---
+
+## Rodada 1 (histórico, FAIL)
+
+Veredito da rodada 1: os gates passavam e 18 de 19 requisitos tinham evidência, mas havia 1 bloqueio de código (B1) e 2 de teste (B2, B3). As tabelas abaixo são as da rodada 1; as linhas marcadas ❌ foram corrigidas na rodada 2.
 
 ---
 
