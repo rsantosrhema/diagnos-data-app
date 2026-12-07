@@ -302,8 +302,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] `getLlmModel` inalterado
-- [ ] Gate passa
+- [x] `getLlmModel` inalterado
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
