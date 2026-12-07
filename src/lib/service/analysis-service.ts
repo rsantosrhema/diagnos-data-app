@@ -7,6 +7,7 @@ import type {
 import type { MarketInsightsRepository, AnalysisJobLogStep } from "@/lib/repository/market-insights-repo";
 import type { LeadRepository } from "@/lib/repository/lead-repo";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
+import type { JudgeLocale } from "@/lib/agents/judge";
 import type {
   JudgeAssessment,
   MarketResearch,
@@ -51,6 +52,7 @@ export interface AnalysisServiceDeps {
       research: MarketResearch;
       payload: AgentPayload;
       tentativa: number;
+      locale?: JudgeLocale;
     }): Promise<JudgeAssessment>;
     analyst(input: {
       research: MarketResearch;

@@ -7,6 +7,8 @@ import {
   type JudgeCriterionId,
 } from "./judge-rubric";
 import { buildResearchFeedback } from "./research-feedback";
+import { resolveResearchLocale } from "./research-locale";
+import type { JudgeLocale } from "./judge";
 import type {
   InsightsBrief,
   JudgeAssessment,
@@ -38,6 +40,7 @@ export interface ResearchReviewDeps {
     research: MarketResearch;
     payload: AgentPayload;
     tentativa: number;
+    locale?: JudgeLocale;
   }): Promise<JudgeAssessment>;
   maxRetries: number;
   judgeInfo?: { modelo: string; esforco: string };
@@ -89,6 +92,8 @@ export async function runResearchWithReview(
   payload: AgentPayload,
 ): Promise<{ research: MarketResearch; review: ResearchReview }> {
   const now = deps.now ?? Date.now;
+  const { paisNome, idiomaNome } = resolveResearchLocale(payload);
+  const locale: JudgeLocale = { paisNome, idiomaNome };
   const maxRetries = Number.isFinite(deps.maxRetries)
     ? Math.max(0, Math.min(3, Math.trunc(deps.maxRetries)))
     : 0;
@@ -129,7 +134,7 @@ export async function runResearchWithReview(
     const judgeStart = now();
     let assessment: JudgeAssessment;
     try {
-      assessment = await deps.judge({ research, payload, tentativa });
+      assessment = await deps.judge({ research, payload, tentativa, locale });
     } catch (err) {
       console.error("[orchestrator] juiz falhou na tentativa", tentativa, err);
       const message = errorMessage(err);
@@ -281,6 +286,7 @@ export function createAgentOrchestrator(deps: {
     research: MarketResearch;
     payload: AgentPayload;
     tentativa: number;
+    locale?: JudgeLocale;
   }): Promise<JudgeAssessment>;
   maxRetries?: number;
   judgeInfo?: { modelo: string; esforco: string };

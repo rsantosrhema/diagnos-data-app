@@ -764,13 +764,15 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Só executar se `src/lib/agents/research-locale.ts` existir em `dev`; senão marcar como bloqueada
-- [ ] Gate passa
+- [x] Só executar se `src/lib/agents/research-locale.ts` existir em `dev`; senão marcar como bloqueada (existe após a mescla da F1)
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
 
 **Commit**: `feat(agents): juiz considera país e idioma do lead`
+
+**Integração**: o orquestrador resolve o locale uma vez (`resolveResearchLocale`) e passa `locale` ao juiz em toda tentativa; assinaturas de `judge` no orquestrador, no serviço e na rota ganham `locale?: JudgeLocale`; o juiz ainda resolve do payload quando `locale` não vem.
 
 ---
 

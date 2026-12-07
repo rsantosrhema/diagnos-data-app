@@ -6,6 +6,7 @@ import { generateValidatedJson, type GenerateTextFn } from "./llm-json";
 import { computeJudgeDecision } from "./judge-rubric";
 import { loadJudgeSkill } from "./judge-skill";
 import { sanitizeUntrusted } from "./sanitize";
+import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
 import {
   judgeLlmOutputSchema,
   type AgentPayload,
@@ -23,10 +24,7 @@ export class JudgeError extends Error {
 export const JUDGE_TIMEOUT_MS = 120_000;
 export const JUDGE_MAX_OUTPUT_TOKENS = 4000;
 
-export interface JudgeLocale {
-  paisNome: string;
-  idiomaNome: string;
-}
+export type JudgeLocale = Pick<ResearchLocale, "paisNome" | "idiomaNome">;
 
 const JUDGE_SYSTEM_PROMPT = [
   "Você é um juiz especialista em mercado e negócios, cético e rigoroso.",
@@ -78,6 +76,7 @@ function sanitizeValue(value: string | null | undefined, max: number): string {
 
 function buildEmpresaBlock(payload: AgentPayload, locale?: JudgeLocale): string[] {
   const { empresa } = payload;
+  const { paisNome, idiomaNome } = locale ?? resolveResearchLocale(payload);
 
   return [
     "<dados_empresa>",
@@ -88,8 +87,8 @@ function buildEmpresaBlock(payload: AgentPayload, locale?: JudgeLocale): string[
     `- Faturamento: ${sanitizeValue(empresa.faturamento, MAX_LOCATION_LEN)}`,
     `- Cidade: ${sanitizeValue(empresa.cidade, MAX_LOCATION_LEN)}`,
     `- Estado: ${sanitizeValue(empresa.estado, MAX_LOCATION_LEN)}`,
-    `- País: ${locale?.paisNome ?? "Brasil"}`,
-    `- Idioma: ${locale?.idiomaNome ?? "português"}`,
+    `- País: ${paisNome}`,
+    `- Idioma: ${idiomaNome}`,
     "</dados_empresa>",
   ];
 }

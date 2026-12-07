@@ -214,6 +214,30 @@ describe("createJudgeAgent", () => {
     expect(comLocale).toContain("inglês");
   });
 
+  it("sem locale explícito resolve país e idioma do payload (T23)", async () => {
+    const generate = vi.fn().mockResolvedValue({
+      text: JSON.stringify(makeOutput()),
+      finishReason: "stop",
+    });
+    const agent = judgeWith(generate);
+    const base = makePayload();
+
+    await agent.run({
+      research: makeResearch(),
+      payload: { ...base, empresa: { ...base.empresa, pais: "CA" } },
+      tentativa: 1,
+    });
+    const canada = String(generate.mock.calls[0][0].prompt);
+    expect(canada).toContain("- País: Canadá");
+    expect(canada).toContain("- Idioma: inglês");
+
+    generate.mockClear();
+    await agent.run({ research: makeResearch(), payload: base, tentativa: 1 });
+    const brasil = String(generate.mock.calls[0][0].prompt);
+    expect(brasil).toContain("- País: Brasil");
+    expect(brasil).toContain("- Idioma: português");
+  });
+
   it("texto sem JSON nas 2 tentativas rejeita com JudgeError", async () => {
     const generate = vi.fn().mockResolvedValue({ text: "nada", finishReason: "stop" });
 

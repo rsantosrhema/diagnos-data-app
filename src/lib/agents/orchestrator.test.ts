@@ -589,3 +589,42 @@ describe("runResearchWithReview — maxRetries não finito", () => {
     expect(result.review.status).toBe("baixa_confianca");
   });
 });
+
+describe("runResearchWithReview — locale do juiz (T23)", () => {
+  it("passa país e idioma resolvidos do payload ao juiz em toda tentativa", async () => {
+    const base = makePayload();
+    const payload: AgentPayload = {
+      ...base,
+      empresa: { ...base.empresa, pais: "CA", idioma: "en" },
+    };
+    const researchFn = vi
+      .fn()
+      .mockResolvedValueOnce(researchCom("R1"))
+      .mockResolvedValueOnce(researchCom("R2"));
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(makeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3]))))
+      .mockResolvedValueOnce(makeAssessment());
+
+    await runResearchWithReview({ research: researchFn, judge, maxRetries: 2 }, payload);
+
+    expect(judge).toHaveBeenCalledTimes(2);
+    for (const [input] of judge.mock.calls) {
+      expect(input.locale).toEqual({ paisNome: "Canadá", idiomaNome: "inglês" });
+    }
+  });
+
+  it("payload sem país passa Brasil e português do Brasil", async () => {
+    const judge = vi.fn().mockResolvedValue(makeAssessment());
+
+    await runResearchWithReview(
+      { research: vi.fn().mockResolvedValue(researchCom("R1")), judge, maxRetries: 0 },
+      makePayload(),
+    );
+
+    expect(judge.mock.calls[0][0].locale).toEqual({
+      paisNome: "Brasil",
+      idiomaNome: "português do Brasil",
+    });
+  });
+});

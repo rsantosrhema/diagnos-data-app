@@ -11,6 +11,7 @@ import { sendReportEmail } from "@/lib/email/send-report";
 import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { MarketResearch, ResearchFeedback } from "@/lib/agents/types";
+import type { JudgeLocale } from "@/lib/agents/judge";
 import { getJudgeLlmModel, getJudgeSettings } from "@/lib/agents/llm";
 
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -82,6 +83,7 @@ export async function POST(req: Request) {
               research: MarketResearch;
               payload: AgentPayload;
               tentativa: number;
+              locale?: JudgeLocale;
             }) => {
               const { createJudgeAgent } = await import("@/lib/agents/judge");
               return createJudgeAgent({
