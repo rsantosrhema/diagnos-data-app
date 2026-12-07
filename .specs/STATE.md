@@ -18,6 +18,7 @@
 | AD-010 | Links públicos compartilháveis usam token opaco 256-bit com somente hash SHA-256 persistido, TTL 90 dias, um ativo por lead (novo invalida anterior), comparação com timingSafeEqual e 404 genérico idêntico para inválido/expirado/revogado | active | 2026-10-08 | Portal-analise: link do cliente /r/[token]; não distinguir motivo evita enumeração; revogação é delete lógico |
 | AD-011 | Portal do diagnóstico renderizado por um único componente (`DiagnosticPortal`) com `mode: public \| manager`; as rotas mantêm só fetch, estados e ações do gerente | active | 2026-11-13 | As duas telas já compartilhavam DTO e componentes, mas duplicavam ~200 linhas de layout; unificar evita divergência visual e correção em dobro |
 | AD-012 | DAMA-DMBOK2 (cap. 15) como base metodológica única; faixas de estágio sempre as do contrato (1.8 / 2.6 / 3.4 / 4.2) para todo segmento, com diferenciação setorial só pelos pesos da calibração | active | 2026-11-24 | Híbrido DMBOK + DCAM + "CMMI-like" e faixas por segmento contradiziam o score no portal; decisão detalhada no ADR-011 |
+| AD-013 | País do lead em ISO 3166-1 alfa-2 (`leads.pais`, default 'BR'); idioma BCP-47 derivado de `src/lib/geo/countries.ts` (não persistido no lead, gravado no `agent_payload`); locale de pesquisa via `src/lib/agents/research-locale.ts`; relatório sempre em pt-BR | active | 2026-12-07 | Feature pais-idioma: pesquisa de mercado no idioma do país para multinacionais; contrato compartilhado com deep-research e agente-juiz |
 
 ## Handoff
 
