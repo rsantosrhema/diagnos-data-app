@@ -664,9 +664,9 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: lead CA com cidade → `generatePdf` recebe `location: { city: "Toronto", state: null, pais: "CA" }`.
-- [ ] Teste: lead BR sem cidade → sem `location`.
-- [ ] Gate passa: `npx vitest run src/lib/service/admin-service.test.ts`
+- [x] Teste: lead CA com cidade → `generatePdf` recebe `location: { city: "Toronto", state: null, pais: "CA" }`.
+- [x] Teste: lead BR sem cidade → sem `location`.
+- [x] Gate passa: `npx vitest run src/lib/service/admin-service.test.ts`
 
 **Tests**: unit
 **Gate**: quick
