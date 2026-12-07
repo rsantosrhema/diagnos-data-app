@@ -590,6 +590,41 @@ describe("runResearchWithReview — maxRetries não finito", () => {
   });
 });
 
+describe("runResearchWithReview — orçamento total de tempo", () => {
+  it("estoura 300 s no ciclo: encerra com a melhor tentativa sem refazer a pesquisa", async () => {
+    const payload = makePayload();
+    const research = researchCom("R1");
+    const researchFn = vi.fn().mockResolvedValue(research);
+    let relogio = 0;
+    const judge = vi.fn().mockImplementation(async () => {
+      relogio = 301_000;
+      return makeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3])));
+    });
+    const eventos: ResearchReviewEvent[] = [];
+
+    const result = await runResearchWithReview(
+      {
+        research: researchFn,
+        judge,
+        maxRetries: 2,
+        now: () => relogio,
+        onEvent: (event) => {
+          eventos.push(event);
+        },
+      },
+      payload,
+    );
+
+    expect(researchFn).toHaveBeenCalledTimes(1);
+    expect(judge).toHaveBeenCalledTimes(1);
+    expect(result.research).toBe(research);
+    expect(result.review.status).toBe("baixa_confianca");
+    expect(result.review.tentativa_escolhida).toBe(1);
+    expect(result.review.tentativas).toBe(1);
+    expect(eventos.some((event) => event.type === "retry")).toBe(false);
+  });
+});
+
 describe("runResearchWithReview — locale do juiz (T23)", () => {
   it("passa país e idioma resolvidos do payload ao juiz em toda tentativa", async () => {
     const base = makePayload();

@@ -18,6 +18,10 @@ import type {
   ResearchReview,
 } from "./types";
 
+// Teto do ciclo pesquisador→juiz inteiro: refações somadas podem estourar o
+// visibility timeout do worker mesmo quando cada etapa respeita seu próprio limite.
+export const RESEARCH_REVIEW_BUDGET_MS = 300_000;
+
 export interface AgentOutput {
   research: MarketResearch;
   analysis: MarketAnalysis;
@@ -127,9 +131,9 @@ export async function runResearchWithReview(
   const historico: ResearchReview["historico"] = [];
   const julgamentos: Julgamento[] = [];
 
-  const researchStart = now();
+  const reviewStart = now();
   let research = await deps.research(payload);
-  await emit({ type: "research", tentativa: 1, durationMs: now() - researchStart });
+  await emit({ type: "research", tentativa: 1, durationMs: now() - reviewStart });
   historico.push({ tentativa: 1, score: null, aprovado: null });
 
   let tentativa = 1;
@@ -225,6 +229,21 @@ export async function runResearchWithReview(
     }
 
     if (tentativa - 1 >= maxRetries) {
+      const melhor = melhorJulgado(julgamentos);
+      return {
+        research: melhor.research,
+        review: buildReview({
+          status: "baixa_confianca",
+          tentativas: historico.length,
+          tentativaEscolhida: melhor.tentativa,
+          assessment: melhor.assessment,
+          historico,
+          judgeInfo: deps.judgeInfo,
+        }),
+      };
+    }
+
+    if (now() - reviewStart > RESEARCH_REVIEW_BUDGET_MS) {
       const melhor = melhorJulgado(julgamentos);
       return {
         research: melhor.research,
