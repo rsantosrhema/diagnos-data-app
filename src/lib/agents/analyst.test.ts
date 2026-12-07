@@ -386,6 +386,7 @@ describe("analista com veredito do juiz", () => {
     expect(prompt).toContain("identidade da empresa não confere");
     expect(prompt).toContain("fontes frágeis");
     expect(prompt).toContain("evidencia_mercado = false");
+    expect(prompt).toContain("não cite concorrentes de empresa não confirmada");
   });
 
   it("aprovado, nao_avaliado ou ausente mantêm o prompt atual", async () => {

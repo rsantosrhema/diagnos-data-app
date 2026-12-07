@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { JUDGE_CRITERION_IDS, type JudgeCriterionId } from "./judge-rubric";
-import { JudgeError, createJudgeAgent } from "./judge";
+import { JUDGE_TIMEOUT_MS, JudgeError, createJudgeAgent } from "./judge";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { MarketResearch } from "./types";
 
@@ -252,5 +252,29 @@ describe("JudgeError com causa", () => {
         tentativa: 1,
       }),
     ).rejects.toThrow(/reasoning_effort inválido/);
+  });
+});
+
+describe("timeout do juiz", () => {
+  it("JUDGE_TIMEOUT_MS é 120 s e o abortSignal do timeout vira JudgeError", async () => {
+    expect(JUDGE_TIMEOUT_MS).toBe(120_000);
+
+    const generate = vi.fn().mockImplementation(({ abortSignal }: { abortSignal: AbortSignal }) => {
+      return new Promise((_resolve, reject) => {
+        abortSignal.addEventListener("abort", () => {
+          reject(Object.assign(new Error("aborted"), { name: "AbortError" }));
+        });
+      });
+    });
+    const agent = createJudgeAgent({
+      llm: {} as never,
+      generate: generate as never,
+      skill: "SKILL",
+      timeoutMs: 20,
+    });
+
+    await expect(
+      agent.run({ research: makeResearch(), payload: makePayload(), tentativa: 1 }),
+    ).rejects.toBeInstanceOf(JudgeError);
   });
 });

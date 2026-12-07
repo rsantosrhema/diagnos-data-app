@@ -526,3 +526,46 @@ describe("runResearchWithReview — causa da falha do juiz", () => {
     errorSpy.mockRestore();
   });
 });
+
+describe("runResearchWithReview — teto de refações", () => {
+  it("maxRetries 5 é limitado a 3: exatamente 4 pesquisas", async () => {
+    const payload = makePayload();
+    const researchFn = vi.fn().mockResolvedValue(researchCom("R"));
+    const judge = vi
+      .fn()
+      .mockResolvedValue(
+        makeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3]))),
+      );
+
+    await runResearchWithReview({ research: researchFn, judge, maxRetries: 5 }, payload);
+
+    expect(researchFn).toHaveBeenCalledTimes(4);
+    expect(judge).toHaveBeenCalledTimes(4);
+  });
+
+  it("reprova, reprova, aprova: 3 pesquisas com feedback até a tentativa 3", async () => {
+    const payload = makePayload();
+    const researchFn = vi.fn().mockResolvedValue(researchCom("R"));
+    const reprova = makeAssessment(
+      Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3])),
+    );
+    const aprova = makeAssessment();
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(reprova)
+      .mockResolvedValueOnce(reprova)
+      .mockResolvedValueOnce(aprova);
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 2 },
+      payload,
+    );
+
+    expect(researchFn).toHaveBeenCalledTimes(3);
+    expect(researchFn).toHaveBeenNthCalledWith(3, payload, {
+      feedback: expect.objectContaining({ tentativa: 3 }),
+    });
+    expect(result.review.status).toBe("aprovado");
+    expect(result.review.tentativas).toBe(3);
+  });
+});

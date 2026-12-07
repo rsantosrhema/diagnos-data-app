@@ -115,3 +115,16 @@ describe("buildResearchFeedback", () => {
     expect(feedback.problemas).toHaveLength(10);
   });
 });
+
+describe("buildResearchFeedback — limite de nota", () => {
+  it("critério com nota exatamente 3 não entra em criterios_reprovados", () => {
+    const feedback = buildResearchFeedback(
+      makeAssessment({ notas: { clareza: 3, coerencia: 2 } }),
+      RESEARCH,
+      2,
+    );
+
+    expect(feedback.criterios_reprovados).toEqual(["coerencia"]);
+    expect(feedback.criterios_reprovados).not.toContain("clareza");
+  });
+});
