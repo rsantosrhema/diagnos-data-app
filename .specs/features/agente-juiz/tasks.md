@@ -214,11 +214,11 @@ T24 → T25
 
 **Done when**:
 
-- [ ] 1ª linha exatamente `<!-- versao: juiz-mercado@1 -->`
-- [ ] Seis seções `## identidade_empresa`, `## aderencia_segmento_pais`, `## coerencia`, `## clareza`, `## fontes_verificaveis`, `## relevancia_diagnostico`, cada uma com peso e eliminatório iguais a `JUDGE_RUBRIC`
-- [ ] Seções `## Decisão`, `## Feedback ao pesquisador`, `## Sinais de empresa errada`
-- [ ] Texto em pt-BR, sem citar modelo de maturidade além do DAMA-DMBOK2 (AGENTS.md §5)
-- [ ] Gate full passa
+- [x] 1ª linha exatamente `<!-- versao: juiz-mercado@1 -->`
+- [x] Seis seções `## identidade_empresa`, `## aderencia_segmento_pais`, `## coerencia`, `## clareza`, `## fontes_verificaveis`, `## relevancia_diagnostico`, cada uma com peso e eliminatório iguais a `JUDGE_RUBRIC`
+- [x] Seções `## Decisão`, `## Feedback ao pesquisador`, `## Sinais de empresa errada`
+- [x] Texto em pt-BR, sem citar modelo de maturidade além do DAMA-DMBOK2 (AGENTS.md §5)
+- [x] Gate full passa
 
 **Tests**: none
 **Gate**: full
