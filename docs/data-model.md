@@ -23,6 +23,7 @@ erDiagram
         timestamptz created_at
         text city "nullable"
         text state "nullable, check 27 UFs"
+        text pais "default BR, ISO alfa-2"
     }
     diagnostics {
         uuid id PK
@@ -114,10 +115,13 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 | `created_at` | `timestamptz` | not null, default `now()` |
 | `city` | `text` | nullable (cidade da empresa) |
 | `state` | `text` | nullable, **check** nas 27 UFs (`leads_state_uf_check`) |
+| `pais` | `text` | not null, default `'BR'`, **check** `^[A-Z]{2}$` (`leads_pais_format_check`) e `pais = 'BR' or state is null` (`leads_state_only_br_check`) |
 
 **Ciclo de status**: `pendente` (cadastro na landing) → `concluido` (submit do screener). Leads `pendente` podem ser reutilizados por novo cadastro do mesmo email; leads `concluido` são bloqueados (409).
 
 **Localização**: `city` e `state` vêm do cadastro da landing (obrigatórios na aplicação) e alimentam o contexto de busca de concorrentes. São **nullable** porque leads antigos não têm localização e não há backfill. `state` guarda a sigla da UF e tem **check** (`leads_state_uf_check`) restrito às 27 UFs. Migration: `0018_lead_location`.
+
+**País**: `pais` guarda o código ISO 3166-1 alfa-2 da empresa (default `'BR'`, que cobre os leads antigos). É obrigatório na aplicação e validado contra a lista de `src/lib/geo/countries.ts`; o idioma predominante é **derivado** dessa lista (não há coluna `idioma` em `leads`) e vai como snapshot no `agent_payload`. `state` é nulo quando `pais` é diferente de `BR`. Migration: `0019_lead_pais`.
 
 **RLS**: habilitado, sem policies (service-role only).
 
