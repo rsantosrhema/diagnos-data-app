@@ -274,8 +274,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Testes existentes de `llm-json.test.ts` passam sem edição
-- [ ] Gate passa
+- [x] Testes existentes de `llm-json.test.ts` passam sem edição
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
