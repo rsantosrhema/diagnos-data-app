@@ -471,6 +471,28 @@ describe("analista — identidade e achados aprofundados", () => {
     expect(prompt).not.toContain("a".repeat(610));
   });
 });
+
+describe("analista — domínio do e-mail fora do prompt", () => {
+  it("não serializa dominio_email nem o domínio da empresa em <dados_empresa>", async () => {
+    const payload: AgentPayload = {
+      ...makePayload(),
+      empresa: {
+        ...makePayload().empresa,
+        nome: "Silva Tech",
+        segmento: "Tecnologia",
+        dominio_email: "silvatech.com.br",
+      },
+    };
+
+    const prompt = await capturePrompt(payload);
+
+    expect(prompt).not.toContain("silvatech.com.br");
+    expect(prompt).not.toContain("dominio_email");
+    expect(prompt).toContain("Silva Tech");
+    expect(prompt).toContain("Tecnologia");
+    expect(payload.empresa.dominio_email).toBe("silvatech.com.br");
+  });
+});
 });
 
 const LANGUAGE_RULE =
