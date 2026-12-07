@@ -442,3 +442,108 @@ describe("clamp de campos opcionais longos", () => {
     if (result.success) expect(result.data.posicionamento_setor!.length).toBeLessThanOrEqual(500);
   });
 });
+
+const IDENTIDADE = {
+  status: "confirmada" as const,
+  nome_pesquisado: "Grupo Silva",
+  pontuacao: 0.85,
+  sinais: ["nome" as const, "segmento" as const, "cidade" as const],
+  site: "https://gruposilva.com.br",
+  descricao: "Grupo Silva Supermercados — lojas em Ribeirão Preto",
+  fontes: ["https://gruposilva.com.br"],
+  verificacao_llm: "sim" as const,
+  dominio_email: { uso: "confirmou" as const, dominio: "gruposilva.com.br" },
+};
+
+const APROFUNDAMENTO = {
+  metodologia: "deep-research@1",
+  rodadas: 2,
+  consultas: [
+    {
+      rodada: 1 as const,
+      tema: "Regulação",
+      query: "LGPD varejo Brasil 2026",
+      status: "ok" as const,
+      resultados: [RESEARCH_RESULT],
+    },
+  ],
+  achados: [
+    {
+      tema: "Regulação",
+      pergunta: "Qual a regulação de dados do varejo?",
+      achado: "A LGPD exige base legal para tratamento.",
+      fontes: ["https://exemplo.com/industria"],
+    },
+  ],
+  lacunas: ["Sem dados de investimento do setor"],
+  encerramento: "completo" as const,
+  feedback_aplicado: false,
+  idioma: "pt-BR",
+};
+
+describe("campos de deep research em MarketResearch", () => {
+  it("research antigo sem identidade nem aprofundamento continua válido", () => {
+    expect(marketResearchSchema.safeParse(MARKET_RESEARCH).success).toBe(true);
+  });
+
+  it("aceita research com identidade e aprofundamento completos", () => {
+    const parsed = marketResearchSchema.safeParse({
+      ...MARKET_RESEARCH,
+      identidade: IDENTIDADE,
+      aprofundamento: APROFUNDAMENTO,
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.identidade?.status).toBe("confirmada");
+      expect(parsed.data.aprofundamento?.rodadas).toBe(2);
+    }
+  });
+
+  it("rejeita status de identidade fora do enum", () => {
+    expect(
+      marketResearchSchema.safeParse({
+        ...MARKET_RESEARCH,
+        identidade: { ...IDENTIDADE, status: "talvez" },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejeita pontuação de identidade acima de 1", () => {
+    expect(
+      marketResearchSchema.safeParse({
+        ...MARKET_RESEARCH,
+        identidade: { ...IDENTIDADE, pontuacao: 1.2 },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejeita achado sem fonte", () => {
+    expect(
+      marketResearchSchema.safeParse({
+        ...MARKET_RESEARCH,
+        aprofundamento: {
+          ...APROFUNDAMENTO,
+          achados: [{ ...APROFUNDAMENTO.achados[0], fontes: [] }],
+        },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejeita mais de 2 rodadas de aprofundamento", () => {
+    expect(
+      marketResearchSchema.safeParse({
+        ...MARKET_RESEARCH,
+        aprofundamento: { ...APROFUNDAMENTO, rodadas: 3 },
+      }).success,
+    ).toBe(false);
+  });
+
+  it("rejeita chave extra em identidade", () => {
+    expect(
+      marketResearchSchema.safeParse({
+        ...MARKET_RESEARCH,
+        identidade: { ...IDENTIDADE, extra: true },
+      }).success,
+    ).toBe(false);
+  });
+});

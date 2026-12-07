@@ -9,6 +9,7 @@ export interface AgentPayloadInput {
   respondent: { name: string; role: string };
   company?: { name?: string; size?: string };
   location?: { cidade: string | null; estado: string | null; pais?: string | null };
+  emailDomain?: string | null;
   profileAnswers?: Record<string, string>;
   contextAnswers: Record<string, string>;
   dimensionAnswers: { dimensionId: string; nivel: number }[];
@@ -30,6 +31,7 @@ export interface AgentPayload {
     estado?: string | null;
     pais?: string | null;
     idioma?: string | null;
+    dominio_email?: string | null;
   };
   contexto: Record<string, string>;
   perfil_empresa: Record<string, string>;
@@ -57,6 +59,7 @@ export function buildAgentPayload(input: AgentPayloadInput): AgentPayload {
     company,
     location,
     profileAnswers,
+    emailDomain,
     contextAnswers,
     dimensionAnswers,
     commercialAnswer,
@@ -95,6 +98,7 @@ export function buildAgentPayload(input: AgentPayloadInput): AgentPayload {
       estado: location?.estado ?? null,
       pais,
       idioma: getCountry(pais)?.idioma ?? "pt-BR",
+      dominio_email: emailDomain ?? null,
     },
     contexto: { ...contextAnswers },
     perfil_empresa: { ...profileAnswersFlat },

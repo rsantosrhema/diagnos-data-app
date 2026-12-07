@@ -160,6 +160,14 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 
 **RLS**: habilitado, sem policies (service-role only).
 
+**`agent_payload.empresa.dominio_email`** (campo novo no `jsonb`, sem migration):
+
+| Campo | Tipo | Valores / observações |
+| --- | --- | --- |
+| `empresa.dominio_email` | `text` nullable / opcional | domínio corporativo extraído do e-mail do lead, sempre em **minúsculas** (ex.: `gruposilva.com.br`). `null` quando o e-mail usa um provedor genérico — gmail, hotmail, outlook, yahoo, yahoo.com.br, icloud, live, msn, bol, uol, terra, ig, protonmail, proton, aol, gmx, zoho, yandex (**18 provedores**, `src/lib/agents/email-domain.ts`). **Ausente** (`undefined`) em leads gravados antes do campo existir. |
+
+Sinal **fraco**: serve apenas para desambiguar a identidade da empresa no researcher e **nunca** vira termo de busca (`query`). Como vive dentro do `jsonb`, leads antigos permanecem válidos sem backfill nem migration.
+
 ### `market_insights`
 
 | Coluna | Tipo | Constraints |
@@ -184,6 +192,36 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 **RLS**: habilitado, sem policies (service-role only).
 
 **Fila**: os jobs de análise são enfileirados na fila `analysis_jobs` (extensão `pgmq`) via wrappers `security definer` `analysis_queue_enqueue(uuid)` / `analysis_queue_read()` / `analysis_queue_ack(...)` / `analysis_queue_requeue(...)` / `analysis_queue_stats()` / `analysis_queue_cancel(uuid)`, chamados pelo service-role através de `supabase.rpc`. Semântica **read + ack/archive** (ADR-010): `read` usa visibility timeout de 600s (a mensagem não é apagada ao ler; se o worker cair, ela volta à fila), e `ack` arquiva a mensagem em `pgmq_archived` preservando histórico. `analysis_queue_cancel` (migration `0017_analysis_queue_cancel`) marca o insight como `falha` com `error = 'Cancelado pelo gerente'` e arquiva as mensagens pendentes do lead, liberando o reprocessamento. A fila é independente do PostgREST (não exposta a `anon`/`authenticated`).
+
+**`research.identidade`** (objeto novo, opcional no `jsonb`) — quem é a empresa, antes de atribuir qualquer fato a ela:
+
+| Campo | Tipo | Valores / observações |
+| --- | --- | --- |
+| `status` | `text` | `confirmada` \| `provavel` \| `nao_encontrada` |
+| `nome_pesquisado` | `text` | nome da empresa usado na busca de identidade |
+| `pontuacao` | `number` | 0–1 (força dos sinais que conferiram) |
+| `sinais` | `text[]` | subconjunto de `nome`, `nome_parcial`, `segmento`, `cidade`, `estado`, `dominio_email` |
+| `site` | `text` | opcional |
+| `descricao` | `text` | opcional |
+| `fontes` | `text[]` | URLs que sustentam a identidade |
+| `verificacao_llm` | `text` | `sim` \| `nao` \| `incerto` \| `nao_executada` |
+| `dominio_email.uso` | `text` | `ausente` \| `ignorado_generico` \| `ignorado_divergente` \| `sem_resultado` \| `confirmou` |
+| `dominio_email.dominio` | `text` | opcional; presente só quando o domínio foi aproveitado |
+
+**`research.aprofundamento`** (objeto novo, opcional no `jsonb`) — rodadas extras de deep research sobre os temas que ficaram abertos:
+
+| Campo | Tipo | Valores / observações |
+| --- | --- | --- |
+| `metodologia` | `text` | `deep-research@N` (versão da skill em `docs/agents/skills/deep-research.md`) ou `fallback` |
+| `rodadas` | `integer` | 0–2 |
+| `consultas` | `jsonb[]` | `rodada` (1 ou 2), `tema`, `query`, `status` (`ok`/`erro`), `resultados`, `error` (opcional) |
+| `achados` | `jsonb[]` | `tema`, `pergunta`, `achado`, `fontes` — `fontes` com **ao menos 1 URL** |
+| `lacunas` | `text[]` | perguntas que ficaram sem fonte |
+| `encerramento` | `text` | `completo` \| `orcamento_esgotado` \| `tempo_esgotado` \| `falha_llm` |
+| `feedback_aplicado` | `boolean` | `true` quando um feedback do juiz (F3) foi recebido e entrou nos prompts do pesquisador |
+| `idioma` | `text` | idioma das buscas (ex.: `pt-BR`) |
+
+Ambos são **opcionais** no `jsonb`: registros criados antes da feature continuam válidos e **nenhuma migration é necessária**.
 
 ### `analysis_job_logs`
 

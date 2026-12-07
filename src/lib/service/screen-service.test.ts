@@ -505,4 +505,32 @@ describe("ScreenService", () => {
       expect(resposta.peso).toBe(expectedPesos.get(resposta.dimensao_id));
     }
   });
+
+  it("grava o domínio corporativo do e-mail no payload", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({ leadId: "lead-1", email: "Ana@GrupoSilva.com.br" }),
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.dominio_email).toBe("gruposilva.com.br");
+  });
+
+  it("grava null quando o e-mail usa provedor genérico", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({ leadId: "lead-1", email: "ana@gmail.com" }),
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.dominio_email).toBeNull();
+  });
 });

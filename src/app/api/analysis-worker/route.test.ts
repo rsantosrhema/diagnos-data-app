@@ -7,6 +7,30 @@ const { mockVerifyInternalApiKey } = vi.hoisted(() => ({
   mockVerifyInternalApiKey: vi.fn(),
 }));
 
+const agentMocks = vi.hoisted(() => {
+  const run = vi.fn().mockResolvedValue({ empresa: {}, sections: [], sources: [] });
+  const createResearcherAgent = vi.fn(() => ({ run }));
+  const getLlmModel = vi.fn(() => ({ modelId: "mock-llm-model" }));
+  class Exa {
+    constructor(public readonly apiKey: string) {}
+  }
+  return { run, createResearcherAgent, getLlmModel, Exa };
+});
+
+vi.mock("@/lib/agents/researcher", () => ({
+  createResearcherAgent: agentMocks.createResearcherAgent,
+}));
+
+vi.mock("@/lib/agents/llm", () => ({
+  getLlmModel: agentMocks.getLlmModel,
+}));
+
+vi.mock("exa-js", () => ({ Exa: agentMocks.Exa }));
+
+vi.mock("@/lib/env", () => ({
+  getEnv: () => ({ EXA_API_KEY: "exa-test-key" }),
+}));
+
 vi.mock("@/lib/supabase/server", () => ({
   getServiceClient: vi.fn().mockReturnValue({}),
 }));
@@ -139,5 +163,27 @@ describe("POST /api/analysis-worker", () => {
     const res = await POST(makeRequest());
     expect(res.status).toBe(200);
     expect(mockProcessNext).toHaveBeenCalled();
+  });
+
+  it("injeta o LLM no pesquisador do worker", async () => {
+    agentMocks.createResearcherAgent.mockClear();
+    agentMocks.getLlmModel.mockClear();
+
+    const { POST } = await import("./route");
+    await POST(makeRequest());
+
+    const { createAnalysisService } = await import("@/lib/service/analysis-service");
+    const deps = vi.mocked(createAnalysisService).mock.calls[0][0] as {
+      orchestrator: { research: (payload: unknown) => Promise<unknown> };
+    };
+
+    await deps.orchestrator.research({});
+
+    const modelo = agentMocks.getLlmModel.mock.results[0]?.value;
+    expect(modelo).toBeDefined();
+    expect(agentMocks.createResearcherAgent).toHaveBeenCalledWith(
+      expect.objectContaining({ llm: modelo }),
+    );
+    expect(agentMocks.run).toHaveBeenCalledTimes(1);
   });
 });

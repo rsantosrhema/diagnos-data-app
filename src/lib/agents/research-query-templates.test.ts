@@ -76,10 +76,39 @@ describe("QUERY_TEMPLATES", () => {
   it("monta a query de concorrentes em inglês com e sem cidade", () => {
     expect(
       QUERY_TEMPLATES.en.concorrentes({ nome: "Acme", cidade: "Toronto", pais: "Canada" }),
-    ).toBe("Acme competitors Toronto, Canada data analytics");
+    ).toBe("Acme competitors Toronto, Canada");
     expect(
       QUERY_TEMPLATES.en.concorrentes({ nome: "Acme", cidade: null, pais: "Canada" }),
-    ).toBe("Acme competitors Canada data analytics");
+    ).toBe("Acme competitors Canada");
+  });
+
+  it("monta a query de empresas líderes sem o nome da empresa", () => {
+    expect(
+      QUERY_TEMPLATES.en.empresasLideres({ segmento: "Retail", cidade: "Toronto", pais: "Canada" }),
+    ).toBe("leading Retail companies Toronto, Canada");
+    expect(
+      QUERY_TEMPLATES.es.empresasLideres({ segmento: null, cidade: null, pais: "Mexico" }),
+    ).toBe("principales empresas de mercado Mexico");
+    for (const idioma of QUERY_LANGUAGES) {
+      const query = QUERY_TEMPLATES[idioma].empresasLideres({
+        segmento: "Retail",
+        cidade: "Toronto",
+        pais: "Canada",
+      });
+      expect(query).toContain("Retail");
+      expect(query).toContain("Toronto, Canada");
+    }
+  });
+
+  it("não usa termo de análise de dados nas queries de concorrentes", () => {
+    for (const idioma of QUERY_LANGUAGES) {
+      const query = QUERY_TEMPLATES[idioma].concorrentes({
+        nome: "Acme",
+        cidade: null,
+        pais: "Canada",
+      });
+      expect(query.toLowerCase()).not.toMatch(/analytics|análise|análisis|analyse|analisi|datenanalyse|data-analyse/);
+    }
   });
 
   it("usa o termo de concorrentes de cada idioma", () => {

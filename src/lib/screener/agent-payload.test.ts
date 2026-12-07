@@ -212,4 +212,20 @@ describe("buildAgentPayload", () => {
       expect(agentPayloadSchema.safeParse(withoutLocation).success).toBe(true);
     });
   });
+
+  describe("dominio_email", () => {
+    it("grava o domínio corporativo informado", () => {
+      const payload = buildAgentPayload(
+        makeInput({ emailDomain: "gruposilva.com.br" }),
+      );
+      expect(payload.empresa.dominio_email).toBe("gruposilva.com.br");
+    });
+
+    it("grava null quando o domínio não é informado ou é genérico", () => {
+      expect(buildAgentPayload(makeInput()).empresa.dominio_email).toBeNull();
+      expect(
+        buildAgentPayload(makeInput({ emailDomain: null })).empresa.dominio_email,
+      ).toBeNull();
+    });
+  });
 });

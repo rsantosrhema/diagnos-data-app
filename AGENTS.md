@@ -130,6 +130,10 @@ client → /api/public-proxy/screener → (injects x-internal-api-key) → /api/
 - Manager logs into `/admin` (Supabase Auth) and clicks "Gerar relatório" on a lead row.
 - `POST /api/admin-proxy/analysis/reprocess` → `/api/admin/analysis/reprocess` → `adminService.generateReport` validates the lead (status `concluido`/`analisado`/`falha`/`analise_pendente` + has diagnostic) and enqueues a job in the pgmq queue `analysis_jobs`.
 - The worker (`/api/analysis-worker`, triggered by Vercel cron every 5 min with `CRON_SECRET`) pops the job, runs the agent pipeline (`src/lib/agents/`: researcher via Exa, analyst + writer via LLM), persists to `market_insights`, generates the enriched PDF (`src/lib/report/report-generator.ts`) and emails it to the manager (`src/lib/email/send-report.ts`, Resend). The researcher uses `resolveResearchLocale` (`src/lib/agents/research-locale.ts`) to search in the lead company's predominant language and country; the report itself remains in Brazilian Portuguese (pt-BR).
+- The researcher runs the deep-research methodology from `docs/agents/skills/deep-research.md` (with an embedded fallback methodology when the file is unavailable).
+- Identity is confirmed before any fact is attributed: company name + segment + location, recorded as `identidade.status` (`confirmada` / `provavel` / `nao_encontrada`); the corporate e-mail domain is a weak signal only and never becomes a search term.
+- Fixed limits per researcher execution: at most **14 Exa searches**, **3 LLM calls** and **120 s**. Hitting a limit degrades safely (`encerramento`: `completo`, `orcamento_esgotado`, `tempo_esgotado`, `falha_llm`) without failing the pipeline.
+- Findings reach the analyst with sources filtered against the URLs actually returned by Exa.
 
 ---
 

@@ -19,20 +19,25 @@ export interface QueryTemplate {
   faturamento(faturamento: string | null, pais: string): string;
   porte(funcionarios: string | null, pais: string): string;
   concorrentes(input: { nome: string; cidade: string | null; pais: string }): string;
+  empresasLideres(input: { segmento: string | null; cidade: string | null; pais: string }): string;
 }
 
 function withPais(phrase: string, pais: string): string {
   return `${phrase} — ${pais}`;
 }
 
+function local(cidade: string | null, pais: string): string {
+  return `${cidade ? `${cidade}, ` : ""}${pais}`;
+}
+
+// Sem termo de "análise de dados": ele puxa consultorias de dados homônimas (F2, DR-05).
 function competitors(
   nome: string,
   cidade: string | null,
   pais: string,
   termoConcorrentes: string,
-  termoAnalise: string,
 ): string {
-  return `${nome} ${termoConcorrentes} ${cidade ? `${cidade}, ` : ""}${pais} ${termoAnalise}`;
+  return `${nome} ${termoConcorrentes} ${local(cidade, pais)}`;
 }
 
 export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
@@ -57,7 +62,9 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
         pais,
       ),
     concorrentes: ({ nome, cidade, pais }) =>
-      competitors(nome, cidade, pais, "concorrentes", "análise de dados"),
+      competitors(nome, cidade, pais, "concorrentes"),
+    empresasLideres: ({ segmento, cidade, pais }) =>
+      `principais empresas de ${segmento ?? "mercado"} ${local(cidade, pais)}`,
   },
   en: {
     segmento: (segmento, pais) =>
@@ -77,7 +84,9 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
         pais,
       ),
     concorrentes: ({ nome, cidade, pais }) =>
-      competitors(nome, cidade, pais, "competitors", "data analytics"),
+      competitors(nome, cidade, pais, "competitors"),
+    empresasLideres: ({ segmento, cidade, pais }) =>
+      `leading ${segmento ?? "market"} companies ${local(cidade, pais)}`,
   },
   es: {
     segmento: (segmento, pais) =>
@@ -97,7 +106,9 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
         pais,
       ),
     concorrentes: ({ nome, cidade, pais }) =>
-      competitors(nome, cidade, pais, "competidores", "análisis de datos"),
+      competitors(nome, cidade, pais, "competidores"),
+    empresasLideres: ({ segmento, cidade, pais }) =>
+      `principales empresas de ${segmento ?? "mercado"} ${local(cidade, pais)}`,
   },
   fr: {
     segmento: (segmento, pais) =>
@@ -117,7 +128,9 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
         pais,
       ),
     concorrentes: ({ nome, cidade, pais }) =>
-      competitors(nome, cidade, pais, "concurrents", "analyse de données"),
+      competitors(nome, cidade, pais, "concurrents"),
+    empresasLideres: ({ segmento, cidade, pais }) =>
+      `principales entreprises ${segmento ? `du secteur ${segmento}` : "du marché"} ${local(cidade, pais)}`,
   },
   de: {
     segmento: (segmento, pais) =>
@@ -137,7 +150,9 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
         pais,
       ),
     concorrentes: ({ nome, cidade, pais }) =>
-      competitors(nome, cidade, pais, "Wettbewerber", "Datenanalyse"),
+      competitors(nome, cidade, pais, "Wettbewerber"),
+    empresasLideres: ({ segmento, cidade, pais }) =>
+      `führende Unternehmen ${segmento ? `der Branche ${segmento}` : "des Marktes"} ${local(cidade, pais)}`,
   },
   it: {
     segmento: (segmento, pais) =>
@@ -157,7 +172,9 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
         pais,
       ),
     concorrentes: ({ nome, cidade, pais }) =>
-      competitors(nome, cidade, pais, "concorrenti", "analisi dei dati"),
+      competitors(nome, cidade, pais, "concorrenti"),
+    empresasLideres: ({ segmento, cidade, pais }) =>
+      `principali aziende ${segmento ? `del settore ${segmento}` : "di mercato"} ${local(cidade, pais)}`,
   },
   nl: {
     segmento: (segmento, pais) =>
@@ -177,6 +194,8 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
         pais,
       ),
     concorrentes: ({ nome, cidade, pais }) =>
-      competitors(nome, cidade, pais, "concurrenten", "data-analyse"),
+      competitors(nome, cidade, pais, "concurrenten"),
+    empresasLideres: ({ segmento, cidade, pais }) =>
+      `toonaangevende bedrijven ${segmento ? `in de sector ${segmento}` : "in de markt"} ${local(cidade, pais)}`,
   },
 };
