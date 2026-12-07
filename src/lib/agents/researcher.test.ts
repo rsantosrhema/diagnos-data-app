@@ -1039,10 +1039,25 @@ describe("createResearcherAgent — homônima não vira evidência (B1)", () => 
       return Promise.resolve({ results: [{ title: "F", url: "https://fonte.com/a", text: "x" }] });
     });
 
+    const generate = makeGenerate({
+      gaps: () => ({
+        achados: [
+          {
+            tema: "Dados da empresa",
+            pergunta: "Como a Corp LTDA usa dados?",
+            achado: "A empresa publica iniciativas de dados no próprio site.",
+            fontes: ["https://corp.com.br"],
+          },
+        ],
+        lacunas: [],
+        novas_buscas: [],
+      }),
+    });
+
     const agent = createResearcherAgent({
       exa: { search } as unknown as Pick<Exa, "search">,
       llm: {} as never,
-      generate: makeGenerate() as never,
+      generate: generate as never,
       loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
       log: () => {},
     });
@@ -1053,6 +1068,10 @@ describe("createResearcherAgent — homônima não vira evidência (B1)", () => 
 
     expect(research.identidade?.status).toBe("confirmada");
     expect(research.sources).toContain("https://corp.com.br");
+
+    const achados = research.aprofundamento?.achados ?? [];
+    expect(achados).toHaveLength(1);
+    expect(achados[0].fontes).toEqual(["https://corp.com.br"]);
   });
 });
 
