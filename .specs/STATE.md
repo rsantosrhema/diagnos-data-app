@@ -18,6 +18,7 @@
 | AD-010 | Links públicos compartilháveis usam token opaco 256-bit com somente hash SHA-256 persistido, TTL 90 dias, um ativo por lead (novo invalida anterior), comparação com timingSafeEqual e 404 genérico idêntico para inválido/expirado/revogado | active | 2026-10-08 | Portal-analise: link do cliente /r/[token]; não distinguir motivo evita enumeração; revogação é delete lógico |
 | AD-011 | Portal do diagnóstico renderizado por um único componente (`DiagnosticPortal`) com `mode: public \| manager`; as rotas mantêm só fetch, estados e ações do gerente | active | 2026-11-13 | As duas telas já compartilhavam DTO e componentes, mas duplicavam ~200 linhas de layout; unificar evita divergência visual e correção em dobro |
 | AD-012 | DAMA-DMBOK2 (cap. 15) como base metodológica única; faixas de estágio sempre as do contrato (1.8 / 2.6 / 3.4 / 4.2) para todo segmento, com diferenciação setorial só pelos pesos da calibração | active | 2026-11-24 | Híbrido DMBOK + DCAM + "CMMI-like" e faixas por segmento contradiziam o score no portal; decisão detalhada no ADR-011 |
+| AD-013 | Pesquisa de mercado passa por agente juiz com rubrica versionada (`juiz-mercado@N`), decisão determinística no código (score ≥ 70 e eliminatórios), até `LLM_JUDGE_MAX_RETRIES` refações, nunca bloqueia o relatório; veredito em `market_insights.research_review` | active | 2026-12-07 | Pesquisa errada (caso "Grupo Silva") contaminava o relatório; o juiz melhora a evidência sem impedir a entrega do PDF |
 
 ## Handoff
 

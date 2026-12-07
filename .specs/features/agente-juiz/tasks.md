@@ -737,8 +737,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Data no formato `AAAA-MM-DD` do dia do commit
-- [ ] Gate full passa
+- [x] Data no formato `AAAA-MM-DD` do dia do commit
+- [x] Gate full passa
 
 **Tests**: none
 **Gate**: full
