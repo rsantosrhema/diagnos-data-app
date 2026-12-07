@@ -4,7 +4,8 @@ import type { AnalysisQueueRepository } from "@/lib/repository/analysis-queue-re
 import type { MarketInsightsRepository } from "@/lib/repository/market-insights-repo";
 import type { LeadRepository, LeadRow } from "@/lib/repository/lead-repo";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
-import type { MarketResearch, MarketAnalysis, InsightsBrief } from "@/lib/agents/types";
+import type { MarketResearch, MarketAnalysis, InsightsBrief, JudgeAssessment } from "@/lib/agents/types";
+import { computeJudgeDecision, JUDGE_CRITERION_IDS } from "@/lib/agents/judge-rubric";
 
 const payload: AgentPayload = {
   versao: "1.0",
@@ -78,9 +79,16 @@ function mockInsightsRepo(overrides: Partial<MarketInsightsRepository> = {}): Ma
   };
 }
 
-function mockOrchestrator() {
+function mockOrchestrator(overrides: {
+  judge?: (input: {
+    research: MarketResearch;
+    payload: AgentPayload;
+    tentativa: number;
+  }) => Promise<JudgeAssessment>;
+} = {}) {
   return {
     research: vi.fn().mockResolvedValue(research),
+    judge: overrides.judge,
     analyst: vi.fn().mockResolvedValue(analysis),
     writer: vi.fn().mockResolvedValue(insights),
   };
@@ -124,6 +132,8 @@ function createService(deps: {
   queueRepo?: AnalysisQueueRepository;
   insightsRepo?: MarketInsightsRepository;
   orchestrator?: ReturnType<typeof mockOrchestrator>;
+  judgeMaxRetries?: number;
+  judgeInfo?: { modelo: string; esforco: string };
   payloadLoader?: (leadId: string) => Promise<AgentPayload | null>;
   leadRepo?: AnalysisLeadRepo;
   generatePdf?: ReturnType<typeof mockGeneratePdf>;
@@ -133,6 +143,8 @@ function createService(deps: {
     queueRepo: deps.queueRepo ?? mockQueueRepo(),
     insightsRepo: deps.insightsRepo ?? mockInsightsRepo(),
     orchestrator: deps.orchestrator ?? mockOrchestrator(),
+    ...(deps.judgeMaxRetries !== undefined ? { judgeMaxRetries: deps.judgeMaxRetries } : {}),
+    ...(deps.judgeInfo !== undefined ? { judgeInfo: deps.judgeInfo } : {}),
     payloadLoader: deps.payloadLoader ?? (async () => payload),
     leadRepo: deps.leadRepo ?? mockLeadRepo(),
     generatePdf: deps.generatePdf ?? mockGeneratePdf(),
@@ -220,8 +232,9 @@ describe("AnalysisService", () => {
         insights,
         sources: research.sources,
         status: "analisado",
+        researchReview: expect.objectContaining({ status: "nao_avaliado" }),
       });
-      expect(logEvent).toHaveBeenCalledWith("lead-1", "researcher", undefined, expect.any(Number));
+      expect(logEvent).toHaveBeenCalledWith("lead-1", "researcher", "tentativa 1", expect.any(Number));
       expect(logEvent).toHaveBeenCalledWith("lead-1", "analyst", undefined, expect.any(Number));
       expect(logEvent).toHaveBeenCalledWith("lead-1", "writer", undefined, expect.any(Number));
       // pdf/email logados DEPOIS do envio real
@@ -668,5 +681,204 @@ describe("AnalysisService", () => {
       expect(queueRepo.ack).toHaveBeenCalledWith("42", "lead-1", "falha", "Falha ao gerar o PDF do relatório", expect.any(Number));
       expect(updateStatus).toHaveBeenCalledWith("lead-1", "analise_pendente");
     });
+  });
+});
+
+function makeJudgeAssessment(
+  notas: Partial<Record<(typeof JUDGE_CRITERION_IDS)[number], number>> = {},
+): JudgeAssessment {
+  const notasCompletas = JUDGE_CRITERION_IDS.map((criterio) => ({
+    criterio,
+    nota: notas[criterio] ?? 4,
+    justificativa: "ok",
+  }));
+
+  return {
+    tentativa: 1,
+    output: {
+      empresa_identificada: "Corp",
+      notas: notasCompletas,
+      problemas: [{ criterio: "identidade_empresa", descricao: "nome divergente" }],
+      feedback_pesquisador: {
+        instrucoes: "refazer a busca",
+        queries_sugeridas: [{ key: "concorrentes", query: "Corp concorrentes" }],
+        descartar_fontes: [],
+      },
+      veredito_sugerido: "reprovado",
+    },
+    decision: computeJudgeDecision(notasCompletas),
+  };
+}
+
+describe("AnalysisService — agente juiz", () => {
+  function baseQueue() {
+    return mockQueueRepo({
+      read: vi.fn().mockResolvedValue({ msgId: "42", leadId: "lead-1" }),
+      ack: vi.fn().mockResolvedValue(undefined),
+    });
+  }
+
+  it("sem juiz: persiste review nao_avaliado", async () => {
+    const upsert = vi.fn().mockResolvedValue(undefined);
+    const logEvent = vi.fn().mockResolvedValue(undefined);
+    const service = createService({
+      queueRepo: baseQueue(),
+      insightsRepo: mockInsightsRepo({ upsert, logEvent }),
+    });
+
+    await service.processNext();
+
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        researchReview: expect.objectContaining({
+          status: "nao_avaliado",
+          score: null,
+          notas: [],
+          modelo: null,
+        }),
+      }),
+    );
+    expect(logEvent).toHaveBeenCalledWith("lead-1", "researcher", "tentativa 1", expect.any(Number));
+  });
+
+  it("reprova e aprova: loga researcher, judge, research_retry, researcher, judge, analyst…", async () => {
+    const logEvent = vi.fn().mockResolvedValue(undefined);
+    const upsert = vi.fn().mockResolvedValue(undefined);
+    const pesquisas = [research, { ...research, sources: ["https://exemplo.com/2"] }];
+    const researchFn = vi
+      .fn()
+      .mockResolvedValueOnce(pesquisas[0])
+      .mockResolvedValueOnce(pesquisas[1]);
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(
+        makeJudgeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3]))),
+      )
+      .mockResolvedValueOnce(makeJudgeAssessment());
+    const orchestrator = { ...mockOrchestrator({ judge }), research: researchFn };
+    const sendEmail = mockSendEmail();
+
+    const service = createService({
+      queueRepo: baseQueue(),
+      insightsRepo: mockInsightsRepo({ upsert, logEvent }),
+      orchestrator,
+      sendEmail,
+    });
+
+    await service.processNext();
+
+    const steps = logEvent.mock.calls.map((call) => call[1]);
+    expect(steps).toEqual([
+      "researcher",
+      "judge",
+      "research_retry",
+      "researcher",
+      "judge",
+      "analyst",
+      "writer",
+      "pdf",
+      "email",
+    ]);
+
+    const judgeCall = logEvent.mock.calls.find((call) => call[1] === "judge");
+    expect(judgeCall?.[2]).toMatch(/^tentativa 1: reprovado, score \d+\/100/);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        researchReview: expect.objectContaining({ status: "aprovado" }),
+      }),
+    );
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("juiz lança: loga judge com erro, segue o relatório e arquiva analisado", async () => {
+    const logEvent = vi.fn().mockResolvedValue(undefined);
+    const upsert = vi.fn().mockResolvedValue(undefined);
+    const judge = vi.fn().mockRejectedValue(new Error("juiz fora do ar"));
+    const queueRepo = baseQueue();
+    const sendEmail = mockSendEmail();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const service = createService({
+      queueRepo,
+      insightsRepo: mockInsightsRepo({ upsert, logEvent }),
+      orchestrator: mockOrchestrator({ judge }),
+      sendEmail,
+    });
+
+    await service.processNext();
+
+    const judgeCall = logEvent.mock.calls.find((call) => call[1] === "judge");
+    expect(judgeCall?.[2]).toMatch(/^erro: /);
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(queueRepo.ack).toHaveBeenCalledWith(
+      "42",
+      "lead-1",
+      "analisado",
+      undefined,
+      expect.any(Number),
+    );
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        researchReview: expect.objectContaining({ status: "nao_avaliado" }),
+      }),
+    );
+    errorSpy.mockRestore();
+  });
+
+  it("baixa confiança: analista recebe o review", async () => {
+    const upsert = vi.fn().mockResolvedValue(undefined);
+    const judge = vi
+      .fn()
+      .mockResolvedValue(
+        makeJudgeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3]))),
+      );
+    const orchestrator = mockOrchestrator({ judge });
+
+    const service = createService({
+      queueRepo: baseQueue(),
+      insightsRepo: mockInsightsRepo({ upsert }),
+      orchestrator,
+      judgeMaxRetries: 0,
+    });
+
+    await service.processNext();
+
+    expect(orchestrator.analyst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        research,
+        payload,
+        review: expect.objectContaining({ status: "baixa_confianca" }),
+      }),
+    );
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        researchReview: expect.objectContaining({ status: "baixa_confianca" }),
+      }),
+    );
+  });
+
+  it("falha de logEvent no step judge não derruba o pipeline", async () => {
+    const upsert = vi.fn().mockResolvedValue(undefined);
+    const logEvent = vi.fn().mockImplementation((_leadId: string, step: string) => {
+      if (step === "judge") return Promise.reject(new Error("log down"));
+      return Promise.resolve(undefined);
+    });
+    const judge = vi.fn().mockResolvedValue(makeJudgeAssessment());
+    const sendEmail = mockSendEmail();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const service = createService({
+      queueRepo: baseQueue(),
+      insightsRepo: mockInsightsRepo({ upsert, logEvent }),
+      orchestrator: mockOrchestrator({ judge }),
+      sendEmail,
+    });
+
+    const result = await service.processNext();
+
+    expect(result).toEqual({ processed: true });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(upsert).toHaveBeenCalledTimes(1);
+    errorSpy.mockRestore();
   });
 });

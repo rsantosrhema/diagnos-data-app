@@ -4,14 +4,21 @@ import type {
   AnalysisQueueStats,
   EnqueueResult,
 } from "@/lib/repository/analysis-queue-repo";
-import type { MarketInsightsRepository } from "@/lib/repository/market-insights-repo";
+import type { MarketInsightsRepository, AnalysisJobLogStep } from "@/lib/repository/market-insights-repo";
 import type { LeadRepository } from "@/lib/repository/lead-repo";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type {
+  JudgeAssessment,
   MarketResearch,
   MarketAnalysis,
   InsightsBrief,
+  ResearchFeedback,
+  ResearchReview,
 } from "@/lib/agents/types";
+import {
+  runResearchWithReview,
+  type ResearchReviewEvent,
+} from "@/lib/agents/orchestrator";
 import type { GeneratePdfInput } from "@/lib/service/screen-service";
 import { stripControlChars } from "@/lib/agents/sanitize";
 import { describeDimension } from "@/lib/maturity/methodology";
@@ -34,16 +41,27 @@ export interface AnalysisServiceDeps {
   queueRepo: AnalysisQueueRepository;
   insightsRepo: MarketInsightsRepository;
   orchestrator: {
-    research(payload: AgentPayload): Promise<MarketResearch>;
+    research(
+      payload: AgentPayload,
+      options?: { feedback?: ResearchFeedback },
+    ): Promise<MarketResearch>;
+    judge?(input: {
+      research: MarketResearch;
+      payload: AgentPayload;
+      tentativa: number;
+    }): Promise<JudgeAssessment>;
     analyst(input: {
       research: MarketResearch;
       payload: AgentPayload;
+      review?: ResearchReview;
     }): Promise<MarketAnalysis>;
     writer(input: {
       analysis: MarketAnalysis;
       payload: AgentPayload;
     }): Promise<InsightsBrief>;
   };
+  judgeMaxRetries?: number;
+  judgeInfo?: { modelo: string; esforco: string };
   payloadLoader: (leadId: string) => Promise<AgentPayload | null>;
   leadRepo: Pick<LeadRepository, "updateStatus" | "findById">;
   generatePdf: (input: GeneratePdfInput) => Promise<{ pdf: Buffer; filename: string }>;
@@ -82,6 +100,7 @@ interface AgentOutput {
   research: MarketResearch;
   analysis: MarketAnalysis;
   insights: InsightsBrief;
+  review: ResearchReview;
 }
 
 function escapeHtml(value: string): string {
@@ -125,7 +144,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
 
   async function logEventSafe(
     leadId: string,
-    step: "failed",
+    step: AnalysisJobLogStep,
     message: string,
     durationMs?: number,
   ): Promise<void> {
@@ -259,6 +278,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
           insights: output.insights,
           sources: output.research.sources,
           status: "analisado",
+          researchReview: output.review,
         });
 
         const emailResult = await sendAnalysisEmail({ leadId, payload, output, location });
@@ -378,18 +398,60 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
   };
 
   async function runPipelineWithLogs(payload: AgentPayload, leadId: string): Promise<AgentOutput> {
-    let startedAt = Date.now();
-    const research = await orchestrator.research(payload);
-    await insightsRepo.logEvent(leadId, "researcher", undefined, Date.now() - startedAt);
+    const onEvent = async (event: ResearchReviewEvent): Promise<void> => {
+      switch (event.type) {
+        case "research":
+          await logEventSafe(leadId, "researcher", `tentativa ${event.tentativa}`, event.durationMs);
+          break;
+        case "judge": {
+          const { aprovado, score, gatesReprovados } = event.assessment.decision;
+          const gates = gatesReprovados.length
+            ? `; eliminatórios: ${gatesReprovados.join(", ")}`
+            : "";
+          await logEventSafe(
+            leadId,
+            "judge",
+            `tentativa ${event.tentativa}: ${aprovado ? "aprovado" : "reprovado"}, score ${score}/100${gates}`,
+            event.durationMs,
+          );
+          break;
+        }
+        case "judge_error":
+          await logEventSafe(leadId, "judge", `erro: ${event.message}`, event.durationMs);
+          break;
+        case "retry":
+          await logEventSafe(
+            leadId,
+            "research_retry",
+            `refazendo pesquisa (tentativa ${event.proximaTentativa}): ${event.criterios.join(", ")}`,
+          );
+          break;
+      }
+    };
 
-    startedAt = Date.now();
-    const analysis = await orchestrator.analyst({ research, payload });
+    const { research, review } = await runResearchWithReview(
+      {
+        research: (p, options) =>
+          options ? orchestrator.research(p, options) : orchestrator.research(p),
+        judge: orchestrator.judge,
+        maxRetries: deps.judgeMaxRetries ?? 2,
+        judgeInfo: deps.judgeInfo,
+        onEvent,
+      },
+      payload,
+    );
+
+    let startedAt = Date.now();
+    const analysis =
+      review.status === "baixa_confianca"
+        ? await orchestrator.analyst({ research, payload, review })
+        : await orchestrator.analyst({ research, payload });
     await insightsRepo.logEvent(leadId, "analyst", undefined, Date.now() - startedAt);
 
     startedAt = Date.now();
     const insights = await orchestrator.writer({ analysis, payload });
     await insightsRepo.logEvent(leadId, "writer", undefined, Date.now() - startedAt);
 
-    return { research, analysis, insights };
+    return { research, analysis, insights, review };
   }
 }

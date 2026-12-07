@@ -576,8 +576,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Nenhum teste antigo de `analysis-service.test.ts` com asserção alterada
-- [ ] Gate full passa (fim da integração de serviço)
+- [x] Nenhum teste antigo de `analysis-service.test.ts` com asserção alterada
+- [x] Gate full passa (fim da integração de serviço)
 
 **Tests**: unit
 **Gate**: full
