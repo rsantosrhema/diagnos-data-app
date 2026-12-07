@@ -129,7 +129,7 @@ client → /api/public-proxy/screener → (injects x-internal-api-key) → /api/
 
 - Manager logs into `/admin` (Supabase Auth) and clicks "Gerar relatório" on a lead row.
 - `POST /api/admin-proxy/analysis/reprocess` → `/api/admin/analysis/reprocess` → `adminService.generateReport` validates the lead (status `concluido`/`analisado`/`falha`/`analise_pendente` + has diagnostic) and enqueues a job in the pgmq queue `analysis_jobs`.
-- The worker (`/api/analysis-worker`, triggered by Vercel cron every 5 min with `CRON_SECRET`) pops the job, runs the agent pipeline (`src/lib/agents/`: researcher via Exa, analyst + writer via LLM), persists to `market_insights`, generates the enriched PDF (`src/lib/report/report-generator.ts`) and emails it to the manager (`src/lib/email/send-report.ts`, Resend).
+- The worker (`/api/analysis-worker`, triggered by Vercel cron every 5 min with `CRON_SECRET`) pops the job, runs the agent pipeline (`src/lib/agents/`: researcher via Exa, judge (rubrica `docs/agents/skills/juiz-mercado.md`, até `LLM_JUDGE_MAX_RETRIES` refações), analyst + writer via LLM), persists to `market_insights` (including `research_review`), generates the enriched PDF (`src/lib/report/report-generator.ts`) and emails it to the manager (`src/lib/email/send-report.ts`, Resend).
 
 ---
 
@@ -182,6 +182,12 @@ INTERNAL_API_KEY=
 
 # Vercel Cron secret sent by the scheduler to /api/analysis-worker.
 CRON_SECRET=
+
+# Agente juiz da pesquisa (server-only). Esforço padrão high; refações padrão 2.
+LLM_JUDGE_MODEL=
+LLM_JUDGE_REASONING_EFFORT=high
+LLM_JUDGE_MAX_RETRIES=2
+LLM_JUDGE_ENABLED=true
 ```
 
 `NEXT_PUBLIC_*` vars are bundled into client JS — NEVER put secrets there.
