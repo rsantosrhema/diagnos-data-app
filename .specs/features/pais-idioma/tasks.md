@@ -140,14 +140,14 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] `COUNTRIES.length >= 60`; códigos únicos e todos casando `^[A-Z]{2}$`.
-- [ ] Teste: `COUNTRIES[0].code === "BR"` e os demais em ordem `localeCompare(..., "pt-BR")` do `nome`.
-- [ ] Teste: `getCountry("CA")?.idioma === "en"`, `getCountry("CH")?.idioma === "de"`, `getCountry("BE")?.idioma === "nl"`, `getCountry("BR")?.idioma === "pt-BR"`, `getCountry("XX") === undefined`, `getCountry(null) === undefined`.
-- [ ] Teste: cobre ao menos 15 países das Américas, 15 da Europa e 10 da Ásia (contar pelos códigos da tabela do design).
-- [ ] Teste: todo `idioma` da lista tem entrada em `IDIOMA_NOMES`; `idiomaNome("xx") === "xx"`.
-- [ ] Teste: `searchCountries("canada")` contém CA; `searchCountries("EUA")`, `searchCountries("us")` e `searchCountries("Estados")` contêm US; `searchCountries("")` devolve a lista inteira; `searchCountries("zzz")` devolve `[]`.
-- [ ] Teste: `isPaisCode("BR") === true`, `isPaisCode("br") === false`, `isPaisCode(1) === false`.
-- [ ] Gate passa: `npx vitest run src/lib/geo/countries.test.ts`
+- [x] `COUNTRIES.length >= 60`; códigos únicos e todos casando `^[A-Z]{2}$`.
+- [x] Teste: `COUNTRIES[0].code === "BR"` e os demais em ordem `localeCompare(..., "pt-BR")` do `nome`.
+- [x] Teste: `getCountry("CA")?.idioma === "en"`, `getCountry("CH")?.idioma === "de"`, `getCountry("BE")?.idioma === "nl"`, `getCountry("BR")?.idioma === "pt-BR"`, `getCountry("XX") === undefined`, `getCountry(null) === undefined`.
+- [x] Teste: cobre ao menos 15 países das Américas, 15 da Europa e 10 da Ásia (contar pelos códigos da tabela do design).
+- [x] Teste: todo `idioma` da lista tem entrada em `IDIOMA_NOMES`; `idiomaNome("xx") === "xx"`.
+- [x] Teste: `searchCountries("canada")` contém CA; `searchCountries("EUA")`, `searchCountries("us")` e `searchCountries("Estados")` contêm US; `searchCountries("")` devolve a lista inteira; `searchCountries("zzz")` devolve `[]`.
+- [x] Teste: `isPaisCode("BR") === true`, `isPaisCode("br") === false`, `isPaisCode(1) === false`.
+- [x] Gate passa: `npx vitest run src/lib/geo/countries.test.ts`
 
 **Tests**: unit
 **Gate**: quick
