@@ -567,14 +567,14 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: payload antigo (sem `pais`) gera as quatro queries **idênticas** às de hoje (copiar as strings esperadas dos testes atuais; com e sem cidade/UF).
-- [ ] Teste: `pais: "CA"`, `cidade: "Toronto"` → queries `"Data maturity challenges in the <segmento> segment — Canada"`, ... e concorrentes `"<nome> competitors Toronto, Canada data analytics"`.
-- [ ] Teste: `pais: "MX"` → queries em espanhol terminando em `" — Mexico"`.
-- [ ] Teste: `pais: "JP"` → queries em inglês com `"Japan"`.
-- [ ] Teste: toda chamada a `exa.search` recebe `expect.objectContaining({ userLocation: "CA" })` (e `"BR"` no payload antigo).
-- [ ] Teste: `research.locale` é `{ pais: "CA", idioma: "en", idiomaBusca: "en" }` e passa em `marketResearchSchema.shape.locale`.
-- [ ] Teste: cidade com `\n` e caracteres de controle chega à query em uma linha só, sem os caracteres.
-- [ ] Gate passa: `npx vitest run src/lib/agents/researcher.test.ts`
+- [x] Teste: payload antigo (sem `pais`) gera as quatro queries **idênticas** às de hoje (copiar as strings esperadas dos testes atuais; com e sem cidade/UF).
+- [x] Teste: `pais: "CA"`, `cidade: "Toronto"` → queries `"Data maturity challenges in the <segmento> segment — Canada"`, ... e concorrentes `"<nome> competitors Toronto, Canada data analytics"`.
+- [x] Teste: `pais: "MX"` → queries em espanhol terminando em `" — Mexico"`.
+- [x] Teste: `pais: "JP"` → queries em inglês com `"Japan"`.
+- [x] Teste: toda chamada a `exa.search` recebe `expect.objectContaining({ userLocation: "CA" })` (e `"BR"` no payload antigo).
+- [x] Teste: `research.locale` é `{ pais: "CA", idioma: "en", idiomaBusca: "en" }` e passa em `marketResearchSchema.shape.locale`.
+- [x] Teste: cidade com `\n` e caracteres de controle chega à query em uma linha só, sem os caracteres.
+- [x] Gate passa: `npx vitest run src/lib/agents/researcher.test.ts`
 
 **Tests**: unit
 **Gate**: quick
