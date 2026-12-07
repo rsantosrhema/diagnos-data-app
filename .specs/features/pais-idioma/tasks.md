@@ -303,9 +303,9 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: lead salvo com `pais: "CA"` é lido com `pais: "CA"`.
-- [ ] Teste: lead salvo sem `pais` (formato antigo) é lido com `pais: "BR"`.
-- [ ] Gate passa: `npx vitest run src/lib/lead-storage.test.ts`
+- [x] Teste: lead salvo com `pais: "CA"` é lido com `pais: "CA"`.
+- [x] Teste: lead salvo sem `pais` (formato antigo) é lido com `pais: "BR"`.
+- [x] Gate passa: `npx vitest run src/lib/lead-storage.test.ts`
 
 **Tests**: unit
 **Gate**: quick
