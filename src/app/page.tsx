@@ -71,6 +71,7 @@ export default function HomePage() {
   }
 
   function handleCountryChange(code: PaisCode) {
+    if (code === form.pais) return;
     setForm((prev) => ({ ...prev, pais: code, state: "", city: "" }));
     setErrors((prev) => ({
       ...prev,

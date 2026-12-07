@@ -339,6 +339,21 @@ describe("HomePage - país do lead", () => {
     expect(getSelect("Cidade").value).toBe("");
   });
 
+  it("recolher o mesmo país mantém Estado e Cidade preenchidos", async () => {
+    renderPage();
+
+    chooseState("SP");
+    await screen.findByRole("option", { name: "Campinas" });
+    chooseCity("Campinas");
+
+    chooseCountry("bras", "Brasil");
+
+    expect(getPaisInput().value).toBe("Brasil");
+    expect(getSelect("Estado").value).toBe("SP");
+    expect(getSelect("Cidade").value).toBe("Campinas");
+    expect(screen.getByRole("option", { name: "Campinas" })).toBeTruthy();
+  });
+
   it("enviar Canadá sem cidade mostra erro e não chama o servidor", async () => {
     const api = await import("@/lib/api/client");
     renderPage();
