@@ -2,6 +2,7 @@ import { marketAnalysisSchema, type MarketAnalysis } from "./types";
 import { loadSegmentSkill } from "./segment-skills";
 import { sanitizeUntrusted } from "./sanitize";
 import { generateValidatedJson } from "./llm-json";
+import { resolveResearchLocale } from "./research-locale";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { LanguageModel } from "ai";
 
@@ -185,6 +186,10 @@ function sanitizeLocalizacao(valor: string): string {
   return sanitizeUntrusted(valor, MAX_LOCATION_LEN).replace(/\s+/g, " ").trim();
 }
 
+function hasCidade(empresa: AgentPayload["empresa"]): boolean {
+  return typeof empresa.cidade === "string" && sanitizeLocalizacao(empresa.cidade) !== "";
+}
+
 function hasLocalizacao(empresa: AgentPayload["empresa"]): boolean {
   if (!("cidade" in empresa) || !("estado" in empresa)) return false;
 
@@ -231,10 +236,23 @@ function buildAnalystPrompt(
     "REGRA: `impacto_negocio`, `recomendacao_curta`, `diferencial` e `oportunidade_principal` devem ter no máximo 300 caracteres; `posicionamento_setor` no máximo 500.",
   ];
 
-  const localizacao = hasLocalizacao(payload.empresa);
-  if (localizacao) {
+  const locale = resolveResearchLocale(payload);
+
+  if (locale.idioma !== "pt-BR") {
     instrucoes.push(
-      "REGRA: priorize concorrentes que atuam na mesma cidade/UF da empresa (campos `cidade` e `estado` em <dados_empresa>); quando o concorrente for de outra região, diga isso em `contexto`.",
+      `REGRA: as evidências de mercado podem estar em ${locale.idiomaNome}; escreva todos os campos de saída em português do Brasil, mantendo nomes próprios de empresas como aparecem na fonte.`,
+    );
+  }
+
+  if (locale.isBrasil) {
+    if (hasLocalizacao(payload.empresa)) {
+      instrucoes.push(
+        "REGRA: priorize concorrentes que atuam na mesma cidade/UF da empresa (campos `cidade` e `estado` em <dados_empresa>); quando o concorrente for de outra região, diga isso em `contexto`.",
+      );
+    }
+  } else if (hasCidade(payload.empresa)) {
+    instrucoes.push(
+      "REGRA: priorize concorrentes que atuam na mesma cidade e país da empresa (campos `cidade` e `pais` em <dados_empresa>); quando o concorrente for de outra cidade ou país, diga isso em `contexto`.",
     );
   }
 

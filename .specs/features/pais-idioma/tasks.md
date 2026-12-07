@@ -594,11 +594,11 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: payload CA → prompt contém `"podem estar em inglês"` e `"português do Brasil"`.
-- [ ] Teste: payload CA com cidade → prompt contém a regra de "mesma cidade e país"; sem cidade → não contém.
-- [ ] Teste: payload BR (antigo) → prompt **não** contém a regra de idioma e mantém a regra de cidade/UF atual quando há cidade e estado.
-- [ ] Teste: payload CA não contém a regra BR de "cidade/UF".
-- [ ] Gate passa: `npx vitest run src/lib/agents/analyst.test.ts`
+- [x] Teste: payload CA → prompt contém `"podem estar em inglês"` e `"português do Brasil"`.
+- [x] Teste: payload CA com cidade → prompt contém a regra de "mesma cidade e país"; sem cidade → não contém.
+- [x] Teste: payload BR (antigo) → prompt **não** contém a regra de idioma e mantém a regra de cidade/UF atual quando há cidade e estado.
+- [x] Teste: payload CA não contém a regra BR de "cidade/UF".
+- [x] Gate passa: `npx vitest run src/lib/agents/analyst.test.ts`
 
 **Tests**: unit
 **Gate**: quick
