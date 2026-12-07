@@ -686,10 +686,10 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: lead `{ city: "São Paulo", state: "SP" }` mostra "São Paulo/SP" (modos `public` e `manager`).
-- [ ] Teste: lead `{ city: "Toronto", state: null, pais: "CA" }` mostra "Toronto, Canadá".
-- [ ] Teste: lead sem localização não mostra a linha.
-- [ ] Gate passa: `npx vitest run src/components/portal/DiagnosticPortal.test.tsx`
+- [x] Teste: lead `{ city: "São Paulo", state: "SP" }` mostra "São Paulo/SP" (modos `public` e `manager`).
+- [x] Teste: lead `{ city: "Toronto", state: null, pais: "CA" }` mostra "Toronto, Canadá".
+- [x] Teste: lead sem localização não mostra a linha.
+- [x] Gate passa: `npx vitest run src/components/portal/DiagnosticPortal.test.tsx`
 
 **Tests**: unit
 **Gate**: quick
