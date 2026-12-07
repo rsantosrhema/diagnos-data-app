@@ -3,6 +3,7 @@ import { sanitizeUntrusted } from "./sanitize";
 import type { Exa } from "exa-js";
 import type {
   MarketResearch,
+  ResearchFeedback,
   ResearchResult,
   ResearchSection,
 } from "./types";
@@ -76,10 +77,31 @@ function buildSection(
   return { key, query, results, status, ...(error ? { error } : {}) };
 }
 
+function applyFeedback(
+  queries: { key: SectionKey; query: string }[],
+  feedback: ResearchFeedback | undefined,
+): { key: SectionKey; query: string }[] {
+  if (!feedback) return queries;
+
+  const porKey = new Map<SectionKey, string>();
+  for (const sugestao of feedback.queries_sugeridas) {
+    if (!porKey.has(sugestao.key)) porKey.set(sugestao.key, sugestao.query);
+  }
+
+  return queries.map((item) =>
+    porKey.has(item.key) ? { key: item.key, query: porKey.get(item.key)! } : item,
+  );
+}
+
 export function createResearcherAgent({ exa }: { exa: Pick<Exa, "search"> }) {
   return {
-    async run(payload: AgentPayload): Promise<MarketResearch> {
-      const queries = buildQueries(payload);
+    async run(
+      payload: AgentPayload,
+      options?: { feedback?: ResearchFeedback },
+    ): Promise<MarketResearch> {
+      const feedback = options?.feedback;
+      const queries = applyFeedback(buildQueries(payload), feedback);
+      const descartar = new Set(feedback?.descartar_fontes ?? []);
 
       const settled = await Promise.allSettled(
         queries.map(({ query }) =>
@@ -101,7 +123,9 @@ export function createResearcherAgent({ exa }: { exa: Pick<Exa, "search"> }) {
                 : "erro desconhecido";
           return buildSection(key, query, "erro", [], sanitizeUntrusted(reason, 200));
         }
-        const results = outcome.value.results.map(mapResult);
+        const results = outcome.value.results
+          .map(mapResult)
+          .filter((result) => !descartar.has(result.url));
         return buildSection(key, query, "ok", results);
       });
 

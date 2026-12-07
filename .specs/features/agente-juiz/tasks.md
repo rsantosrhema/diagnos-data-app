@@ -518,9 +518,9 @@ T24 → T25
 
 **Done when**:
 
-- [ ] `researcher.test.ts` passa sem edição
-- [ ] Mudança em `researcher.ts` limitada à assinatura de `run` e a dois trechos (troca de query, filtro de URL)
-- [ ] Gate passa
+- [x] `researcher.test.ts` passa sem edição
+- [x] Mudança em `researcher.ts` limitada à assinatura de `run` e a dois trechos (troca de query, filtro de URL)
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
