@@ -115,7 +115,12 @@ export const judgeCriterionIdSchema = z.enum(JUDGE_CRITERION_IDS);
 
 export const judgeLlmOutputSchema = z
   .object({
-    empresa_identificada: z.string().max(200).nullable(),
+    empresa_identificada: z
+      .string()
+      .max(200)
+      .nullish()
+      .catch(null)
+      .transform((valor) => valor ?? null),
     notas: z
       .array(
         z
@@ -148,7 +153,7 @@ export const judgeLlmOutputSchema = z
           })
           .strict(),
       )
-      .max(10),
+      .transform((problemas) => problemas.slice(0, 10)),
     feedback_pesquisador: z
       .object({
         instrucoes: clampedString(1000),
@@ -161,8 +166,10 @@ export const judgeLlmOutputSchema = z
               })
               .strict(),
           )
-          .max(4),
-        descartar_fontes: z.array(z.string()).max(20),
+          .transform((queries) => queries.slice(0, 4)),
+        descartar_fontes: z
+          .array(z.string())
+          .transform((fontes) => fontes.slice(0, 20)),
       })
       .strict(),
     veredito_sugerido: z.enum(["aprovado", "reprovado"]),

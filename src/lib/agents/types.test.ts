@@ -457,14 +457,37 @@ describe("judgeLlmOutputSchema", () => {
     ).toBe(false);
   });
 
-  it("rejeita mais de 4 queries sugeridas", () => {
+  it("corta mais de 4 queries sugeridas para 4", () => {
     const queries = Array.from({ length: 5 }, () => ({ key: "concorrentes", query: "q" }));
-    expect(
-      judgeLlmOutputSchema.safeParse({
-        ...OUTPUT,
-        feedback_pesquisador: { ...OUTPUT.feedback_pesquisador, queries_sugeridas: queries },
-      }).success,
-    ).toBe(false);
+    const parsed = judgeLlmOutputSchema.safeParse({
+      ...OUTPUT,
+      feedback_pesquisador: { ...OUTPUT.feedback_pesquisador, queries_sugeridas: queries },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.feedback_pesquisador.queries_sugeridas).toHaveLength(4);
+    }
+  });
+
+  it("aceita empresa_identificada ausente e corta problemas/descartar_fontes", () => {
+    const { empresa_identificada, ...semEmpresa } = OUTPUT;
+    const parsed = judgeLlmOutputSchema.safeParse({
+      ...semEmpresa,
+      problemas: Array.from({ length: 11 }, () => ({
+        criterio: "coerencia",
+        descricao: "problema",
+      })),
+      feedback_pesquisador: {
+        ...OUTPUT.feedback_pesquisador,
+        descartar_fontes: Array.from({ length: 21 }, (_, i) => `https://fonte-${i}.com`),
+      },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.empresa_identificada).toBeNull();
+      expect(parsed.data.problemas).toHaveLength(10);
+      expect(parsed.data.feedback_pesquisador.descartar_fontes).toHaveLength(20);
+    }
   });
 
   it("corta justificativa de 400 caracteres para 300 em vez de rejeitar", () => {
