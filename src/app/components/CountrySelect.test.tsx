@@ -25,6 +25,7 @@ describe("CountrySelect", () => {
 
     expect(input.value).toBe("Brasil");
     expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(input.getAttribute("aria-controls")).toBeNull();
   });
 
   it("lista todos os países com o Brasil primeiro ao focar", () => {
@@ -36,6 +37,7 @@ describe("CountrySelect", () => {
     expect(options[0].textContent).toBe("Brasil");
     expect(input.getAttribute("aria-expanded")).toBe("true");
     expect(input.getAttribute("aria-controls")).toBe("pais-listbox");
+    expect(screen.getByRole("listbox").getAttribute("aria-labelledby")).toBe("pais-label");
   });
 
   it("filtra por nome sem acento e por código", () => {
@@ -49,6 +51,35 @@ describe("CountrySelect", () => {
 
     fireEvent.change(input, { target: { value: "Estados" } });
     expect(screen.getByRole("option", { name: "Estados Unidos" })).toBeTruthy();
+  });
+
+  it("marca aria-selected só no país selecionado", () => {
+    const { input } = renderSelect({ value: "CA" });
+
+    fireEvent.focus(input);
+
+    expect(screen.getByRole("option", { name: "Canadá" }).getAttribute("aria-selected")).toBe(
+      "true",
+    );
+    expect(screen.getByRole("option", { name: "Brasil" }).getAttribute("aria-selected")).toBe(
+      "false",
+    );
+  });
+
+  it("rola a opção ativa para a área visível", () => {
+    const scrollIntoView = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+
+    try {
+      const { input } = renderSelect();
+      fireEvent.focus(input);
+      fireEvent.keyDown(input, { key: "ArrowDown" });
+
+      expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
   });
 
   it("seleciona a opção clicada e fecha a lista", () => {
@@ -129,11 +160,12 @@ describe("CountrySelect", () => {
     fireEvent.focus(input);
     fireEvent.change(input, { target: { value: "zzz" } });
 
-    expect(screen.getByText("Nenhum país encontrado")).toBeTruthy();
+    const empty = screen.getByRole("option", { name: "Nenhum país encontrado" });
+    expect(empty.getAttribute("aria-disabled")).toBe("true");
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.queryByRole("option")).toBeNull();
+    expect(screen.getAllByRole("option")).toHaveLength(1);
   });
 
   it("restaura o nome do país ao sair do campo sem selecionar", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import {
   getCountry,
   searchCountries,
@@ -25,6 +25,14 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
   const options = searchCountries(query);
   const selectedName = getCountry(value)?.nome ?? "";
   const inputValue = open ? query : selectedName;
+  const activeCode = options[activeIndex]?.code;
+
+  useEffect(() => {
+    if (!open || !activeCode) return;
+    document
+      .getElementById(`${listId}-${activeCode}`)
+      ?.scrollIntoView?.({ block: "nearest" });
+  }, [open, activeCode, listId]);
 
   function openList(text: string) {
     setQuery(text);
@@ -85,7 +93,7 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
 
   return (
     <div>
-      <label htmlFor={id} className="rd-label">
+      <label id={`${id}-label`} htmlFor={id} className="rd-label">
         País
       </label>
       <input
@@ -95,12 +103,12 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
         autoComplete="off"
         className={`rd-input ${error ? "error" : ""}`}
         aria-expanded={open}
-        aria-controls={listId}
+        aria-controls={open ? listId : undefined}
         aria-autocomplete="list"
         aria-invalid={error ? true : undefined}
         aria-activedescendant={
-          open && options[activeIndex]
-            ? `${listId}-${options[activeIndex].code}`
+          open && activeCode
+            ? `${listId}-${activeCode}`
             : undefined
         }
         placeholder="Selecione o país"
@@ -111,16 +119,28 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
         onBlur={closeList}
       />
       {open && (
-        <ul id={listId} role="listbox" className="rd-input mt-1 max-h-60 overflow-y-auto p-0">
+        <ul
+          id={listId}
+          role="listbox"
+          aria-labelledby={`${id}-label`}
+          className="rd-input mt-1 max-h-60 overflow-y-auto p-0"
+        >
           {options.length === 0 ? (
-            <li className="px-3 py-2 text-xs text-[#6e6e73]">Nenhum país encontrado</li>
+            <li
+              role="option"
+              aria-disabled="true"
+              aria-selected={false}
+              className="px-3 py-2 text-xs text-[#6e6e73]"
+            >
+              Nenhum país encontrado
+            </li>
           ) : (
             options.map((country, index) => (
               <li
                 key={country.code}
                 id={`${listId}-${country.code}`}
                 role="option"
-                aria-selected={index === activeIndex}
+                aria-selected={country.code === value}
                 className={`cursor-pointer px-3 py-2 text-sm ${
                   index === activeIndex ? "bg-[#f1ecf8]" : ""
                 }`}
