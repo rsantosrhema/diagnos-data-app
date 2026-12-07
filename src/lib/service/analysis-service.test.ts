@@ -1071,6 +1071,53 @@ describe("AnalysisService — agente juiz", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
   });
 
+  it("juiz e Arsenal no mesmo job: loga as etapas dos dois e persiste review e arsenal", async () => {
+    const logEvent = vi.fn().mockResolvedValue(undefined);
+    const upsert = vi.fn().mockResolvedValue(undefined);
+    const researchFn = vi
+      .fn()
+      .mockResolvedValueOnce(research)
+      .mockResolvedValueOnce({ ...research, sources: ["https://exemplo.com/2"] });
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(
+        makeJudgeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3]))),
+      )
+      .mockResolvedValueOnce(makeJudgeAssessment());
+    const commercial = vi.fn().mockResolvedValue(arsenal);
+    const orchestrator = { ...mockOrchestrator({ judge, commercial }), research: researchFn };
+    const generatePdf = mockGeneratePdf();
+
+    const service = createService({
+      queueRepo: baseQueue(),
+      insightsRepo: mockInsightsRepo({ upsert, logEvent }),
+      orchestrator,
+      generatePdf,
+    });
+
+    await service.processNext();
+
+    expect(logEvent.mock.calls.map((call) => call[1])).toEqual([
+      "researcher",
+      "judge",
+      "research_retry",
+      "researcher",
+      "judge",
+      "analyst",
+      "writer",
+      "arsenal",
+      "pdf",
+      "email",
+    ]);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        arsenal,
+        researchReview: expect.objectContaining({ status: "aprovado" }),
+      }),
+    );
+    expect(generatePdf.mock.calls[0]?.[0]?.arsenal).toEqual(arsenal);
+  });
+
   it("juiz lança: loga judge com erro, segue o relatório e arquiva analisado", async () => {
     const logEvent = vi.fn().mockResolvedValue(undefined);
     const upsert = vi.fn().mockResolvedValue(undefined);
