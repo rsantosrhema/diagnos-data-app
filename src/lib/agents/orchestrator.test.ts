@@ -337,11 +337,12 @@ describe("runResearchWithReview", () => {
     expect(result.review.historico[1].erro).toContain("caiu");
   });
 
-  it("pesquisador lança na 2ª: mantém a 1ª pesquisa e baixa confiança", async () => {
+  it("pesquisador lança na 2ª: mantém a 1ª pesquisa, baixa confiança e registra a falha", async () => {
     const payload = makePayload();
     const r1 = researchCom("R1");
     const researchFn = vi.fn().mockResolvedValueOnce(r1).mockRejectedValueOnce(new Error("exa down"));
     const judge = vi.fn().mockResolvedValue(makeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3]))));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const result = await runResearchWithReview(
       { research: researchFn, judge, maxRetries: 2 },
@@ -351,6 +352,10 @@ describe("runResearchWithReview", () => {
     expect(result.research).toBe(r1);
     expect(result.review.status).toBe("baixa_confianca");
     expect(result.review.tentativa_escolhida).toBe(1);
+    expect(result.review.historico).toHaveLength(2);
+    expect(result.review.historico[1].erro).toContain("exa down");
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("pesquisador lança na 1ª: propaga o mesmo erro", async () => {

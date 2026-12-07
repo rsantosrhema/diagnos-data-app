@@ -226,7 +226,14 @@ export async function runResearchWithReview(
     const retryStart = now();
     try {
       research = await deps.research(payload, { feedback });
-    } catch {
+    } catch (err) {
+      console.error("[orchestrator] pesquisador falhou na refação", proximaTentativa, err);
+      historico.push({
+        tentativa: proximaTentativa,
+        score: null,
+        aprovado: null,
+        erro: errorMessage(err),
+      });
       const melhor = melhorJulgado(julgamentos);
       return {
         research: melhor.research,
