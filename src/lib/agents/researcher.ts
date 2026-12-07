@@ -76,8 +76,12 @@ export type ResearcherRunOptions = { feedback?: unknown };
 
 function sanitizeQueryPart(value: string | null | undefined, max = 80): string | null {
   if (typeof value !== "string") return null;
-  // sanitizeUntrusted keeps LF/TAB; collapsing whitespace keeps the query on a single line.
-  const sanitized = sanitizeUntrusted(value, max).replace(/\s+/g, " ").trim();
+  // sanitizeUntrusted keeps LF/TAB; collapsing whitespace keeps the query on a
+  // single line and aspas soltas não quebram o trecho entre aspas da identidade.
+  const sanitized = sanitizeUntrusted(value, max)
+    .replace(/"/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   return sanitized.length > 0 ? sanitized : null;
 }
 
@@ -500,14 +504,10 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         identidade.status,
       ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches - 1));
 
-      const [competitorsSettled, ...round1Outcomes] = await Promise.all([
-        (async () => {
-          await addCompetitors();
-          return null;
-        })(),
+      const [, ...round1Outcomes] = await Promise.all([
+        addCompetitors(),
         ...perguntas1.map((pergunta) => search(pergunta.query, roundOptions)),
       ]);
-      void competitorsSettled;
 
       const consultas: ConsultaPesquisa[] = perguntas1.map((pergunta, index) =>
         toConsulta(1, pergunta, round1Outcomes[index]),

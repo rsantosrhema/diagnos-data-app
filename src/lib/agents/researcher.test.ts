@@ -1191,3 +1191,28 @@ describe("createResearcherAgent — feedback_aplicado nos caminhos de degradaç�
     expect(research.aprofundamento?.feedback_aplicado).toBe(true);
   });
 });
+
+describe("createResearcherAgent — query de identidade (I7)", () => {
+  it("remove aspas do nome para não quebrar o trecho entre aspas da query", async () => {
+    const search = vi.fn(() => Promise.resolve({ results: [] }));
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    await agent.run(
+      makePayload({
+        empresa: {
+          ...makePayload().empresa,
+          nome: 'Corp "Silva" LTDA',
+          cidade: "São Paulo",
+          estado: "SP",
+        },
+      }),
+    );
+
+    const chamadas = search.mock.calls as unknown as [string, { category?: string }][];
+    const identidade = chamadas.find(([, options]) => options.category === "company");
+    expect(identidade?.[0]).toBe('"Corp Silva LTDA" Indústria São Paulo SP Brasil');
+  });
+});
