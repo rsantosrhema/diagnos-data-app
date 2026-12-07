@@ -140,4 +140,119 @@ Critério de aceite do smoke: passos 1–6 OK; o passo 7 pode ser coberto só pe
 
 ## Validation
 
-**Result**: PENDING — plano de validação; o Verifier preenche veredito, evidência `arquivo:linha` e resultado do sensor após o Execute.
+**Result**: PASS
+**Date**: 2026-12-07
+**Diff range**: `origin/dev...HEAD` (T1–T26, 51 arquivos de produção/teste fora de `.specs/`)
+**Verifier**: independente (autor ≠ verificador); nenhuma migration aplicada, nenhum serviço real chamado.
+
+### Gate
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run typecheck` | exit 0 |
+| `npm run lint` | exit 0 (3 warnings `no-page-custom-font` em `src/app/layout.tsx`, fora do diff) |
+| `npm run test` | exit 0: 72 arquivos passam, 1 pulado; 885 testes passam, 1 pulado (o skip já existia) |
+| `npm run build` | exit 0 |
+| `validate_spec.py pais-idioma` | 0 erros, 0 avisos |
+| `validate_tasks.py pais-idioma` | 0 erros, 4 avisos (T2, T3, T10, T26 sem teste, esperado) |
+
+Nenhum teste existente foi removido ou enfraquecido: as linhas removidas nos `*.test.*` só trocam o valor esperado para incluir `pais` (`git diff origin/dev...HEAD -- '*.test.*'`).
+
+### Spec-anchored acceptance criteria
+
+| Req | Resultado esperado do spec | `arquivo:linha` + assertion | Resultado |
+| --- | --- | --- | --- |
+| PAIS-01 | input mostra "Brasil" | `src/app/page.test.tsx:306` `expect(getPaisInput().value).toBe("Brasil")` | ✅ |
+| PAIS-02 | "eua"/"canada"/acento | `src/app/components/CountrySelect.test.tsx:46` (`eua`), `src/lib/geo/countries.test.ts:113,134` | ✅ |
+| PAIS-03 | BR primeiro, resto pt-BR | `src/lib/geo/countries.test.ts:46` `COUNTRIES[0].code).toBe("BR")`; `:45-50` ordem | ✅ |
+| PAIS-04 | Estado + Cidade no BR | `src/app/page.test.tsx:100-116`, `:379` | ✅ |
+| PAIS-05 | sem Estado, Cidade texto vazia | `src/app/page.test.tsx:312-327` | ✅ |
+| PAIS-06 | volta ao BR limpa Cidade | `src/app/page.test.tsx:329-340` | ✅ |
+| PAIS-07 | "Selecione o país" e sem chamada | só `src/app/components/CountrySelect.test.tsx:117` (prop `error`) e `src/lib/schemas/lead.test.ts:171`; nenhum teste de página | ⚠️ gap (ramo inalcançável pela UI, ver F-04) |
+| PAIS-08 | `pais: "CA"`, `state` nulo | `src/app/page.test.tsx:366`, `src/app/api/leads/route.test.ts:143`, `src/lib/service/lead-service.test.ts:355`, `src/lib/repository/lead-repo.test.ts:233` | ✅ |
+| PAIS-09 | 400 com `issues.pais` | `src/app/api/leads/route.test.ts:153` `toHaveProperty("pais")` | ✅ |
+| PAIS-10 | BR sem state → `issues.state` | `src/lib/schemas/lead.test.ts:67`; `src/app/api/leads/route.test.ts` (mutante M6b morto) | ✅ |
+| PAIS-11 | não-BR com state → `issues.state` | `src/app/api/leads/route.test.ts` e `src/lib/schemas/lead.test.ts` (mutante M6 morto) | ✅ |
+| PAIS-12 | omitido = BR | `src/lib/schemas/lead.test.ts:156` `expect(data.pais).toBe("BR")` | ✅ |
+| PAIS-13 | `updateLocation` com pais, 2 caminhos | `src/lib/service/lead-service.test.ts:355,401-440` | ✅ |
+| PAIS-14 | coluna + 2 checks | `supabase/migrations/0019_lead_pais.sql:5-11` conferida por leitura; aplicação fica para o smoke | ✅ (leitura) |
+| PAIS-15 | ≥60, 3 regiões, únicos | `src/lib/geo/countries.test.ts:34,37,54-56` | ✅ |
+| PAIS-16 | CA en, CH de, BE nl | `src/lib/geo/countries.test.ts:76,80,81` | ✅ |
+| PAIS-17 | idioma derivado, sem coluna | `src/lib/screener/agent-payload.test.ts:194`; migration sem `idioma` | ✅ |
+| PAIS-18 | payload com pais/idioma | `src/lib/screener/agent-payload.test.ts:193-201`, `src/lib/service/screen-service.test.ts:377-394` | ✅ |
+| PAIS-19 | ausente/inválido → BR/pt-BR | `src/lib/agents/research-locale.test.ts:33-35` | ✅ |
+| PAIS-20 | queries BR idênticas | `src/lib/agents/researcher.test.ts` (mutante M5 morto por 9 testes); diff de `researcher.ts` não remove linha do ramo BR | ✅ |
+| PAIS-21 | queries no idioma | `src/lib/agents/researcher.test.ts:419-427` | ✅ |
+| PAIS-22 | fallback inglês | `src/lib/agents/research-locale.test.ts:53-55` (`Japan`) | ✅ |
+| PAIS-23 | `userLocation` em toda busca | `src/lib/agents/researcher.test.ts:466,474` | ✅ |
+| PAIS-24 | `locale` no MarketResearch | `src/lib/agents/researcher.test.ts:481`, `src/lib/agents/types.test.ts:142-160` | ✅ |
+| PAIS-25 | instrução de idioma | `src/lib/agents/research-locale.test.ts:81-90` | ✅ |
+| PAIS-26 | regra pt-BR no analista | `src/lib/agents/analyst.test.ts:391,413` | ✅ |
+| PAIS-27 | regra cidade/país | `src/lib/agents/analyst.test.ts:400,406,423,430` | ✅ |
+| PAIS-28 | sanitização | `src/lib/agents/researcher.test.ts:491` (mutante M18 morto); `src/lib/agents/analyst.test.ts:270-281` | ✅ |
+| PAIS-29 | "São Paulo/SP" | `src/lib/geo/location-label.test.ts:6`, `src/components/portal/DiagnosticPortal.test.tsx:229`, `src/lib/report/report-generator.test.ts:429` | ✅ |
+| PAIS-30 | "Toronto, Canadá" | `src/lib/geo/location-label.test.ts:21`, `src/components/portal/DiagnosticPortal.test.tsx:270`, `src/lib/report/report-generator.test.ts:475`, `src/lib/service/analysis-service.test.ts:271`, `src/lib/service/admin-service.test.ts:542` | ✅ |
+| PAIS-31 | só `pais` novo | `src/lib/dto/portal.test.ts:147-154`, `src/lib/service/portal-service.test.ts:292,301` | ✅ |
+
+Placar: 30/31 com evidência; PAIS-07 sem teste de página porque o ramo não é alcançável.
+
+Edge cases do spec: texto sem correspondência (`CountrySelect.test.tsx:98`), blur restaura (`:105`), `idioma` do payload prevalece (`research-locale.test.ts:65-75`), `sessionStorage` antigo vira BR (`lead-storage.test.ts:54,60`), falha do IBGE (`page.test.tsx:146,169` continuam verdes).
+
+### Discrimination sensor
+
+Cópia isolada (`git worktree add --detach`), suíte `src` inteira por mutante, worktree removido e `git status --porcelain` do real igual ao baseline (vazio). 25 mutantes, 25 mortos, 0 sobreviventes.
+
+| Mutante | Arquivo | Descrição | Morto? |
+| --- | --- | --- | --- |
+| M1 | `src/lib/geo/countries.ts` | CA com idioma `fr` | ✅ |
+| M2 | `src/lib/agents/research-locale.ts` | ignora `empresa.pais` | ✅ |
+| M3 | `src/lib/agents/research-locale.ts` | sem fallback `en` | ✅ |
+| M4 | `src/lib/agents/researcher.ts` | sem `userLocation` | ✅ |
+| M5 | `src/lib/agents/researcher.ts` | BR usa o ramo de template | ✅ |
+| M6 / M6b | `src/lib/schemas/lead.ts` | remove cada caso do `superRefine` | ✅ ✅ |
+| M7 | `src/lib/schemas/lead.ts` | sem `.default("BR")` | ✅ |
+| M8 | `src/lib/service/lead-service.ts` | `updateLocation` sem `pais` (2 caminhos) | ✅ |
+| M9 | `src/lib/geo/location-label.ts` | rótulo exige state fora do BR | ✅ |
+| M10 | `src/app/page.tsx` | troca de país não limpa a cidade | ✅ |
+| M11 | `src/lib/agents/analyst.ts` | regra de idioma sempre presente | ✅ |
+| M12 | `src/lib/screener/agent-payload.ts` | idioma fixo pt-BR | ✅ |
+| M13 | `src/lib/service/portal-service.ts` | `pais: null` | ✅ |
+| M14 | `src/lib/geo/countries.ts` | busca sem normalizar acento | ✅ |
+| M15 | `src/app/api/leads/route.ts` | rota não repassa `pais` | ✅ |
+| M16 | `src/lib/repository/lead-repo.ts` | `create` grava sempre BR | ✅ |
+| M17 | `src/lib/agents/analyst.ts` | sem regra de cidade estrangeira | ✅ |
+| M18 | `src/lib/agents/researcher.ts` | cidade sem sanitizar | ✅ |
+| M19 | `src/app/page.tsx` | envia state fora do BR | ✅ |
+| M20 | `src/lib/lead-storage.ts` | default do storage vazio | ✅ |
+| M21 | `src/lib/service/screen-service.ts` | país fixo BR | ✅ |
+| M22 | `src/lib/geo/countries.ts` | BR por último | ✅ |
+| M23 | `src/lib/agents/research-locale.ts` | ignora idioma do payload | ✅ |
+| M24 | `src/lib/agents/researcher.ts` | remove query de concorrentes | ✅ |
+
+### Pontos abertos do desenvolvedor
+
+1. `marketResearchSchema` (`src/lib/agents/types.ts:37`): **não é bug**. `grep -rn marketResearchSchema src` mostra uso só em `*.test.ts` e na inferência do tipo `MarketResearch`; o pipeline real (`orchestrator.ts`, `analysis-service.ts`, `market-insights-repo.ts`) passa o objeto sem `parse` e persiste `research` como `unknown`. O relatório de leads fora do BR não quebra. O `empresa` do schema já divergia do retorno antes da feature (`cidade`/`estado` entravam via spread). Melhoria F-05.
+2. `managerPortalDTOSchema` sem `phone` (`src/lib/dto/portal.ts:61`): **não é bug**. Em `origin/dev` o schema também não declara `phone`; `phone` entra em `portal-service.ts:203` e `stripPii` o remove. O schema só é usado em testes. Melhoria F-06.
+3. `lead-repo.create` com `state?: string | null` (`src/lib/repository/lead-repo.ts:66`): **não é bug**. `?? null` mantém o comportamento, a rota exige `state` por BR no Zod, e o check `leads_state_only_br_check` do banco garante o invariante.
+4. PAIS-07 com combobox que nunca emite vazio: **não é bug de runtime, é requisito vazio**. O guard `!form.pais` em `src/app/page.tsx:88` é inalcançável e não tem teste. Melhoria F-04.
+
+### Achados
+
+Bloqueantes: nenhum.
+
+Melhorias (ordem de severidade):
+
+- **F-01 (média)** `src/app/page.tsx:73`, `src/app/components/CountrySelect.tsx:41`: escolher o país que já está selecionado limpa Estado e Cidade. Cenário: BR, SP, Campinas preenchidos; o lead abre País e clica "Brasil" de novo; `handleCountryChange` zera `state`, `city` e `municipios`. Correção: no início de `handleCountryChange` em `src/app/page.tsx`, adicionar `if (code === form.pais) return;`. Teste novo em `src/app/page.test.tsx`: preencher estado e cidade BR, reescolher "Brasil", esperar Estado e Cidade mantidos.
+- **F-02 (média)** `src/app/components/CountrySelect.tsx:36,63`: Enter num campo recém-focado seleciona a primeira opção, e `onFocus` abre a lista com `activeIndex = 0`. Cenário: lead escolheu Canadá, digitou "Toronto", volta com Shift+Tab ao País e aperta Enter para enviar; seleciona Brasil e (sem F-01) limpa a cidade. Correção: em `openList`, iniciar `activeIndex` no índice do país selecionado (`Math.max(0, options.findIndex(c => c.code === value))` quando `text === ""`) e, no `Enter`, só chamar `select` se o usuário tiver movido o cursor ou digitado (`query !== ""` ou flag `touched`); caso contrário não chamar `preventDefault`.
+- **F-03 (baixa, acessibilidade)** `src/app/components/CountrySelect.tsx:95-125`: (a) `aria-controls` aponta para `#pais-listbox` que não existe com a lista fechada: usar `aria-controls={open ? listId : undefined}`; (b) `<ul role="listbox">` sem nome: adicionar `aria-labelledby` ligando ao `<label>` (dar `id={`${id}-label`}` ao label); (c) "Nenhum país encontrado" é `<li>` sem `role="option"`, filho inválido de listbox: usar `role="option" aria-disabled="true"`; (d) `aria-selected` marca a opção ativa e não a selecionada: usar `aria-selected={country.code === value}` e deixar a ativa só em `aria-activedescendant`; (e) seta para baixo além da área visível (`max-h-60`) não rola: no `useEffect` sobre `activeIndex`, chamar `document.getElementById(...)?.scrollIntoView({ block: "nearest" })`.
+- **F-04 (baixa)** `src/app/page.tsx:88` e spec PAIS-07: o guard não é alcançável pela UI e a matriz do `validation.md` §1 aponta um teste de página que não existe. Correção: ou remover a linha 88 e reescrever PAIS-07 no spec como "o servidor rejeita `pais` ausente de lista com 400 `issues.pais`" (já testado em `route.test.ts:147`), ou manter o guard como defesa e marcar PAIS-07 como "defensivo, sem teste de UI".
+- **F-05 (baixa)** `src/lib/agents/types.ts:37-48`: `marketResearchSchema.empresa` não declara `cidade`, `estado`, `pais`, `idioma`, que o `researcher` devolve; hoje inócuo (schema só em testes). Se algum dia o schema for usado em runtime (F2/F3) o `.strict()` rejeita o retorno do próprio researcher para qualquer lead. Correção: acrescentar `cidade`, `estado`, `pais`, `idioma` como `z.string().nullable().optional()` em `empresa`, e um teste em `src/lib/agents/types.test.ts` que parseia a saída de `createResearcherAgent().run` com payload CA. Avisar a F2/F3 na integração.
+- **F-06 (baixa)** `src/lib/dto/portal.ts:61`: `managerPortalDTOSchema` omite `phone` que `getForManager` devolve (pré-existente, inócuo). Correção: acrescentar `phone: z.string()` ao `.extend` e ajustar `src/lib/dto/portal.test.ts:242-275`.
+- **F-07 (baixa)** `src/lib/agents/researcher.ts:35-41`: `nome` da empresa entra na query de concorrentes sem `sanitizeLocationPart` (igual ao ramo BR, que a feature não pode mudar). Fora do ramo BR dá para sanitizar sem quebrar PAIS-20: passar `nome: sanitizeLocationPart(nome) ?? nome` ao `template.concorrentes`.
+- **F-08 (baixa)** `src/lib/agents/research-locale.ts:30-33`: se o payload tem `pais: "BR"` e `idioma` divergente (ex.: `"en"`), o analista recebe a regra "evidências em inglês" enquanto as queries saem em português. Caso só ocorre com payload adulterado; opcional: aplicar o `idioma` do payload só quando `pais !== "BR"`.
+
+### Revisão de arquitetura e segurança (AGENTS.md §7–§12)
+
+Sem achados. `leadSchema` segue `.strict()` com `pais` por `z.enum(PAIS_CODES)`; rota `/api/leads` não mudou a verificação de chave; erros 400 usam `issues` achatados; nenhuma env nova; `countries.ts`, `location-label.ts`, `research-locale.ts` e `research-query-templates.ts` são puros, com named exports; nenhum dado do lead entra nas linhas `REGRA:` do analista; `idioma` do payload só passa por regex BCP-47 antes de entrar em prompt; ramo BR do `researcher.ts` sem diff de string; só `location-label.ts` formata `Cidade/UF` (`grep` em `src` confirma); migration sem dado sensível e igual em estilo à 0018 (não idempotente, como ela).
+
+Checklist de DoD (§12): lint/build/test verdes; nada em `main`; migration `0019` criada e **não aplicada** (checkbox da T2 aberto de propósito); verificação na URL dev e smoke real ficam para a integração.
