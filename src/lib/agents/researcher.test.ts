@@ -1522,6 +1522,25 @@ describe("createResearcherAgent com país", () => {
     }
   });
 
+  it("envia userLocation em toda busca do deep research, inclusive domínio e rodadas (PAIS-23)", async () => {
+    const { agent, search } = agentComDeepResearch();
+
+    await agent.run(payloadComPais("CA", { dominio_email: "acme.ca" }));
+
+    const options = (search.mock.calls as unknown as [string, Record<string, unknown>][]).map(
+      ([, value]) =>
+        value as { userLocation?: string; category?: string; includeDomains?: string[] },
+    );
+
+    // identidade + domínio + 3 bases + concorrentes + 3 da rodada 1 + 1 da rodada 2
+    expect(options).toHaveLength(10);
+    expect(options.some((option) => option.category === "company")).toBe(true);
+    expect(options.some((option) => option.includeDomains?.includes("acme.ca"))).toBe(true);
+    for (const option of options) {
+      expect(option.userLocation).toBe("CA");
+    }
+  });
+
   it("inclui o locale no MarketResearch (PAIS-24)", async () => {
     const research = await runWith(payloadComPais("CA"));
 
