@@ -56,6 +56,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: M22 src/lib/agents/orchestrator.ts:92 (tests)
 - last seen: 2026-12-07T21:45:13Z
 
+### L-009 - When a spec says an option goes on every external search call, assert it in one test per call type (identity, domain, base, rounds) with the LLM and corporate-domain paths enabled, not only on the default path
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `agents` · harmful: 0
+- features: integracao-f1-f2-f3
+- evidence: mutants M3,M4 researcher.ts userLocation (agents)
+- last seen: 2026-12-07T22:22:57Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

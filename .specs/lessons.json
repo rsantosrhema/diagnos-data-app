@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 9,
+  "next_id": 10,
   "lessons": [
     {
       "id": "L-002",
@@ -130,6 +130,24 @@
       ],
       "created": "2026-12-07T21:45:13Z",
       "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-009",
+      "key": "surviving_mutant::when a spec says an option goes on every external search call assert it in one test per call type identity domain base rounds with the llm and corporate domain paths enabled not only on the default path",
+      "text": "When a spec says an option goes on every external search call, assert it in one test per call type (identity, domain, base, rounds) with the LLM and corporate-domain paths enabled, not only on the default path",
+      "signal": "surviving_mutant",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "integracao-f1-f2-f3"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutants M3,M4 researcher.ts userLocation (agents)"
+      ],
+      "created": "2026-12-07T22:22:57Z",
+      "last_seen": "2026-12-07T22:22:57Z"
     }
   ]
 }
