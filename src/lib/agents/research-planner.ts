@@ -62,7 +62,10 @@ export type Synthesis = z.infer<typeof synthesisSchema>;
 export type GenerateFn = NonNullable<GenerateValidatedJsonOptions<unknown>["generate"]>;
 
 function cleanLine(value: string): string {
-  return sanitizeUntrusted(value, MAX_PLANNED_TEXT_CHARS).replace(/\s+/g, " ").trim();
+  return sanitizeUntrusted(value, MAX_PLANNED_TEXT_CHARS)
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_PLANNED_TEXT_CHARS);
 }
 
 export function sanitizePlannedQueries(

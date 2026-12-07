@@ -120,7 +120,7 @@ export function formatEvidence(
   for (const [index, item] of items.entries()) {
     const title = cleanLine(item.title, MAX_TITLE_CHARS);
     const url = cleanLine(item.url, MAX_URL_CHARS);
-    const text = sanitizeUntrusted(item.text, MAX_TEXT_CHARS);
+    const text = sanitizeUntrusted(item.text, MAX_TEXT_CHARS).slice(0, MAX_TEXT_CHARS);
     const block = `[${index + 1}] ${title} (${url})\n${text}`;
     const addition = blocks.length === 0 ? block.length : block.length + 2;
 
