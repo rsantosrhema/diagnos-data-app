@@ -20,6 +20,7 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
+  const [touched, setTouched] = useState(false);
 
   const options = searchCountries(query);
   const selectedName = getCountry(value)?.nome ?? "";
@@ -28,12 +29,16 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
   function openList(text: string) {
     setQuery(text);
     setOpen(true);
-    setActiveIndex(0);
+    setTouched(false);
+    const all = searchCountries("");
+    const selectedIndex = all.findIndex((country) => country.code === value);
+    setActiveIndex(text === "" && selectedIndex >= 0 ? selectedIndex : 0);
   }
 
   function closeList() {
     setOpen(false);
     setQuery("");
+    setTouched(false);
     setActiveIndex(0);
   }
 
@@ -44,11 +49,13 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     openList(event.target.value);
+    setTouched(true);
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
+      setTouched(true);
       if (!open) {
         openList("");
         return;
@@ -64,7 +71,7 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
 
     if (event.key === "Enter") {
       const active = options[activeIndex];
-      if (open && active) {
+      if (open && active && touched) {
         event.preventDefault();
         select(active);
       }

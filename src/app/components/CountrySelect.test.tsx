@@ -3,6 +3,7 @@ import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import CountrySelect from "./CountrySelect";
+import { COUNTRIES } from "@/lib/geo/countries";
 
 function renderSelect(props: Partial<React.ComponentProps<typeof CountrySelect>> = {}) {
   const onChange = vi.fn();
@@ -75,6 +76,39 @@ describe("CountrySelect", () => {
     fireEvent.focus(input);
     fireEvent.keyDown(input, { key: "ArrowUp" });
     expect(input.getAttribute("aria-activedescendant")).toBe("pais-listbox-BR");
+  });
+
+  it("ao focar, deixa o país selecionado ativo na lista", () => {
+    const { input } = renderSelect({ value: "CA" });
+
+    fireEvent.focus(input);
+
+    expect(input.getAttribute("aria-activedescendant")).toBe("pais-listbox-CA");
+  });
+
+  it("Enter sem digitar nem navegar não troca o país selecionado", () => {
+    const { input, onChange } = renderSelect({ value: "CA" });
+
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.blur(input);
+    expect(input.value).toBe("Canadá");
+  });
+
+  it("Enter depois de navegar seleciona o país seguinte ao selecionado", () => {
+    const { input, onChange } = renderSelect({ value: "CA" });
+    const caIndex = COUNTRIES.findIndex((country) => country.code === "CA");
+    const next = COUNTRIES[caIndex + 1];
+
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith(next.code);
   });
 
   it("fecha com Escape e restaura o nome do país selecionado", () => {
