@@ -318,6 +318,8 @@ export function createAgentOrchestrator(deps: {
         research,
         analysis,
         insights,
+        // O review segue opcional aqui para preservar o contrato do teste antigo de
+        // createAgentOrchestrator (sem judge); o serviço usa review obrigatório.
         ...(deps.judge ? { review } : {}),
       };
     },

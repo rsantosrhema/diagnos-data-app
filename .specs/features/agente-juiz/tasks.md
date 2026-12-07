@@ -150,7 +150,7 @@ T24 → T25
 - Todas notas 5 → `{ score: 100, aprovado: true, gatesReprovados: [] }`.
 - Todas 4 → score 80, aprovado.
 - Todas 3 → score 60, reprovado, `gatesReprovados: []`.
-- Todas 5 e `identidade_empresa` = 2 → score 90, reprovado, `gatesReprovados: ["identidade_empresa"]`.
+- Todas 5 e `identidade_empresa` = 2 → score 85, reprovado, `gatesReprovados: ["identidade_empresa"]`.
 - Todas 5 e `relevancia_diagnostico` = 2 → reprovado por gate.
 - Todas 4 e `clareza` = 0 → score 72, aprovado.
 - Critério ausente na lista de notas conta 0.

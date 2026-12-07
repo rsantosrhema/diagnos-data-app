@@ -159,7 +159,7 @@ Tabela da rubrica (`JUDGE_RUBRIC`):
 | `fontes_verificaveis` | Fontes verificáveis | 15 | não | Há URLs de fontes identificáveis e confiáveis que sustentam as afirmações? |
 | `relevancia_diagnostico` | Relevância para o diagnóstico de dados | 20 | sim | As evidências ajudam a explicar dores de maturidade de dados do lead (DAMA-DMBOK2)? |
 
-Exemplos de decisão (vão para os testes): todas 5 → 100, aprovado. Todas 4 → 80, aprovado. Todas 3 → 60, reprovado (limiar). Todas 5 exceto `identidade_empresa` = 2 → 90, reprovado (gate). Todas 4 exceto `clareza` = 0 → 72, aprovado.
+Exemplos de decisão (vão para os testes): todas 5 → 100, aprovado. Todas 4 → 80, aprovado. Todas 3 → 60, reprovado (limiar). Todas 5 exceto `identidade_empresa` = 2 → 85, reprovado (gate). Todas 4 exceto `clareza` = 0 → 72, aprovado.
 
 ### `types.ts` (alterado, aditivo)
 
@@ -334,7 +334,7 @@ export async function runResearchWithReview(
 ): Promise<{ research: MarketResearch; review: ResearchReview }>;
 ```
 
-`createAgentOrchestrator` ganha `judge?` e `maxRetries?` (padrão 2) nas deps e usa `runResearchWithReview`; `AgentOutput` ganha `review: ResearchReview`. Quando `review.status === "baixa_confianca"`, chama `analyst.run({ research, payload, review })`; senão `analyst.run({ research, payload })`.
+`createAgentOrchestrator` ganha `judge?` e `maxRetries?` (padrão 2) nas deps e usa `runResearchWithReview`; `AgentOutput` ganha `review: ResearchReview`. **Desvio registrado (iteração de validação):** no `createAgentOrchestrator` o `review` fica **opcional** (`review?: ResearchReview`) e só é incluído quando há `judge`, porque o teste antigo compara a saída inteira com `toEqual({ research, analysis, insights })` e o spec proíbe alterar asserções antigas. O `AgentOutput` interno do serviço (`analysis-service.ts`) mantém `review` obrigatório; ao ligar o orquestrador à produção, tornar o campo obrigatório e atualizar o teste antigo. Quando `review.status === "baixa_confianca"`, chama `analyst.run({ research, payload, review })`; senão `analyst.run({ research, payload })`.
 
 Montagem do `ResearchReview`:
 - `status = aprovado`: tentativa aprovada; `score`/`notas` dela; `problemas` = descrições do output dela.
