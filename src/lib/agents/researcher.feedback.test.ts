@@ -131,3 +131,151 @@ describe("researcher com feedback do juiz", () => {
     expect(research.sources).toEqual(["https://certa.com"]);
   });
 });
+
+describe("researcher com feedback do juiz — pesquisador da F2 (T24)", () => {
+  const PLANO = {
+    identidade_confere: "incerto",
+    justificativa_identidade: "sem evidência",
+    perguntas: [
+      { tema: "Regulação", pergunta: "Qual a regulação?", query: "regulação indústria Brasil 2026" },
+      { tema: "Tendências", pergunta: "Quais tendências?", query: "tendências dados indústria 2026" },
+      { tema: "Benchmark", pergunta: "Qual o benchmark?", query: "benchmark dados indústria 2026" },
+    ],
+  };
+  const LACUNAS = {
+    achados: [],
+    lacunas: [],
+    novas_buscas: [{ tema: "Custos", pergunta: "Qual o custo?", query: "custo dados indústria 2026" }],
+  };
+  const SINTESE = {
+    achados: [
+      { tema: "Regulação", pergunta: "Qual a regulação?", achado: "Achado da fonte boa.", fontes: ["https://boa.com"] },
+      { tema: "Custos", pergunta: "Qual o custo?", achado: "Achado da fonte descartada.", fontes: ["https://errada.com"] },
+    ],
+    lacunas: [],
+  };
+
+  function deepAgent(searchMock: ReturnType<typeof vi.fn>) {
+    const prompts: string[] = [];
+    const generate = vi.fn(async ({ prompt }: { prompt: string }) => {
+      prompts.push(prompt);
+      const json = prompt.includes("Planeje a pesquisa profunda")
+        ? PLANO
+        : prompt.includes("Analise as evidências coletadas")
+          ? LACUNAS
+          : SINTESE;
+      return { text: JSON.stringify(json), finishReason: "stop" };
+    });
+    const agent = createResearcherAgent({
+      exa: { search: searchMock } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      loadSkill: () => ({ metodologia: "deep-research@1", conteudo: "metodologia" }),
+      loadSegmentSkill: () => "skill",
+      log: () => {},
+    });
+    return { agent, prompts };
+  }
+
+  function resultadosMistos() {
+    return Promise.resolve({
+      results: [
+        { title: "Errada", url: "https://errada.com", text: "ruído", highlights: ["ruído"] },
+        { title: "Boa", url: "https://boa.com", text: "útil", highlights: ["útil"] },
+      ],
+    });
+  }
+
+  it("leva o feedback aos prompts de planejamento e lacunas e marca feedback_aplicado", async () => {
+    const searchMock = vi.fn(resultadosMistos);
+    const { agent, prompts } = deepAgent(searchMock);
+
+    const research = await agent.run(makePayload(), {
+      feedback: makeFeedback({ instrucoes: "buscar concorrentes locais de Corp" }),
+    });
+
+    const planner = prompts.find((p) => p.includes("Planeje a pesquisa profunda"))!;
+    const gaps = prompts.find((p) => p.includes("Analise as evidências coletadas"))!;
+    expect(planner).toContain("buscar concorrentes locais de Corp");
+    expect(gaps).toContain("buscar concorrentes locais de Corp");
+    expect(research.aprofundamento?.feedback_aplicado).toBe(true);
+  });
+
+  it("fonte descartada não chega às evidências do LLM, aos achados nem a sources", async () => {
+    const searchMock = vi.fn(resultadosMistos);
+    const { agent, prompts } = deepAgent(searchMock);
+
+    const research = await agent.run(makePayload(), {
+      feedback: makeFeedback({ descartar_fontes: ["https://errada.com"] }),
+    });
+
+    for (const prompt of prompts) {
+      expect(prompt).not.toContain("<evidencias_web>\n[1] Errada");
+      expect(prompt).not.toMatch(/\(https:\/\/errada\.com\)/);
+    }
+    const achados = research.aprofundamento!.achados;
+    expect(achados.flatMap((a) => a.fontes)).not.toContain("https://errada.com");
+    expect(achados.map((a) => a.achado)).toContain("Achado da fonte boa.");
+    expect(research.sources).not.toContain("https://errada.com");
+    for (const consulta of research.aprofundamento!.consultas) {
+      expect(consulta.resultados.map((r) => r.url)).not.toContain("https://errada.com");
+    }
+  });
+
+  it("query sugerida é sanitizada antes de ir ao Exa", async () => {
+    const searchMock = vi.fn().mockResolvedValue({ results: [] });
+
+    await createResearcherAgent({
+      exa: { search: searchMock } as unknown as Pick<Exa, "search">,
+    }).run(makePayload(), {
+      feedback: makeFeedback({
+        queries_sugeridas: [{ key: "segmento", query: "dados\nindústria\u0001 \"Recife\"" }],
+      }),
+    });
+
+    const queries = searchMock.mock.calls.map((c) => c[0] as string);
+    expect(queries).toContain("dados indústria Recife");
+    for (const query of queries) {
+      expect(query).not.toMatch(/[\n\r\u0000-\u001F]/);
+    }
+  });
+
+  it("feedback fora do contrato não troca queries nem descarta fontes", async () => {
+    const semFeedback = vi.fn().mockResolvedValue({ results: [] });
+    await createResearcherAgent({
+      exa: { search: semFeedback } as unknown as Pick<Exa, "search">,
+    }).run(makePayload());
+
+    const comFeedbackInvalido = vi.fn().mockResolvedValue({ results: [] });
+    await createResearcherAgent({
+      exa: { search: comFeedbackInvalido } as unknown as Pick<Exa, "search">,
+    }).run(makePayload(), {
+      feedback: { queries_sugeridas: [{ key: "segmento", query: "não deve ser usada" }] },
+    });
+
+    expect(comFeedbackInvalido.mock.calls.map((c) => c[0])).toEqual(
+      semFeedback.mock.calls.map((c) => c[0]),
+    );
+  });
+
+  it("query sugerida para lead estrangeiro mantém userLocation do país (F1)", async () => {
+    const searchMock = vi.fn().mockResolvedValue({ results: [] });
+
+    await createResearcherAgent({
+      exa: { search: searchMock } as unknown as Pick<Exa, "search">,
+    }).run(
+      makePayload({ empresa: { ...makePayload().empresa, pais: "CA", cidade: "Toronto" } }),
+      {
+        feedback: makeFeedback({
+          queries_sugeridas: [{ key: "concorrentes", query: "Corp competitors Toronto" }],
+        }),
+      },
+    );
+
+    const chamada = searchMock.mock.calls.find((c) => c[0] === "Corp competitors Toronto");
+    expect(chamada?.[1]).toEqual(expect.objectContaining({ userLocation: "CA" }));
+    for (const [, options] of searchMock.mock.calls) {
+      expect(options).toEqual(expect.objectContaining({ userLocation: "CA" }));
+    }
+  });
+});

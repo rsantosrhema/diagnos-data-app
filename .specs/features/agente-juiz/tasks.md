@@ -789,14 +789,16 @@ T24 → T25
 
 **Done when**:
 
-- [ ] `researcher.feedback.test.ts` passa contra o pesquisador de F2 (ajustar só o mock do Exa se F2 mudou o cliente, nunca as asserções de contrato)
-- [ ] `researcher.test.ts` de F2 passa
-- [ ] Gate passa
+- [x] `researcher.feedback.test.ts` passa contra o pesquisador de F2 (ajustar só o mock do Exa se F2 mudou o cliente, nunca as asserções de contrato)
+- [x] `researcher.test.ts` de F2 passa
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
 
 **Commit**: `fix(agents): contrato de feedback do pesquisador após F2`
+
+**Integração**: F2 só levava o feedback aos prompts (`formatFeedback`). A mescla reaplicou a semântica da F3 sobre a estrutura da F2: `researchFeedbackSchema.safeParse` em runtime (o tipo do run continua `unknown`), troca de query por `key` nas buscas base e de concorrentes (query sanitizada, nunca na busca de identidade), e `descartar_fontes` filtrado dentro do wrapper de busca, cobrindo identidade, base, concorrentes e as duas rodadas. Única mudança no teste de contrato original: a contagem de chamadas ignora a busca de identidade (`category: "company"`). Testes novos cobrem o caminho com LLM, sanitização, feedback fora do contrato e lead estrangeiro.
 
 ---
 
