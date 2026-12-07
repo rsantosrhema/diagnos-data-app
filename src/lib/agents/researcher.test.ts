@@ -1134,3 +1134,57 @@ describe("createResearcherAgent — consultas com o nome em nao_encontrada (I2)"
     );
   });
 });
+
+describe("createResearcherAgent — feedback_aplicado nos caminhos de degradação (I3)", () => {
+  it("planner falha: registra feedback_aplicado true com falha_llm", async () => {
+    const generate = vi.fn(async () => {
+      throw new Error("LLM fora do ar");
+    });
+    const { agent } = agentComDeepResearch({ generate: generate as never });
+
+    const research = await agent.run(makePayload(), { feedback: "empresa errada" });
+
+    expect(research.aprofundamento?.encerramento).toBe("falha_llm");
+    expect(research.aprofundamento?.rodadas).toBe(0);
+    expect(research.aprofundamento?.feedback_aplicado).toBe(true);
+  });
+
+  it("análise de lacunas falha: registra feedback_aplicado true com falha_llm", async () => {
+    let chamadas = 0;
+    const generate = vi.fn(async ({ prompt }: { prompt: string }) => {
+      chamadas += 1;
+      if (chamadas === 1) return { text: JSON.stringify(PLANO_PADRAO), finishReason: "stop" };
+      throw new Error(`falha em ${prompt.slice(0, 10)}`);
+    });
+    const { agent } = agentComDeepResearch({ generate: generate as never });
+
+    const research = await agent.run(makePayload(), { feedback: { motivo: "empresa errada" } });
+
+    expect(research.aprofundamento?.encerramento).toBe("falha_llm");
+    expect(research.aprofundamento?.rodadas).toBe(1);
+    expect(research.aprofundamento?.feedback_aplicado).toBe(true);
+  });
+
+  it("prazo estourado: registra feedback_aplicado true com tempo_esgotado", async () => {
+    let current = 1_000;
+    let chamadas = 0;
+    const search = vi.fn(() => {
+      chamadas += 1;
+      if (chamadas === 4) current += 121_000;
+      return Promise.resolve({ results: [] });
+    });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: makeGenerate() as never,
+      now: () => current,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(makePayload(), { feedback: "prazo" });
+
+    expect(research.aprofundamento?.encerramento).toBe("tempo_esgotado");
+    expect(research.aprofundamento?.feedback_aplicado).toBe(true);
+  });
+});
