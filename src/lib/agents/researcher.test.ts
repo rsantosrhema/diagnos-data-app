@@ -482,6 +482,7 @@ describe("createResearcherAgent com país", () => {
     expect(
       marketResearchSchema.shape.locale!.safeParse(research.locale).success,
     ).toBe(true);
+    expect(marketResearchSchema.safeParse(research).success).toBe(true);
   });
 
   it("sanitiza a cidade e mantém a query em uma linha (PAIS-28)", async () => {

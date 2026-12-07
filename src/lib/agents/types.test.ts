@@ -150,6 +150,27 @@ describe("marketResearchSchema", () => {
     }
   });
 
+  it("aceita empresa com localização e idioma que o researcher devolve (F-05)", () => {
+    const parsed = marketResearchSchema.safeParse({
+      ...MARKET_RESEARCH,
+      empresa: {
+        ...MARKET_RESEARCH.empresa,
+        porte: "51 a 200",
+        cidade: "Toronto",
+        estado: null,
+        pais: "CA",
+        idioma: "en",
+      },
+      locale: { pais: "CA", idioma: "en", idiomaBusca: "en" },
+    });
+
+    expect(parsed.success).toBe(true);
+    if (parsed.success) {
+      expect(parsed.data.empresa.pais).toBe("CA");
+      expect(parsed.data.empresa.idioma).toBe("en");
+    }
+  });
+
   it("rejeita locale com chave extra (strict)", () => {
     expect(
       marketResearchSchema.safeParse({

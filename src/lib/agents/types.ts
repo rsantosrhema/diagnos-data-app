@@ -42,6 +42,11 @@ export const marketResearchSchema = z
         faturamento: z.string().nullable(),
         funcionarios: z.string().nullable(),
         nome: z.string().nullable(),
+        porte: z.string().nullable().optional(),
+        cidade: z.string().nullable().optional(),
+        estado: z.string().nullable().optional(),
+        pais: z.string().nullable().optional(),
+        idioma: z.string().nullable().optional(),
       })
       .strict(),
     sections: z.array(researchSectionSchema),
