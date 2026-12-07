@@ -15,6 +15,7 @@ import type {
 import {
   applyLlmVerdict,
   decideIdentity,
+  normalizeForMatch,
   resolveDomainUse,
   scoreCandidate,
   type IdentityCandidate,
@@ -222,6 +223,21 @@ function bestCandidate(
   }
 
   return best;
+}
+
+function dropCompanyQuestions(
+  perguntas: PerguntaPlano[],
+  nome: string | null,
+  status: IdentidadeStatus,
+): PerguntaPlano[] {
+  if (status !== "nao_encontrada" || !nome) return perguntas;
+
+  const alvo = normalizeForMatch(nome);
+  if (!alvo) return perguntas;
+
+  return perguntas.filter(
+    (pergunta) => !normalizeForMatch(`${pergunta.tema} ${pergunta.pergunta} ${pergunta.query}`).includes(alvo),
+  );
 }
 
 function toConsulta(
@@ -478,10 +494,11 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       identidade = applyLlmVerdict(identidade, plan.identidade_confere);
       revealIdentityUrls();
 
-      const perguntas1 = sanitizePlannedQueries(plan.perguntas, limits.round1Queries).slice(
-        0,
-        Math.max(0, limits.maxSearches - budget.stats().searches - 1),
-      );
+      const perguntas1 = dropCompanyQuestions(
+        sanitizePlannedQueries(plan.perguntas, limits.round1Queries),
+        payload.empresa.nome,
+        identidade.status,
+      ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches - 1));
 
       const [competitorsSettled, ...round1Outcomes] = await Promise.all([
         (async () => {
@@ -540,10 +557,13 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         0,
         limits.maxSearches - budget.stats().searches,
       );
-      const novas = sanitizePlannedQueries(gaps.novas_buscas, limits.round2Queries).slice(
-        0,
-        buscasRestantes,
+      const novasPedidas = sanitizePlannedQueries(gaps.novas_buscas, limits.round2Queries);
+      const novasPermitidas = dropCompanyQuestions(
+        novasPedidas,
+        payload.empresa.nome,
+        identidade.status,
       );
+      const novas = novasPermitidas.slice(0, buscasRestantes);
 
       if (novas.length === 0) {
         return finish({
@@ -552,7 +572,10 @@ export function createResearcherAgent(deps: ResearcherDeps) {
           consultas,
           achados: filtroLacunas.achados,
           lacunas,
-          encerramento: gaps.novas_buscas.length > 0 ? "orcamento_esgotado" : "completo",
+          encerramento:
+            novasPermitidas.length > 0 && buscasRestantes === 0
+              ? "orcamento_esgotado"
+              : "completo",
           feedback_aplicado: feedback !== null,
           idioma: locale.idioma,
         });
