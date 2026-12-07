@@ -38,7 +38,11 @@ function buildQueries(
     if (nome) {
       foreignQueries.push({
         key: "concorrentes",
-        query: template.concorrentes({ nome, cidade: cidadeSanitizada, pais }),
+        query: template.concorrentes({
+          nome: sanitizeLocationPart(nome) ?? nome,
+          cidade: cidadeSanitizada,
+          pais,
+        }),
       });
     }
 

@@ -485,6 +485,16 @@ describe("createResearcherAgent com país", () => {
     expect(marketResearchSchema.safeParse(research).success).toBe(true);
   });
 
+  it("sanitiza o nome da empresa na query de concorrentes fora do BR (F-07)", async () => {
+    const research = await runWith(
+      payloadComPais("CA", { nome: "Acme\nLabs\u0001" }),
+    );
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toBe("Acme Labs competitors Toronto, Canada data analytics");
+    expect(conc.query).not.toMatch(/[\n\r\u0000-\u001F]/);
+  });
+
   it("sanitiza a cidade e mantém a query em uma linha (PAIS-28)", async () => {
     const research = await runWith(payloadComPais("CA", { cidade: "Toronto\n\u0001" }));
 
