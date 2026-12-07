@@ -15,6 +15,7 @@ export const agentPayloadSchema = z
       faturamento: z.string().nullable(),
       cidade: z.string().nullable().optional(),
       estado: z.string().nullable().optional(),
+      dominio_email: z.string().max(253).nullable().optional(),
     }),
     contexto: z.record(z.string(), z.string()),
     perfil_empresa: z.record(z.string(), z.string()),
