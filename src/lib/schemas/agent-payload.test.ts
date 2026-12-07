@@ -111,4 +111,27 @@ describe("agentPayloadSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it("aceita e preserva empresa.pais e empresa.idioma", () => {
+    const parsed = parseValido(payloadComLocalizacao({ pais: "CA", idioma: "en" }));
+    expect(parsed.empresa.pais).toBe("CA");
+    expect(parsed.empresa.idioma).toBe("en");
+  });
+
+  it("aceita payload antigo sem empresa.pais e empresa.idioma", () => {
+    const parsed = parseValido(payloadComLocalizacao({ cidade: "São Paulo", estado: "SP" }));
+    expect(parsed.empresa.pais).toBeUndefined();
+    expect(parsed.empresa.idioma).toBeUndefined();
+  });
+
+  it("aceita empresa.pais e empresa.idioma nulos", () => {
+    const parsed = parseValido(payloadComLocalizacao({ pais: null, idioma: null }));
+    expect(parsed.empresa.pais).toBeNull();
+    expect(parsed.empresa.idioma).toBeNull();
+  });
+
+  it("rejeita empresa.pais não string", () => {
+    const result = agentPayloadSchema.safeParse(payloadComLocalizacao({ pais: 42 }));
+    expect(result.success).toBe(false);
+  });
 });

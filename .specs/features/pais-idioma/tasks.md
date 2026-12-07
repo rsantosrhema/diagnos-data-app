@@ -233,10 +233,10 @@ Nota: T10 e T18 tocam `screen-service.ts` e T14 e T18 tocam `screen-service.test
 
 **Done when**:
 
-- [ ] Teste: payload com `empresa.pais = "CA"` e `empresa.idioma = "en"` é aceito e preserva os valores.
-- [ ] Teste: payload antigo sem `pais`/`idioma` é aceito.
-- [ ] Teste: `empresa.pais = null` é aceito.
-- [ ] Gate passa: `npx vitest run src/lib/schemas/agent-payload.test.ts`
+- [x] Teste: payload com `empresa.pais = "CA"` e `empresa.idioma = "en"` é aceito e preserva os valores.
+- [x] Teste: payload antigo sem `pais`/`idioma` é aceito.
+- [x] Teste: `empresa.pais = null` é aceito.
+- [x] Gate passa: `npx vitest run src/lib/schemas/agent-payload.test.ts`
 
 **Tests**: unit
 **Gate**: quick
