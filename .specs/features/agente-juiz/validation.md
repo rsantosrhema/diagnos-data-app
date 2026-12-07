@@ -5,9 +5,69 @@
 **Diff range**: `origin/dev...HEAD` (`7b26653..0907d3f`, 25 commits, 36 arquivos fora de `.specs/`)
 **Verifier**: independent worker (author ≠ verifier), escopo T1–T22. T23–T25 ficaram para depois da mescla com F1/F2 e não contam como falha.
 
-**Result**: ❌ FAIL — 2 achados bloqueantes (B1, B2), ambos correções pequenas. Gate verde, 34/34 requisitos do escopo com evidência, sensor 22/25 mortos (3 sobreviventes, 1 equivalente).
+**Result**: ✅ PASS (re-verificação 1 em 2026-12-07, HEAD `42ba8a9`; a 1ª verificação sobre `ea63915` teve 2 bloqueantes, ambos corrigidos)
+
+**Diff da re-verificação**: `ea63915..42ba8a9` (11 commits, 16 arquivos). Escopo: B1, B2, I1–I10 e os mutantes M11 e M22.
+
+## Re-verificação 1
+
+### Gate (completo, em `42ba8a9`)
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run typecheck` | ✅ exit 0 |
+| `npm run lint` | ✅ exit 0 (3 warnings antigos de fonte em `layout.tsx`) |
+| `npm run test` | ✅ 76 arquivos passaram, 1 pulado; **872 passed, 1 skipped** (873); antes 862 passed, delta +10, mesmo `skip` de `origin/dev` |
+| `npm run build` | ✅ exit 0 |
+
+### Achados da 1ª verificação
+
+| ID | Estado | Evidência `file:line` |
+| --- | --- | --- |
+| B1 causa da falha do juiz | ✅ Corrigido | `src/lib/agents/judge.ts:192-196` mensagem `Falha ao julgar a pesquisa de mercado: <causa sanitizada ≤120>`; `src/lib/agents/orchestrator.ts:134` `console.error("[orchestrator] juiz falhou…", tentativa, err)`. Testes: `judge.test.ts:245` `rejects.toThrow(/reasoning_effort inválido/)`, `orchestrator.test.ts:513` `historico[0].erro` contém `causa verificável` |
+| B2 `getJudgeSettings()` fora do job | ✅ Corrigido | `src/app/api/analysis-worker/route.ts:52-58` try/catch, `console.error` e juiz desligado; `getEnv()` volta a falhar dentro do job. Teste: `route.test.ts:178` status 200, `processNext` chamado, `orchestrator.judge` indefinido |
+| I1 schema do juiz rígido | ✅ Corrigido | `src/lib/agents/types.ts:118-123` `nullish().catch(null)`; `:156,:169,:172` `slice` em problemas, queries e fontes. Testes: `types.test.ts:460,472` (ausente → `null`; 11 problemas → 10; 21 fontes → 20; 5 queries → 4) |
+| I2 refação sem rastro | ✅ Corrigido | `orchestrator.ts:232-238` `console.error` e entrada no `historico` com `erro`. Teste: `orchestrator.test.ts:340` `historico` com 2 entradas, `historico[1].erro` contém `exa down` |
+| I3 `review` opcional | ✅ Registrado | comentário `why` em `orchestrator.ts:321-322` e desvio no `design.md`; sem mudança de comportamento |
+| I4 `research_review` sem validação | ✅ Corrigido | `analysis-service.ts:275-289` `safeParse`, `console.error` e upsert sem a chave se inválido. Teste novo: `analysis-service.review.test.ts:46` `not.toHaveProperty("researchReview")`, relatório enviado e `ack "analisado"` |
+| I5 testes fracos | ✅ Corrigido | `research-feedback.test.ts:120` nota 3 fora de `criterios_reprovados`; `orchestrator.test.ts:531` 4 pesquisas com `maxRetries 5`, `:546` reprova, reprova, aprova com `tentativa: 3`; `judge.test.ts:259` `JUDGE_TIMEOUT_MS` = 120000 e `AbortSignal` real com `timeoutMs: 20`; `analyst.test.ts:389` regra de concorrentes |
+| I6 `maxRetries` NaN | ✅ Corrigido | `orchestrator.ts:92-94` `Number.isFinite`; teste `orchestrator.test.ts:574` NaN → 1 pesquisa, `baixa_confianca` |
+| I7 exemplo 90 → 85 | ✅ Corrigido | `design.md:162` e `tasks.md:153` |
+| I8 casts `as never` | ✅ Corrigido | `route.ts:62-77` tipos `ResearchFeedback` e `MarketResearch`; sem cast novo (typecheck exit 0) |
+| I9 `server-only` | ✅ Corrigido | `judge.ts:1`, `judge-skill.ts:1`; testes e build passam |
+| I10 duplicação em `llm.ts` | ✅ Corrigido | `llm.ts:15-18` `getLlmModel` usa `createProvider` |
+
+### Sensor
+
+Worktree temporária fora do repositório, `npm run test` completo por mutante, cópia descartada; `git status --porcelain` real igual ao baseline antes e depois.
+
+| # | File | Mutação | Killed? |
+| --- | --- | --- | --- |
+| M11 | `research-feedback.ts:32` | `< 3` → `<= 3` | ✅ `research-feedback.test.ts:120` |
+| M22 | `orchestrator.ts:92` | remove o teto 3 | ✅ `orchestrator.test.ts:531` |
+| N1 | `judge.ts:196` | mensagem sem a causa | ✅ |
+| N2 | `orchestrator.ts:134` | remove `console.error` do juiz | ✅ |
+| N3 | `route.ts:55` | `catch` relança o erro | ✅ |
+| N4 | `types.ts:156` | `problemas` sem `slice` (volta `.max(10)`) | ✅ |
+| N5 | `types.ts:169` | `queries_sugeridas` sem `slice` | ✅ |
+| N6 | `types.ts:118` | `empresa_identificada` volta a `.nullable()` | ✅ |
+| N7 | `orchestrator.ts:233` | remove a entrada do `historico` na refação | ✅ |
+| N8 | `analysis-service.ts:289` | upsert com `output.review` sem validar | ✅ |
+| N9 | `judge.ts:23` | `JUDGE_TIMEOUT_MS` 120 s → 1200 s | ✅ |
+| N10 | `analyst.ts:293` | altera a regra de concorrentes | ✅ |
+| N11 | `orchestrator.ts:232` | remove `console.error` da refação | ✅ |
+
+**Result**: 13/13 mortos (M11 e M22 incluídos). Não rodei mutante do ramo `NaN` de `maxRetries`: sem a correção o loop não termina e o teste travaria o runner; o teste `orchestrator.test.ts:574` cobre o comportamento.
+
+### Achados restantes (nenhum bloqueante)
+
+1. **Melhoria, baixa** — `orchestrator.ts:134,229` e o espelho em `judge.ts`: `console.error(..., err)` imprime o objeto de erro inteiro. Erros do AI SDK (`APICallError`) carregam `requestBodyValues`, que inclui o prompt com dados da empresa, e isso vai para o log do servidor. Correção: registrar `err instanceof Error ? err.message : String(err)` e, se houver, `err.cause`, sem o objeto. Não bloqueia (o log é só do servidor).
+2. **Melhoria, baixa** — falha do pesquisador numa refação fica só em `console.error` e em `research_review.historico`; não gera linha em `analysis_job_logs`, então o painel da Fila não a mostra. Aceitável pelo spec (JUIZ-19 não exige log).
+3. **Pendente por desenho** — T23–T25 (locale do juiz, reconciliação com F2, renumeração da migration) e o smoke com serviços reais: `reasoning_effort` aceito pelo provedor, tempo total < 600 s, caso "Grupo Silva". Não afetam o veredito desta reverificação.
 
 ---
+
+## Verificação original (2026-12-07, HEAD `ea63915`)
 
 ## Task Completion
 
@@ -225,7 +285,7 @@ JUIZ-01..34 e JUIZ-36 → ✅ Verified (com as ressalvas ⚠️ acima); JUIZ-35 
 
 ## Summary
 
-**Overall**: ❌ Not Ready (2 bloqueantes pequenos; sem eles, PASS).
+**Overall (1ª verificação, superado pela Re-verificação 1)**: 2 bloqueantes, ambos corrigidos.
 
 **Spec-anchored check**: 35/36 ACs com evidência, 4 com ressalva de teste, 1 (JUIZ-35) em T23.
 **Sensor**: 22/25 mortos, 1 equivalente, 2 sobreviventes (M11, M22).

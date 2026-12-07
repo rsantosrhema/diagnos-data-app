@@ -22,10 +22,10 @@
 
 ## Handoff
 
-- **Feature**: agente-juiz (.specs/features/agente-juiz) — **verificada, FAIL (2 bloqueantes)**
-- **Phase / Task**: Execute T1–T22 commitados em `rsantosrhema/feat-agente-juiz`; Verifier independente em 2026-12-07: gate verde (862 testes), 35/36 requisitos com evidência, sensor 22/25 mortos
-- **Completed**: loop pesquisador→juiz, rubrica `juiz-mercado@1`, feedback sanitizado, log por etapa, `research_review`, painel, alerta ao analista, migration `0020`, docs e AD-013
-- **Next step**: corrigir B1 (causa da falha do juiz engolida) e B2 (`getJudgeSettings()` fora do job em `analysis-worker/route.ts`) com teste novo; tratar I1, I2 e I5 de `validation.md`; reverificar; depois T23–T25 (F1/F2) e smoke com serviços reais
+- **Feature**: agente-juiz (.specs/features/agente-juiz) — **verificada, PASS (escopo T1–T22)**
+- **Phase / Task**: T1–T22 e correções B1, B2, I1–I10 commitadas em `rsantosrhema/feat-agente-juiz` (HEAD 42ba8a9); re-verificação independente em 2026-12-07: gate verde (872 testes), sensor 13/13 mortos
+- **Completed**: loop pesquisador→juiz, rubrica `juiz-mercado@1`, feedback sanitizado, log por etapa, `research_review` validado, painel, alerta ao analista, migration `0020`, docs e AD-013
+- **Next step**: T23–T25 depois da mescla com F1/F2 (locale do juiz, reconciliar `researcher.ts`, renumerar migration) e smoke com serviços reais (`reasoning_effort`, tempo < 600 s, caso "Grupo Silva")
 - **Blockers**: none
 - **Uncommitted files**: none
 - **Branch**: rsantosrhema/feat-agente-juiz
