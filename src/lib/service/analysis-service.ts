@@ -34,6 +34,13 @@ export class AnalysisServiceError extends Error {
   }
 }
 
+/**
+ * Tempo máximo de job, em ms, a partir do qual a etapa do Arsenal é pulada.
+ * O visibility timeout da fila é de 600 s; sem o limite, analista, escritor e
+ * Arsenal poderiam estourá-lo e fazer outro worker reprocessar o mesmo lead.
+ */
+export const ARSENAL_SKIP_AFTER_MS = 420_000;
+
 export interface SendReportEmailParams {
   to: string;
   subject: string;
@@ -76,6 +83,8 @@ export interface AnalysisServiceDeps {
   leadRepo: Pick<LeadRepository, "updateStatus" | "findById">;
   generatePdf: (input: GeneratePdfInput) => Promise<{ pdf: Buffer; filename: string }>;
   sendEmail: (params: SendReportEmailParams) => Promise<void>;
+  /** Relógio injetável para medir o orçamento de tempo do job. */
+  now?: () => number;
 }
 
 type PdfLocation = NonNullable<GeneratePdfInput["location"]>;
@@ -99,6 +108,7 @@ function escapeHtml(value: string): string {
 
 export function createAnalysisService(deps: AnalysisServiceDeps) {
   const { queueRepo, insightsRepo, orchestrator, payloadLoader, leadRepo, generatePdf, sendEmail } = deps;
+  const now = deps.now ?? (() => Date.now());
 
   async function requeueWithLock(msgId: string, leadId: string): Promise<boolean> {
     // Lock de in-flight + retry atômico (transação SQL + lock_row):
@@ -147,16 +157,23 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
     payload: AgentPayload,
     output: AgentOutput,
     leadId: string,
+    pipelineStart: number,
   ): Promise<CommercialArsenal | null> {
     if (!orchestrator.commercial) return null;
-    const startedAt = Date.now();
+    const startedAt = now();
+    if (startedAt - pipelineStart > ARSENAL_SKIP_AFTER_MS) {
+      // O relatório já tem diagnóstico, análise e insights: o Arsenal é
+      // complementar e pode ser omitido para não estourar o tempo do job.
+      await logEventSafe(leadId, "arsenal_failed", "pulado: orçamento de tempo do job");
+      return null;
+    }
     try {
       const arsenal = await orchestrator.commercial({
         payload,
         analysis: output.analysis,
         insights: output.insights,
       });
-      await logEventSafe(leadId, "arsenal", undefined, Date.now() - startedAt);
+      await logEventSafe(leadId, "arsenal", undefined, now() - startedAt);
       return arsenal;
     } catch (err) {
       const message =
@@ -165,7 +182,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
         `[analysis-service] falha no agente comercial do lead ${leadId}:`,
         message,
       );
-      await logEventSafe(leadId, "arsenal_failed", message, Date.now() - startedAt);
+      await logEventSafe(leadId, "arsenal_failed", message, now() - startedAt);
       return null;
     }
   }
@@ -275,7 +292,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
       const leadId = job.leadId;
       let payload: AgentPayload | null = null;
       let location: PdfLocation | undefined;
-      const pipelineStart = Date.now();
+      const pipelineStart = now();
 
       try {
         payload = await payloadLoader(leadId);
@@ -296,7 +313,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
             reviewParse.error.flatten(),
           );
         }
-        const arsenal = await runCommercialStep(payload, output, leadId);
+        const arsenal = await runCommercialStep(payload, output, leadId, pipelineStart);
         await insightsRepo.upsert({
           leadId,
           research: output.research,

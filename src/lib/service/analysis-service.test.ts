@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { createAnalysisService } from "./analysis-service";
+import { createAnalysisService, ARSENAL_SKIP_AFTER_MS } from "./analysis-service";
 import type { AnalysisQueueRepository } from "@/lib/repository/analysis-queue-repo";
 import type { MarketInsightsRepository } from "@/lib/repository/market-insights-repo";
 import type { LeadRepository, LeadRow } from "@/lib/repository/lead-repo";
@@ -156,6 +156,7 @@ function createService(deps: {
   leadRepo?: AnalysisLeadRepo;
   generatePdf?: ReturnType<typeof mockGeneratePdf>;
   sendEmail?: ReturnType<typeof mockSendEmail>;
+  now?: () => number;
 }) {
   return createAnalysisService({
     queueRepo: deps.queueRepo ?? mockQueueRepo(),
@@ -167,6 +168,7 @@ function createService(deps: {
     leadRepo: deps.leadRepo ?? mockLeadRepo(),
     generatePdf: deps.generatePdf ?? mockGeneratePdf(),
     sendEmail: deps.sendEmail ?? mockSendEmail(),
+    ...(deps.now !== undefined ? { now: deps.now } : {}),
   });
 }
 
@@ -937,6 +939,81 @@ describe("AnalysisService", () => {
       const fallbackInput = generatePdf.mock.calls[0]?.[0];
       expect(fallbackInput).toBeDefined();
       expect("arsenal" in fallbackInput!).toBe(false);
+    });
+
+    it("pula o Arsenal quando o job já passou de 420 s e segue com o relatório", async () => {
+      const queueRepo = mockQueueRepo({
+        read: vi.fn().mockResolvedValue({ msgId: "42", leadId: "lead-1" }),
+        ack: vi.fn().mockResolvedValue(undefined),
+      });
+      const commercial = vi.fn().mockResolvedValue(arsenal);
+      const orchestrator = mockOrchestrator({ commercial });
+      const upsert = vi.fn().mockResolvedValue(undefined);
+      const logEvent = vi.fn().mockResolvedValue(undefined);
+      const insightsRepo = mockInsightsRepo({ upsert, logEvent });
+      const generatePdf = mockGeneratePdf();
+      const sendEmail = mockSendEmail();
+      let agora = 1_000_000;
+      orchestrator.writer.mockImplementation(async () => {
+        agora += ARSENAL_SKIP_AFTER_MS + 1_000;
+        return insights;
+      });
+
+      const service = createService({
+        queueRepo,
+        insightsRepo,
+        orchestrator,
+        generatePdf,
+        sendEmail,
+        now: () => agora,
+      });
+
+      const result = await service.processNext();
+
+      expect(result).toEqual({ processed: true });
+      expect(commercial).not.toHaveBeenCalled();
+      expect(logEvent).toHaveBeenCalledWith(
+        "lead-1",
+        "arsenal_failed",
+        "pulado: orçamento de tempo do job",
+        undefined,
+      );
+      expect(upsert).toHaveBeenCalledWith(
+        expect.objectContaining({ arsenal: null, status: "analisado" }),
+      );
+      expect(sendEmail).toHaveBeenCalledTimes(1);
+      expect(queueRepo.ack).toHaveBeenCalledWith(
+        "42",
+        "lead-1",
+        "analisado",
+        undefined,
+        expect.any(Number),
+      );
+    });
+
+    it("roda o Arsenal quando o job ainda está dentro do orçamento de 420 s", async () => {
+      const queueRepo = mockQueueRepo({
+        read: vi.fn().mockResolvedValue({ msgId: "42", leadId: "lead-1" }),
+        ack: vi.fn().mockResolvedValue(undefined),
+      });
+      const commercial = vi.fn().mockResolvedValue(arsenal);
+      const orchestrator = mockOrchestrator({ commercial });
+      let agora = 1_000_000;
+      orchestrator.writer.mockImplementation(async () => {
+        agora += ARSENAL_SKIP_AFTER_MS;
+        return insights;
+      });
+
+      const service = createService({
+        queueRepo,
+        insightsRepo: mockInsightsRepo(),
+        orchestrator,
+        now: () => agora,
+      });
+
+      await service.processNext();
+
+      expect(commercial).toHaveBeenCalledTimes(1);
     });
 
     it("sem agente comercial no orchestrator: nenhum log de arsenal e comportamento atual (ARS-22)", async () => {
