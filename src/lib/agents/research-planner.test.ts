@@ -42,10 +42,22 @@ const ACHADO = {
   fontes: ["https://exemplo.com/fonte"],
 };
 
+const PERGUNTA_2 = {
+  tema: "Tendências de dados",
+  pergunta: "Quais tendências de dados movem o setor?",
+  query: "tendências de dados indústria Brasil 2026",
+};
+
+const PERGUNTA_3 = {
+  tema: "Benchmark de dados",
+  pergunta: "Qual o benchmark de maturidade do setor?",
+  query: "benchmark maturidade de dados indústria Brasil 2026",
+};
+
 const PLAN_PAYLOAD = {
   identidade_confere: "sim",
   justificativa_identidade: "Nome, segmento e porte coincidem com o candidato.",
-  perguntas: [PERGUNTA],
+  perguntas: [PERGUNTA, PERGUNTA_2, PERGUNTA_3],
 };
 
 const GAPS_PAYLOAD = {
@@ -77,6 +89,19 @@ describe("createResearchPlanner", () => {
 
     expect(plan).toEqual(PLAN_PAYLOAD);
     expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("plan repete a chamada e falha quando o LLM devolve menos de 3 perguntas", async () => {
+    const duas = { ...PLAN_PAYLOAD, perguntas: [PERGUNTA, PERGUNTA_2] };
+    const generate = fakeGenerate(
+      { text: JSON.stringify(duas) },
+      { text: JSON.stringify(duas) },
+    );
+
+    await expect(plannerWith(generate).plan("planeje a pesquisa")).rejects.toBeInstanceOf(
+      LlmJsonError,
+    );
+    expect(generate).toHaveBeenCalledTimes(2);
   });
 
   it("plan lança LlmJsonError após exatamente 2 tentativas com JSON inválido", async () => {
@@ -188,5 +213,23 @@ describe("schemas", () => {
     expect(
       researchPlanSchema.safeParse({ ...PLAN_PAYLOAD, identidade_confere: "talvez" }).success,
     ).toBe(false);
+  });
+
+  it("researchPlanSchema exige de 3 a 5 perguntas pedidas (mínimo 3)", () => {
+    expect(
+      researchPlanSchema.safeParse({ ...PLAN_PAYLOAD, perguntas: [PERGUNTA] }).success,
+    ).toBe(false);
+
+    const cinco = {
+      ...PLAN_PAYLOAD,
+      perguntas: [PERGUNTA, PERGUNTA_2, PERGUNTA_3, PERGUNTA_2, PERGUNTA_3],
+    };
+    expect(researchPlanSchema.safeParse(cinco).success).toBe(true);
+
+    const dez = {
+      ...PLAN_PAYLOAD,
+      perguntas: Array.from({ length: 10 }, () => PERGUNTA),
+    };
+    expect(researchPlanSchema.safeParse(dez).success).toBe(true);
   });
 });

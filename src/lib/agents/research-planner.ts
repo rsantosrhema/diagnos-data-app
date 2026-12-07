@@ -23,7 +23,7 @@ export const researchPlanSchema = z
   .object({
     identidade_confere: z.enum(["sim", "nao", "incerto"]),
     justificativa_identidade: z.string(),
-    perguntas: z.array(perguntaPlanoSchema).min(1),
+    perguntas: z.array(perguntaPlanoSchema).min(3),
   })
   .strict();
 
