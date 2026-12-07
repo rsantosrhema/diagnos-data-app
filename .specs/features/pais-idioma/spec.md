@@ -145,37 +145,37 @@ O cadastro da landing assume que toda empresa é brasileira: só coleta Estado (
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| PAIS-01 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-02 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-03 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-04 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-05 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-06 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-07 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-08 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-09 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-10 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-11 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-12 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-13 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-14 | P1: Cadastro com País | Tasks | Pending |
-| PAIS-15 | P1: Lista de países com idioma predominante | Tasks | Pending |
-| PAIS-16 | P1: Lista de países com idioma predominante | Tasks | Pending |
-| PAIS-17 | P1: Lista de países com idioma predominante | Tasks | Pending |
-| PAIS-18 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-19 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-20 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-21 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-22 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-23 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-24 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-25 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-26 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-27 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-28 | P1: Pesquisa de mercado no idioma do país | Tasks | Pending |
-| PAIS-29 | P2: País visível no portal e no PDF | Tasks | Pending |
-| PAIS-30 | P2: País visível no portal e no PDF | Tasks | Pending |
-| PAIS-31 | P2: País visível no portal e no PDF | Tasks | Pending |
+| PAIS-01 | P1: Cadastro com País | Tasks | Done |
+| PAIS-02 | P1: Cadastro com País | Tasks | Done |
+| PAIS-03 | P1: Cadastro com País | Tasks | Done |
+| PAIS-04 | P1: Cadastro com País | Tasks | Done |
+| PAIS-05 | P1: Cadastro com País | Tasks | Done |
+| PAIS-06 | P1: Cadastro com País | Tasks | Done |
+| PAIS-07 | P1: Cadastro com País | Tasks | Done |
+| PAIS-08 | P1: Cadastro com País | Tasks | Done |
+| PAIS-09 | P1: Cadastro com País | Tasks | Done |
+| PAIS-10 | P1: Cadastro com País | Tasks | Done |
+| PAIS-11 | P1: Cadastro com País | Tasks | Done |
+| PAIS-12 | P1: Cadastro com País | Tasks | Done |
+| PAIS-13 | P1: Cadastro com País | Tasks | Done |
+| PAIS-14 | P1: Cadastro com País | Tasks | Done |
+| PAIS-15 | P1: Lista de países com idioma predominante | Tasks | Done |
+| PAIS-16 | P1: Lista de países com idioma predominante | Tasks | Done |
+| PAIS-17 | P1: Lista de países com idioma predominante | Tasks | Done |
+| PAIS-18 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-19 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-20 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-21 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-22 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-23 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-24 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-25 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-26 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-27 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-28 | P1: Pesquisa de mercado no idioma do país | Tasks | Done |
+| PAIS-29 | P2: País visível no portal e no PDF | Tasks | Done |
+| PAIS-30 | P2: País visível no portal e no PDF | Tasks | Done |
+| PAIS-31 | P2: País visível no portal e no PDF | Tasks | Done |
 
 **Coverage:** 31 total, 31 mapped to tasks, 0 unmapped.
 
