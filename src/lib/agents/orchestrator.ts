@@ -53,7 +53,8 @@ interface Julgamento {
 
 function errorMessage(err: unknown): string {
   const raw = err instanceof Error ? err.message : "erro desconhecido";
-  return sanitizeUntrusted(raw, 200).replace(/\s+/g, " ").trim();
+  const clean = sanitizeUntrusted(raw, 200).replace(/\s+/g, " ").trim();
+  return clean.length > 200 ? clean.slice(0, 200) : clean;
 }
 
 function buildReview(input: {

@@ -484,3 +484,22 @@ describe("createAgentOrchestrator com juiz", () => {
     expect(output.review?.status).toBe("baixa_confianca");
   });
 });
+
+describe("runResearchWithReview — erro longo do juiz", () => {
+  it("corta a mensagem em 200 caracteres e o review passa no schema", async () => {
+    const payload = makePayload();
+    const researchFn = vi.fn().mockResolvedValue(researchCom("R1"));
+    const judge = vi.fn().mockRejectedValue(new Error("x".repeat(500)));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 2 },
+      payload,
+    );
+
+    expect(result.review.status).toBe("nao_avaliado");
+    expect(result.review.historico[0].erro!.length).toBeLessThanOrEqual(200);
+    expect(() => researchReviewSchema.parse(result.review)).not.toThrow();
+    errorSpy.mockRestore();
+  });
+});

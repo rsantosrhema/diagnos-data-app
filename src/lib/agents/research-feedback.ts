@@ -63,7 +63,8 @@ function buildDescartarFontes(
   for (const url of assessment.output.feedback_pesquisador.descartar_fontes) {
     if (!permitidas.has(url) || vistas.has(url)) continue;
     vistas.add(url);
-    urls.push(sanitizeUntrusted(url, MAX_URL));
+    const limpa = sanitizeUntrusted(url, MAX_URL);
+    urls.push(limpa.length > MAX_URL ? limpa.slice(0, MAX_URL) : limpa);
     if (urls.length >= MAX_FONTES) break;
   }
 
