@@ -221,7 +221,7 @@ Worktree temporária em `scratchpad/wt` (removida), sem `git stash`; `git status
 | M26 | `researcher.ts:314` | `userLocation` removido das buscas base | ❌ sobreviveu (spec não exige; I4) |
 | M27 | `researcher.ts:306` | `includeDomains` removido | ✅ morto (2) |
 
-**Sensor depth**: 27 mutações manuais (caminho crítico de dados e identidade). **Result**: 21 mortos, 6 sobreviventes → ❌ FAIL (B2, B3; M20 e M26 em melhorias).
+**Sensor depth**: 27 mutações manuais (caminho crítico de dados e identidade). **Saldo da rodada 1**: 21 mortos, 6 sobreviventes → ❌ reprovado (B2, B3; M20 e M26 em melhorias).
 
 ---
 
