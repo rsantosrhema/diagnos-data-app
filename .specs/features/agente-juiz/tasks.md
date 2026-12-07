@@ -673,8 +673,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Nenhuma variável com prefixo `NEXT_PUBLIC_`
-- [ ] Gate full passa
+- [x] Nenhuma variável com prefixo `NEXT_PUBLIC_`
+- [x] Gate full passa
 
 **Tests**: none
 **Gate**: full
