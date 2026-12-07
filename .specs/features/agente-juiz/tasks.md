@@ -419,8 +419,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Nenhuma chamada real de LLM
-- [ ] Gate passa
+- [x] Nenhuma chamada real de LLM
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick
