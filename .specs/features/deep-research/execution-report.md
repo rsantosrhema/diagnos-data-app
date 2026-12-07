@@ -74,3 +74,17 @@ Nenhuma task pulada. Nenhuma migration criada ou aplicada. Nada foi feito push.
 | I6 | `0223c23` | Skill de deep-research: peso do domínio exige só o nome completo, alinhado ao AC6. |
 | I7 | `2dba20a` | `Promise.all` sem `competitorsSettled`/`void`; aspas removidas da query antes de envolver o nome. |
 | — | (este commit) | `execution-report.md` versionado. |
+
+### Gate da rodada de correções
+
+| Comando | Resultado |
+| --- | --- |
+| `npm run typecheck` | exit 0 |
+| `npm run lint` | exit 0, 0 erros (3 warnings pré-existentes em `layout.tsx`) |
+| `npm run test` | 902 passed, 1 skipped (+10 sobre a rodada anterior) |
+| `npm run build` | exit 0 |
+| `NEXT_OUTPUT=standalone npm run build` | exit 0, `.next/standalone/docs/agents` com 6 `.md` |
+
+Mutantes do relatório reexecutados: M2, M20a-c, M21, M22, M26 e o cenário do B1 morrem com os testes novos.
+
+Observação: o commit `230e008` (B2) contém um ajuste de tipagem no teste que só foi corrigido no commit `1f82272` (I1); o HEAD é o estado verde usado no gate.
