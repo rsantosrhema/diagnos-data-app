@@ -621,3 +621,321 @@ describe("createResearcherAgent — identidade e concorrentes", () => {
     expect(conc.query).toContain("Canadá");
   });
 });
+
+type GenerateArgs = {
+  model: unknown;
+  system?: string;
+  prompt: string;
+  maxOutputTokens: number;
+};
+
+const PLANO_PADRAO = {
+  identidade_confere: "sim",
+  justificativa_identidade: "nome e segmento conferem",
+  perguntas: [
+    { tema: "Regulação", pergunta: "Qual a regulação do setor?", query: "regulação varejo Brasil 2026" },
+    { tema: "Tendências", pergunta: "Quais tendências de dados?", query: "tendências dados varejo 2026" },
+    { tema: "Benchmark", pergunta: "Qual o benchmark do setor?", query: "benchmark dados varejo 2026" },
+  ],
+};
+
+const LACUNAS_PADRAO = {
+  achados: [
+    {
+      tema: "Regulação",
+      pergunta: "Qual a regulação do setor?",
+      achado: "A regulação exige base legal.",
+      fontes: ["https://fonte.com/a"],
+    },
+  ],
+  lacunas: ["Falta dado de investimento"],
+  novas_buscas: [
+    { tema: "Benchmark", pergunta: "Qual o benchmark do setor?", query: "benchmark investimento dados varejo 2026" },
+  ],
+};
+
+const SINTESE_PADRAO = {
+  achados: [
+    {
+      tema: "Regulação",
+      pergunta: "Qual a regulação do setor?",
+      achado: "Achado consolidado com fonte.",
+      fontes: ["https://fonte.com/b"],
+    },
+  ],
+  lacunas: ["Sem dado público de orçamento"],
+};
+
+function makeGenerate(handlers: {
+  plan?: (prompt: string) => unknown;
+  gaps?: (prompt: string) => unknown;
+  synth?: (prompt: string) => unknown;
+} = {}) {
+  return vi.fn(async ({ prompt }: GenerateArgs) => {
+    let json: unknown;
+    if (prompt.includes("Planeje a pesquisa profunda")) {
+      json = handlers.plan ? handlers.plan(prompt) : PLANO_PADRAO;
+    } else if (prompt.includes("Analise as evidências coletadas")) {
+      json = handlers.gaps ? handlers.gaps(prompt) : LACUNAS_PADRAO;
+    } else if (prompt.includes("Consolide os achados finais")) {
+      json = handlers.synth ? handlers.synth(prompt) : SINTESE_PADRAO;
+    } else {
+      throw new Error(`prompt inesperado: ${prompt.slice(0, 80)}`);
+    }
+    return { text: JSON.stringify(json), finishReason: "stop" };
+  });
+}
+
+const RESULTADO_PADRAO = () => [
+  { title: "Fonte A", url: "https://fonte.com/a", text: "conteúdo a" },
+  { title: "Fonte B", url: "https://fonte.com/b", text: "conteúdo b" },
+];
+
+function agentComDeepResearch(overrides: Record<string, unknown> = {}) {
+  const search = vi.fn(() => Promise.resolve({ results: RESULTADO_PADRAO() }));
+  const generate = makeGenerate();
+  const log = vi.fn();
+  const agent = createResearcherAgent({
+    exa: { search } as unknown as Pick<Exa, "search">,
+    llm: {} as never,
+    generate: generate as never,
+    loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "metodologia" }),
+    loadSegmentSkill: () => "skill de segmento",
+    log,
+    ...overrides,
+  });
+  return { agent, search, generate, log };
+}
+
+describe("createResearcherAgent — deep research", () => {
+  it("executa as 3 chamadas de LLM e devolve achados com fontes em 2 rodadas", async () => {
+    const { agent, generate } = agentComDeepResearch();
+
+    const research = await agent.run(makePayload());
+
+    expect(generate).toHaveBeenCalledTimes(3);
+    const aprofundamento = research.aprofundamento!;
+    expect(aprofundamento.rodadas).toBe(2);
+    expect(aprofundamento.encerramento).toBe("completo");
+    expect(aprofundamento.metodologia).toBe("deep-research@7");
+    expect(aprofundamento.achados).toHaveLength(1);
+    expect(aprofundamento.achados[0].fontes).toEqual(["https://fonte.com/b"]);
+    expect(aprofundamento.feedback_aplicado).toBe(false);
+    expect(research.sources).toContain("https://fonte.com/b");
+  });
+
+  it("DR-12: descarta URL inventada e transforma achado sem fonte em lacuna", async () => {
+    const { agent } = agentComDeepResearch({
+      generate: makeGenerate({
+        gaps: () => ({
+          achados: [
+            {
+              tema: "Inventado",
+              pergunta: "Pergunta sem fonte real?",
+              achado: "Fato inventado.",
+              fontes: ["https://inventada.com/x"],
+            },
+          ],
+          lacunas: [],
+          novas_buscas: [],
+        }),
+      }) as never,
+    });
+
+    const research = await agent.run(makePayload());
+
+    const aprofundamento = research.aprofundamento!;
+    expect(aprofundamento.achados).toEqual([]);
+    expect(aprofundamento.lacunas).toContain("Pergunta sem fonte real?");
+    expect(research.sources).not.toContain("https://inventada.com/x");
+  });
+
+  it("DR-11 AC6: sem novas buscas encerra em 1 rodada com 2 chamadas de LLM", async () => {
+    const generate = makeGenerate({
+      gaps: () => ({ ...LACUNAS_PADRAO, novas_buscas: [] }),
+    });
+    const { agent } = agentComDeepResearch({ generate: generate as never });
+
+    const research = await agent.run(makePayload());
+
+    expect(generate).toHaveBeenCalledTimes(2);
+    const aprofundamento = research.aprofundamento!;
+    expect(aprofundamento.rodadas).toBe(1);
+    expect(aprofundamento.encerramento).toBe("completo");
+    expect(aprofundamento.achados).toHaveLength(1);
+  });
+
+  it("DR-14 AC1: limite de buscas de 8 é respeitado e encerra por orçamento", async () => {
+    const { agent, search } = agentComDeepResearch({ limits: { maxSearches: 8 } });
+    const payload = makePayload();
+    delete (payload.empresa as { dominio_email?: string | null }).dominio_email;
+
+    const research = await agent.run(payload);
+
+    expect(search.mock.calls.length).toBeLessThanOrEqual(8);
+    expect(research.aprofundamento?.encerramento).toBe("orcamento_esgotado");
+    expect(research.aprofundamento?.rodadas).toBe(1);
+  });
+
+  it("DR-14 AC1: com limites padrão o contador nunca passa de 14 buscas", async () => {
+    const perguntas = Array.from({ length: 10 }, (_, i) => ({
+      tema: `Tema ${i}`,
+      pergunta: `Pergunta ${i}?`,
+      query: `query ${i} varejo 2026`,
+    }));
+    const novas = Array.from({ length: 10 }, (_, i) => ({
+      tema: `Novo ${i}`,
+      pergunta: `Nova pergunta ${i}?`,
+      query: `nova query ${i} varejo 2026`,
+    }));
+    const { agent, search } = agentComDeepResearch({
+      generate: makeGenerate({
+        plan: () => ({ ...PLANO_PADRAO, perguntas }),
+        gaps: () => ({ ...LACUNAS_PADRAO, novas_buscas: novas }),
+      }) as never,
+    });
+
+    await agent.run(makePayload());
+
+    expect(search.mock.calls.length).toBeLessThanOrEqual(14);
+  });
+
+  it("DR-14 AC3: prazo estourado após a fase A não chama o LLM e devolve as seções base", async () => {
+    let current = 1_000;
+    let chamadas = 0;
+    const search = vi.fn(() => {
+      chamadas += 1;
+      if (chamadas === 4) current += 121_000;
+      return Promise.resolve({ results: RESULTADO_PADRAO() });
+    });
+    const generate = makeGenerate();
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      now: () => current,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(makePayload());
+
+    expect(generate).not.toHaveBeenCalled();
+    expect(research.aprofundamento?.encerramento).toBe("tempo_esgotado");
+    expect(research.aprofundamento?.rodadas).toBe(0);
+    expect(
+      research.sections
+        .filter((s) => s.key !== "concorrentes")
+        .every((s) => s.status === "ok"),
+    ).toBe(true);
+  });
+
+  it("DR-15 AC5: falha do planejador devolve 4 seções e falha_llm sem lançar", async () => {
+    const generate = vi.fn(async () => {
+      throw new Error("LLM fora do ar");
+    });
+    const { agent } = agentComDeepResearch({ generate: generate as never });
+
+    const research = await agent.run(makePayload());
+
+    expect(research.sections).toHaveLength(4);
+    expect(research.identidade).toBeDefined();
+    expect(research.aprofundamento?.encerramento).toBe("falha_llm");
+    expect(research.aprofundamento?.rodadas).toBe(0);
+  });
+
+  it("DR-04: veredito 'nao' do LLM rebaixa a identidade e remove o nome dos concorrentes", async () => {
+    const search = vi.fn((query: string) => {
+      if (query.startsWith('"Corp LTDA"')) {
+        return Promise.resolve({
+          results: [
+            {
+              title: "Corp LTDA Indústria São Paulo",
+              url: "https://corp.com.br",
+              text: "Indústria metalúrgica em São Paulo",
+            },
+          ],
+        });
+      }
+      return Promise.resolve({ results: RESULTADO_PADRAO() });
+    });
+    const agentComBusca = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: makeGenerate({
+        plan: () => ({ ...PLANO_PADRAO, identidade_confere: "nao" }),
+      }) as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agentComBusca.run(
+      makePayloadComLocalizacao({ cidade: "São Paulo", estado: "SP" }),
+    );
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(research.identidade?.status).toBe("nao_encontrada");
+    expect(research.identidade?.verificacao_llm).toBe("nao");
+    expect(conc.query).not.toContain("Corp LTDA");
+  });
+
+  it("DR-17: feedback aparece nos prompts de planejamento e de lacunas e marca feedback_aplicado", async () => {
+    const { agent, generate } = agentComDeepResearch();
+
+    const research = await agent.run(makePayload(), { feedback: { motivo: "empresa errada" } });
+
+    const prompts = generate.mock.calls.map(([args]) => String((args as GenerateArgs).prompt));
+    expect(prompts[0]).toContain("<feedback_juiz>");
+    expect(prompts[1]).toContain("<feedback_juiz>");
+    expect(prompts[0]).toContain("Corrija a pesquisa conforme o feedback do revisor abaixo.");
+    expect(research.aprofundamento?.feedback_aplicado).toBe(true);
+  });
+
+  it("DR-17 AC4: sem feedback nenhum prompt contém o bloco", async () => {
+    const { agent, generate } = agentComDeepResearch();
+
+    const research = await agent.run(makePayload());
+
+    const prompts = generate.mock.calls.map(([args]) => String((args as GenerateArgs).prompt));
+    expect(prompts.some((p) => p.includes("<feedback_juiz>"))).toBe(false);
+    expect(research.aprofundamento?.feedback_aplicado).toBe(false);
+  });
+
+  it("DR-13 AC12: identidade não confirmada instrui o planejador a não pesquisar a empresa", async () => {
+    const search = vi.fn(() => Promise.resolve({ results: [] }));
+    const generate = makeGenerate();
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    await agent.run(makePayload());
+
+    const plannerPrompt = String((generate.mock.calls[0][0] as GenerateArgs).prompt);
+    expect(plannerPrompt).toContain("NÃO foi confirmada");
+  });
+
+  it("DR-16: registra uma linha de log com os campos da execução e sem dados do lead", async () => {
+    const { agent, log } = agentComDeepResearch();
+    const payload = makePayload({
+      empresa: { ...makePayload().empresa, dominio_email: "gruposilva.com.br" },
+    });
+
+    await agent.run(payload);
+
+    expect(log).toHaveBeenCalledTimes(1);
+    const line = String(log.mock.calls[0][0]);
+    expect(line).toContain("buscas=");
+    expect(line).toContain("llm=");
+    expect(line).toContain("rodadas=");
+    expect(line).toContain("identidade=");
+    expect(line).toContain("encerramento=");
+    expect(line).toContain("ms=");
+    expect(line).not.toContain("Corp LTDA");
+    expect(line).not.toContain("gruposilva.com.br");
+    expect(line).not.toContain("joao@corp.com");
+  });
+});

@@ -3,27 +3,48 @@ import type { Exa, RegularSearchOptions } from "exa-js";
 import type { LanguageModel } from "ai";
 import { sanitizeUntrusted } from "./sanitize";
 import type {
+  Aprofundamento,
+  AchadoPesquisa,
+  ConsultaPesquisa,
+  IdentidadeEmpresa,
   IdentidadeStatus,
   MarketResearch,
   ResearchResult,
   ResearchSection,
 } from "./types";
 import {
+  applyLlmVerdict,
   decideIdentity,
   resolveDomainUse,
+  scoreCandidate,
   type IdentityCandidate,
   type IdentityContext,
 } from "./identity";
 import { isGenericEmailProvider } from "./email-domain";
 import {
   DEFAULT_RESEARCH_LIMITS,
+  ResearchDeadlineError,
   createResearchBudget,
+  withDeadline,
   type ResearchLimits,
 } from "./research-budget";
-import { collectSources } from "./citations";
+import { collectSources, filterCitations } from "./citations";
+import { loadDeepResearchSkill } from "./research-skill";
 import { loadSegmentSkill } from "./segment-skills";
 import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
-import type { GenerateFn } from "./research-planner";
+import {
+  createResearchPlanner,
+  sanitizePlannedQueries,
+  type GenerateFn,
+  type PerguntaPlano,
+} from "./research-planner";
+import {
+  buildGapPrompt,
+  buildPlannerPrompt,
+  buildSynthesisPrompt,
+  formatEvidence,
+  formatFeedback,
+} from "./research-prompts";
 
 type SectionKey = ResearchSection["key"];
 
@@ -177,28 +198,83 @@ function publicEmpresa(payload: AgentPayload): MarketResearch["empresa"] {
   return empresa;
 }
 
+function evidenceOf(results: ExaResult[]): { url: string; title: string; text: string }[] {
+  return results.map((result) => ({
+    url: result.url,
+    title: result.title ?? "",
+    text: result.text ?? result.highlights?.join(" ") ?? "",
+  }));
+}
+
+function bestCandidate(
+  candidates: IdentityCandidate[],
+  ctx: IdentityContext,
+): IdentityCandidate | null {
+  let best: IdentityCandidate | null = null;
+  let bestScore = -1;
+
+  for (const candidate of candidates) {
+    const score = scoreCandidate(candidate, ctx).pontuacao;
+    if (score > bestScore) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+
+  return best;
+}
+
+function toConsulta(
+  rodada: 1 | 2,
+  pergunta: PerguntaPlano,
+  outcome: SearchOutcome,
+): ConsultaPesquisa {
+  if (!outcome.ok) {
+    return {
+      rodada,
+      tema: pergunta.tema,
+      query: pergunta.query,
+      status: "erro",
+      resultados: [],
+      error: outcome.error,
+    };
+  }
+  return {
+    rodada,
+    tema: pergunta.tema,
+    query: pergunta.query,
+    status: "ok",
+    resultados: outcome.results.map(mapResult),
+  };
+}
+
+type Encerramento = Aprofundamento["encerramento"];
+
 export function createResearcherAgent(deps: ResearcherDeps) {
   const resolveLocale = deps.resolveLocale ?? resolveResearchLocale;
   const limits: ResearchLimits = { ...DEFAULT_RESEARCH_LIMITS, ...deps.limits };
   const now = deps.now ?? Date.now;
+  const loadSkill = deps.loadSkill ?? (() => loadDeepResearchSkill());
+  const loadSegSkill = deps.loadSegmentSkill ?? loadSegmentSkill;
+  const log = deps.log ?? ((line: string) => console.info(line));
 
   return {
     async run(
       payload: AgentPayload,
-      _options?: ResearcherRunOptions,
+      options?: ResearcherRunOptions,
     ): Promise<MarketResearch> {
       const budget = createResearchBudget(limits, now);
       const locale = resolveLocale(payload);
 
       const search = async (
         query: string,
-        options: RegularSearchOptions,
+        searchOptions: RegularSearchOptions,
       ): Promise<SearchOutcome> => {
         if (!budget.takeSearch()) {
           return { ok: false, error: "orçamento de buscas esgotado" };
         }
         try {
-          const response = await deps.exa.search(query, options);
+          const response = await deps.exa.search(query, searchOptions);
           return { ok: true, results: (response.results ?? []) as ExaResult[] };
         } catch (err) {
           return { ok: false, error: errorMessage(err) };
@@ -239,6 +315,16 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         contents: { highlights: true },
       };
 
+      const roundOptions: RegularSearchOptions = {
+        type: "auto",
+        numResults: 5,
+        userLocation: locale.pais,
+        contents: {
+          text: { maxCharacters: limits.textMaxCharacters },
+          highlights: { maxCharacters: 400 },
+        },
+      };
+
       const baseQueries = buildBaselineQueries(payload);
 
       const [identityOutcome, domainOutcome, ...baseOutcomes] = await Promise.all([
@@ -263,7 +349,9 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         dominioEmail: dominio,
         dominioUso,
       };
-      const identidade = decideIdentity([...identityCandidates, ...domainCandidates], ctx);
+
+      const candidates = [...identityCandidates, ...domainCandidates];
+      let identidade = decideIdentity(candidates, ctx);
 
       const sections: ResearchSection[] = baseQueries.map(({ key, query }, index) => {
         const outcome = baseOutcomes[index];
@@ -273,32 +361,260 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         return buildSection(key, query, "ok", outcome.results.map(mapResult));
       });
 
-      if (payload.empresa.nome) {
+      const seenUrls = new Set<string>([
+        ...candidates.map((c) => c.url),
+        ...sections.flatMap((s) => s.results.map((r) => r.url)),
+      ]);
+
+      const addCompetitors = async (): Promise<void> => {
+        if (!payload.empresa.nome) return;
+
         const competitorsQuery = buildCompetitorsQuery(payload, locale, identidade.status);
+        if (budget.expired()) {
+          sections.push(
+            buildSection("concorrentes", competitorsQuery, "erro", [], "tempo esgotado"),
+          );
+          return;
+        }
+
         const outcome = await search(competitorsQuery, baseOptions);
-        sections.push(
-          outcome.ok
-            ? buildSection(
-                "concorrentes",
-                competitorsQuery,
-                "ok",
-                outcome.results.map(mapResult),
-              )
-            : buildSection("concorrentes", competitorsQuery, "erro", [], outcome.error),
+        if (outcome.ok) {
+          const mapped = outcome.results.map(mapResult);
+          for (const result of mapped) seenUrls.add(result.url);
+          sections.push(buildSection("concorrentes", competitorsQuery, "ok", mapped));
+        } else {
+          sections.push(buildSection("concorrentes", competitorsQuery, "erro", [], outcome.error));
+        }
+      };
+
+      const finish = (aprofundamento?: Aprofundamento): MarketResearch => {
+        const achadosFontes = aprofundamento?.achados.flatMap((a) => a.fontes) ?? [];
+        const research: MarketResearch = {
+          empresa: publicEmpresa(payload),
+          sections,
+          sources: collectSources(
+            sections.flatMap((s) => s.results.map((r) => r.url)),
+            identidade.fontes,
+            achadosFontes,
+          ),
+          identidade,
+          ...(aprofundamento ? { aprofundamento } : {}),
+        };
+
+        const stats = budget.stats();
+        log(
+          `[researcher] buscas=${stats.searches} llm=${stats.llmCalls} rodadas=${aprofundamento?.rodadas ?? 0} identidade=${identidade.status} encerramento=${aprofundamento?.encerramento ?? "sem_deep_research"} ms=${stats.elapsedMs}`,
+        );
+
+        return research;
+      };
+
+      if (!deps.llm) {
+        await addCompetitors();
+        return finish();
+      }
+
+      const feedback = formatFeedback(options?.feedback ?? null);
+      const skill = loadSkill();
+      const segmentSkill = loadSegSkill(payload.empresa.segmento ?? "");
+      const topCandidate =
+        identidade.site
+          ? candidates.find((c) => c.url === identidade.site) ?? null
+          : bestCandidate(candidates, ctx);
+
+      const encerramentoVazio = (encerramento: Encerramento): Aprofundamento => ({
+        metodologia: skill.metodologia,
+        rodadas: 0,
+        consultas: [],
+        achados: [],
+        lacunas: [],
+        encerramento,
+        feedback_aplicado: feedback !== null,
+        idioma: locale.idioma,
+      });
+
+      if (budget.expired() || !budget.takeLlm()) {
+        await addCompetitors();
+        return finish(encerramentoVazio("tempo_esgotado"));
+      }
+
+      const planner = createResearchPlanner({ llm: deps.llm, generate: deps.generate });
+
+      const plannerPrompt = buildPlannerPrompt({
+        payload,
+        locale,
+        skill: skill.conteudo,
+        segmentSkill,
+        identidade,
+        topCandidate,
+        baseline: sections,
+        feedback,
+        maxPerguntas: limits.round1Queries,
+      });
+
+      let plan;
+      try {
+        plan = await withDeadline(planner.plan(plannerPrompt), budget.remainingMs());
+      } catch (err) {
+        await addCompetitors();
+        return finish(
+          encerramentoVazio(err instanceof ResearchDeadlineError ? "tempo_esgotado" : "falha_llm"),
         );
       }
 
-      const sources = collectSources(
-        sections.flatMap((s) => s.results.map((r) => r.url)),
-        identidade.fontes,
+      identidade = applyLlmVerdict(identidade, plan.identidade_confere);
+
+      const perguntas1 = sanitizePlannedQueries(plan.perguntas, limits.round1Queries).slice(
+        0,
+        Math.max(0, limits.maxSearches - budget.stats().searches - 1),
       );
 
-      return {
-        empresa: publicEmpresa(payload),
-        sections,
-        sources,
+      const [competitorsSettled, ...round1Outcomes] = await Promise.all([
+        (async () => {
+          await addCompetitors();
+          return null;
+        })(),
+        ...perguntas1.map((pergunta) => search(pergunta.query, roundOptions)),
+      ]);
+      void competitorsSettled;
+
+      const consultas: ConsultaPesquisa[] = perguntas1.map((pergunta, index) =>
+        toConsulta(1, pergunta, round1Outcomes[index]),
+      );
+
+      const round1Results = round1Outcomes.flatMap((outcome) =>
+        outcome.ok ? outcome.results : [],
+      );
+      for (const result of round1Results) seenUrls.add(result.url);
+
+      const gapsPrompt = () =>
+        buildGapPrompt({
+          locale,
+          skill: skill.conteudo,
+          identidade,
+          perguntas: perguntas1,
+          evidence: formatEvidence(evidenceOf(round1Results)),
+          feedback,
+          maxNovasBuscas: limits.round2Queries,
+        });
+
+      const falhaAprofundamento = (encerramento: Encerramento): Aprofundamento => ({
+        ...encerramentoVazio(encerramento),
+        rodadas: 1,
+        consultas,
+      });
+
+      if (budget.expired() || !budget.takeLlm()) {
+        return finish(falhaAprofundamento("tempo_esgotado"));
+      }
+
+      let gaps;
+      try {
+        gaps = await withDeadline(planner.gaps(gapsPrompt()), budget.remainingMs());
+      } catch (err) {
+        return finish(
+          falhaAprofundamento(
+            err instanceof ResearchDeadlineError ? "tempo_esgotado" : "falha_llm",
+          ),
+        );
+      }
+
+      const filtroLacunas = filterCitations(gaps.achados, seenUrls);
+      const lacunas: string[] = [...gaps.lacunas, ...filtroLacunas.lacunasExtras];
+
+      const buscasRestantes = Math.max(
+        0,
+        limits.maxSearches - budget.stats().searches,
+      );
+      const novas = sanitizePlannedQueries(gaps.novas_buscas, limits.round2Queries).slice(
+        0,
+        buscasRestantes,
+      );
+
+      if (novas.length === 0) {
+        return finish({
+          metodologia: skill.metodologia,
+          rodadas: 1,
+          consultas,
+          achados: filtroLacunas.achados,
+          lacunas,
+          encerramento: gaps.novas_buscas.length > 0 ? "orcamento_esgotado" : "completo",
+          feedback_aplicado: feedback !== null,
+          idioma: locale.idioma,
+        });
+      }
+
+      if (budget.expired()) {
+        return finish({
+          metodologia: skill.metodologia,
+          rodadas: 1,
+          consultas,
+          achados: filtroLacunas.achados,
+          lacunas,
+          encerramento: "tempo_esgotado",
+          feedback_aplicado: feedback !== null,
+          idioma: locale.idioma,
+        });
+      }
+
+      const round2Outcomes = await Promise.all(
+        novas.map((pergunta) => search(pergunta.query, roundOptions)),
+      );
+      for (const [index, pergunta] of novas.entries()) {
+        consultas.push(toConsulta(2, pergunta, round2Outcomes[index]));
+      }
+
+      const round2Results = round2Outcomes.flatMap((outcome) =>
+        outcome.ok ? outcome.results : [],
+      );
+      for (const result of round2Results) seenUrls.add(result.url);
+
+      const synthesisPrompt = buildSynthesisPrompt({
+        locale,
         identidade,
-      };
+        achadosAnteriores: filtroLacunas.achados,
+        lacunasAnteriores: lacunas,
+        evidence: formatEvidence(evidenceOf([...round1Results, ...round2Results])),
+      });
+
+      const concluir = (
+        achados: AchadoPesquisa[],
+        lacunasFinais: string[],
+        encerramento: Encerramento,
+      ): Aprofundamento => ({
+        metodologia: skill.metodologia,
+        rodadas: 2,
+        consultas,
+        achados,
+        lacunas: lacunasFinais,
+        encerramento,
+        feedback_aplicado: feedback !== null,
+        idioma: locale.idioma,
+      });
+
+      if (budget.expired() || !budget.takeLlm()) {
+        return finish(concluir(filtroLacunas.achados, lacunas, "tempo_esgotado"));
+      }
+
+      try {
+        const synth = await withDeadline(
+          planner.synthesize(synthesisPrompt),
+          budget.remainingMs(),
+        );
+        const filtroSynth = filterCitations(synth.achados, seenUrls);
+        const lacunasFinais = [
+          ...new Set([...synth.lacunas, ...filtroSynth.lacunasExtras]),
+        ];
+        return finish(concluir(filtroSynth.achados, lacunasFinais, "completo"));
+      } catch (err) {
+        return finish(
+          concluir(
+            filtroLacunas.achados,
+            lacunas,
+            err instanceof ResearchDeadlineError ? "tempo_esgotado" : "falha_llm",
+          ),
+        );
+      }
     },
   };
 }
