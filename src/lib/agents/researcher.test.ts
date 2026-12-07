@@ -709,11 +709,27 @@ function agentComDeepResearch(overrides: Record<string, unknown> = {}) {
 
 describe("createResearcherAgent — deep research", () => {
   it("executa as 3 chamadas de LLM e devolve achados com fontes em 2 rodadas", async () => {
-    const { agent, generate } = agentComDeepResearch();
+    const { agent, generate, search } = agentComDeepResearch();
 
     const research = await agent.run(makePayload());
 
     expect(generate).toHaveBeenCalledTimes(3);
+
+    const chamadaRodada1 = search.mock.calls.find(
+      ([query]) => query === PLANO_PADRAO.perguntas[0].query,
+    );
+    expect(chamadaRodada1?.[1]).toMatchObject({
+      numResults: 5,
+      contents: { text: { maxCharacters: 2500 } },
+    });
+
+    const chamadaRodada2 = search.mock.calls.find(
+      ([query]) => query === LACUNAS_PADRAO.novas_buscas[0].query,
+    );
+    expect(chamadaRodada2?.[1]).toMatchObject({
+      numResults: 5,
+      contents: { text: { maxCharacters: 2500 } },
+    });
     const aprofundamento = research.aprofundamento!;
     expect(aprofundamento.rodadas).toBe(2);
     expect(aprofundamento.encerramento).toBe("completo");
