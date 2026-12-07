@@ -546,8 +546,8 @@ T24 → T25
 
 **Done when**:
 
-- [ ] Testes antigos do analista passam sem edição
-- [ ] Gate passa
+- [x] Testes antigos do analista passam sem edição
+- [x] Gate passa
 
 **Tests**: unit
 **Gate**: quick

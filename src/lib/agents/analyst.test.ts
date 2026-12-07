@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createAnalystAgent, AnalystError, type GenerateObjectFn } from "./analyst";
 import { marketAnalysisSchema } from "./types";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
-import type { MarketResearch } from "./types";
+import type { MarketResearch, ResearchReview } from "./types";
 
 const LLM_INPUT = {
   system: "Você é um analista de mercado.",
@@ -344,5 +344,57 @@ describe("createAnalystAgent", () => {
 
     expect(regionalRule(prompt)).toBe(REGIONAL_RULE);
     expect(prompt).toContain("São José do Rio Preto");
+  });
+});
+
+describe("analista com veredito do juiz", () => {
+  const REVIEW_BASE: ResearchReview = {
+    versao_rubrica: "juiz-mercado@1",
+    status: "baixa_confianca" as const,
+    tentativas: 1,
+    tentativa_escolhida: 1,
+    score: 55,
+    limiar: 70,
+    notas: [],
+    problemas: ["identidade da empresa não confere", "fontes frágeis"],
+    historico: [{ tentativa: 1, score: 55, aprovado: false }],
+    modelo: "modelo-forte",
+    esforco: "high",
+  };
+
+  async function capture(review?: ResearchReview | null): Promise<string> {
+    const generateObjectMock = vi.fn().mockResolvedValue({ object: ANALYSIS_OUTPUT });
+    const agent = createAnalystAgent({
+      llm: { modelId: "x", doGenerate: vi.fn() } as never,
+      generateObject: generateObjectMock,
+      skillLoader: vi.fn(() => "skill"),
+    });
+
+    await agent.run({
+      research: makeResearch(),
+      payload: makePayload(),
+      ...(review ? { review } : {}),
+    });
+
+    return String(generateObjectMock.mock.calls[0][0].prompt);
+  }
+
+  it("baixa confiança adiciona <alerta_qualidade_pesquisa> com os problemas", async () => {
+    const prompt = await capture(REVIEW_BASE);
+
+    expect(prompt).toContain("<alerta_qualidade_pesquisa>");
+    expect(prompt).toContain("identidade da empresa não confere");
+    expect(prompt).toContain("fontes frágeis");
+    expect(prompt).toContain("evidencia_mercado = false");
+  });
+
+  it("aprovado, nao_avaliado ou ausente mantêm o prompt atual", async () => {
+    const semReview = await capture(null);
+    const aprovado = await capture({ ...REVIEW_BASE, status: "aprovado" });
+    const naoAvaliado = await capture({ ...REVIEW_BASE, status: "nao_avaliado" });
+
+    expect(aprovado).toBe(semReview);
+    expect(naoAvaliado).toBe(semReview);
+    expect(semReview).not.toContain("<alerta_qualidade_pesquisa>");
   });
 });
