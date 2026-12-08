@@ -238,7 +238,7 @@ T15
 - `generateReport` 409 → 409 com a mensagem; `dispatchWorker` não chamado.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
