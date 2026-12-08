@@ -418,7 +418,7 @@ T15
 - DTO expõe os dois campos novos (null quando ausentes).
 
 **Done when**:
-- [ ] DTO alterado no mesmo commit; test cases passando
+- [x] DTO alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick
