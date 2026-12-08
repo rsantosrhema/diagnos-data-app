@@ -106,7 +106,7 @@ T8
 - Aspas e `\n` na entrada → removidos.
 
 **Done when**:
-- [ ] Templates alterados no mesmo commit; test cases passando
+- [x] Templates alterados no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick

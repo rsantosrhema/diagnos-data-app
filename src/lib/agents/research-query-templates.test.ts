@@ -146,3 +146,54 @@ describe("QUERY_TEMPLATES", () => {
     );
   });
 });
+
+describe("templates de mercado", () => {
+  const MERCADO = {
+    assunto: "distribuição atacadista de alimentos",
+    pais: "Brasil",
+    ano: 2026,
+    termos: "atacado alimentar, food service",
+    publico: "supermercados e mercearias",
+  };
+
+  it("monta as três queries PT do design", () => {
+    expect(QUERY_TEMPLATES.pt.mercado(MERCADO.assunto, MERCADO.pais, MERCADO.ano)).toBe(
+      "mercado de distribuição atacadista de alimentos no Brasil: tamanho, crescimento e tendências 2026",
+    );
+    expect(QUERY_TEMPLATES.pt.usoDados(MERCADO.assunto, MERCADO.termos)).toBe(
+      "como empresas de distribuição atacadista de alimentos usam dados, BI e analytics (atacado alimentar, food service): casos e desafios",
+    );
+    expect(QUERY_TEMPLATES.pt.indicadores(MERCADO.assunto, MERCADO.publico)).toBe(
+      "principais indicadores (KPIs) de desempenho em distribuição atacadista de alimentos para supermercados e mercearias",
+    );
+  });
+
+  it("omite termos e público quando nulos", () => {
+    expect(QUERY_TEMPLATES.pt.usoDados(MERCADO.assunto, null)).toBe(
+      "como empresas de distribuição atacadista de alimentos usam dados, BI e analytics: casos e desafios",
+    );
+    expect(QUERY_TEMPLATES.pt.indicadores(MERCADO.assunto, null)).toBe(
+      "principais indicadores (KPIs) de desempenho em distribuição atacadista de alimentos",
+    );
+  });
+
+  it("escreve as três queries em todos os idiomas com assunto e país", () => {
+    for (const idioma of QUERY_LANGUAGES) {
+      const template = QUERY_TEMPLATES[idioma];
+      const queries = [
+        template.mercado(MERCADO.assunto, MERCADO.pais, MERCADO.ano),
+        template.usoDados(MERCADO.assunto, MERCADO.termos),
+        template.indicadores(MERCADO.assunto, MERCADO.publico),
+      ];
+
+      for (const query of queries) {
+        expect(query).toContain(MERCADO.assunto);
+        expect(query.length).toBeGreaterThan(0);
+      }
+      expect(queries[0]).toContain(MERCADO.pais);
+      expect(queries[0]).toContain("2026");
+      expect(queries[1]).toContain(MERCADO.termos);
+      expect(queries[2]).toContain(MERCADO.publico);
+    }
+  });
+});
