@@ -42,6 +42,62 @@ export function getJudgeLlmModel(): LanguageModel {
   return getStageLlmModel("judge");
 }
 
+/** Modelo de segurança quando o provedor da etapa cai (default: LLM_MODEL). */
+export function getFallbackModelId(): string {
+  const env = getEnv();
+  return env.LLM_FALLBACK_MODEL ?? env.LLM_MODEL;
+}
+
+export function getFallbackLlmModel(): LanguageModel {
+  return createProvider(getEnv())(getFallbackModelId());
+}
+
+const PROVIDER_UNAVAILABLE_MESSAGE =
+  /temporarily unavailable|temporarily_unavailable|service unavailable|bad gateway|gateway timeout|internal server error|upstream error|provider is overloaded|overloaded/i;
+
+function messageOf(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "string") return error;
+  if (typeof error === "object" && error !== null && "message" in error) {
+    const message = (error as { message: unknown }).message;
+    if (typeof message === "string") return message;
+  }
+  return "";
+}
+
+function statusOf(error: unknown): number | null {
+  if (typeof error !== "object" || error === null) return null;
+  const { statusCode, status } = error as { statusCode?: unknown; status?: unknown };
+  const value = statusCode ?? status;
+  return typeof value === "number" ? value : null;
+}
+
+/**
+ * Indica que a falha veio do provedor (AI_APICallError, status 5xx, mensagem de
+ * indisponibilidade), e não de validação de conteúdo ou de resposta do modelo.
+ */
+export function isProviderUnavailableError(error: unknown): boolean {
+  let current: unknown = error;
+  for (let depth = 0; depth < 3 && current !== undefined && current !== null; depth++) {
+    const name =
+      typeof current === "object" && "name" in current
+        ? String((current as { name: unknown }).name)
+        : "";
+    if (name.includes("APICallError")) return true;
+
+    const status = statusOf(current);
+    if (status !== null && status >= 500) return true;
+
+    if (PROVIDER_UNAVAILABLE_MESSAGE.test(messageOf(current))) return true;
+
+    current =
+      typeof current === "object" && "cause" in current
+        ? (current as { cause: unknown }).cause
+        : undefined;
+  }
+  return false;
+}
+
 export function getJudgeSettings(): {
   enabled: boolean;
   modelo: string;

@@ -18,15 +18,25 @@ const repoMocks = vi.hoisted(() => ({
 const agentMocks = vi.hoisted(() => {
   const run = vi.fn().mockResolvedValue({ empresa: {}, sections: [], sources: [] });
   const createResearcherAgent = vi.fn((deps: { llm?: unknown; exa?: unknown }) => ({ run }));
-  const analystRun = vi.fn().mockResolvedValue({ marcador: "analise" });
-  const createAnalystAgent = vi.fn(() => ({ run: analystRun }));
-  const writerRun = vi.fn().mockResolvedValue({ marcador: "texto" });
-  const createWriterAgent = vi.fn(() => ({ run: writerRun }));
+  const analystRun = vi.fn(async (_llm: unknown, _input: unknown) => ({ marcador: "analise" }));
+  const createAnalystAgent = vi.fn((deps: { llm?: unknown } = {}) => ({
+    run: (input: unknown) => analystRun(deps.llm, input),
+  }));
+  const writerRun = vi.fn(async (_llm: unknown, _input: unknown) => ({ marcador: "texto" }));
+  const createWriterAgent = vi.fn((deps: { llm?: unknown } = {}) => ({
+    run: (input: unknown) => writerRun(deps.llm, input),
+  }));
+  const judgeRun = vi.fn(async (_llm: unknown, _input: unknown) => ({ marcador: "juiz" }));
+  const createJudgeAgent = vi.fn((deps: { llm?: unknown } = {}) => ({
+    run: (input: unknown) => judgeRun(deps.llm, input),
+  }));
   const commercialRun = vi.fn().mockResolvedValue({ marcador: "arsenal" });
   const createCommercialAgent = vi.fn(() => ({ run: commercialRun }));
   const getLlmModel = vi.fn(() => ({ modelId: "mock-llm-model" }));
   const getStageModelId = vi.fn((stage: string) => `mock-${stage}-id`);
   const getStageLlmModel = vi.fn((stage: string) => ({ modelId: `stage-${stage}-model` }));
+  const getFallbackModelId = vi.fn(() => "mock-fallback-id");
+  const getFallbackLlmModel = vi.fn(() => ({ modelId: "fallback-model" }));
   class Exa {
     constructor(public readonly apiKey: string) {}
     async search() {
@@ -43,11 +53,15 @@ const agentMocks = vi.hoisted(() => {
     createAnalystAgent,
     writerRun,
     createWriterAgent,
+    judgeRun,
+    createJudgeAgent,
     commercialRun,
     createCommercialAgent,
     getLlmModel,
     getStageModelId,
     getStageLlmModel,
+    getFallbackModelId,
+    getFallbackLlmModel,
     Exa,
   };
 });
@@ -62,6 +76,10 @@ vi.mock("@/lib/agents/analyst", () => ({
 
 vi.mock("@/lib/agents/writer", () => ({
   createWriterAgent: agentMocks.createWriterAgent,
+}));
+
+vi.mock("@/lib/agents/judge", () => ({
+  createJudgeAgent: agentMocks.createJudgeAgent,
 }));
 
 vi.mock("@/lib/agents/commercial", () => ({
@@ -124,13 +142,19 @@ vi.mock("@/lib/service/analysis-service", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/agents/llm", () => ({
-  getJudgeSettings: mockGetJudgeSettings,
-  getJudgeLlmModel: vi.fn().mockReturnValue({ modelId: "judge-model" }),
-  getLlmModel: agentMocks.getLlmModel,
-  getStageModelId: agentMocks.getStageModelId,
-  getStageLlmModel: agentMocks.getStageLlmModel,
-}));
+vi.mock("@/lib/agents/llm", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/agents/llm")>();
+  return {
+    ...actual,
+    getJudgeSettings: mockGetJudgeSettings,
+    getJudgeLlmModel: vi.fn().mockReturnValue({ modelId: "judge-model" }),
+    getLlmModel: agentMocks.getLlmModel,
+    getStageModelId: agentMocks.getStageModelId,
+    getStageLlmModel: agentMocks.getStageLlmModel,
+    getFallbackModelId: agentMocks.getFallbackModelId,
+    getFallbackLlmModel: agentMocks.getFallbackLlmModel,
+  };
+});
 
 beforeAll(() => {
   process.env.INTERNAL_API_KEY = "a".repeat(64) + "-test-key-for-worker-route";
@@ -149,7 +173,18 @@ beforeEach(() => {
   agentMocks.createResearcherAgent.mockClear();
   agentMocks.createAnalystAgent.mockClear();
   agentMocks.createWriterAgent.mockClear();
+  agentMocks.createJudgeAgent.mockClear();
   agentMocks.createCommercialAgent.mockClear();
+  agentMocks.analystRun.mockReset();
+  agentMocks.analystRun.mockImplementation(async () => ({ marcador: "analise" }));
+  agentMocks.writerRun.mockReset();
+  agentMocks.writerRun.mockImplementation(async () => ({ marcador: "texto" }));
+  agentMocks.judgeRun.mockReset();
+  agentMocks.judgeRun.mockImplementation(async () => ({ marcador: "juiz" }));
+  agentMocks.getFallbackModelId.mockReset();
+  agentMocks.getFallbackModelId.mockReturnValue("mock-fallback-id");
+  agentMocks.getFallbackLlmModel.mockReset();
+  agentMocks.getFallbackLlmModel.mockReturnValue({ modelId: "fallback-model" });
   repoMocks.assessmentFindByLeadId.mockResolvedValue(null);
   repoMocks.profileFindByLeadId.mockResolvedValue(null);
   mockVerifyInternalApiKey.mockReturnValue(true);
@@ -457,6 +492,115 @@ describe("POST /api/analysis-worker", () => {
     expect(agentMocks.getLlmModel).toHaveBeenCalled();
     expect(agentMocks.createCommercialAgent).toHaveBeenCalledWith({
       llm: { modelId: "mock-llm-model" },
+    });
+  });
+
+  describe("fallback de modelo quando o provedor cai (B6)", () => {
+    function providerError(): Error {
+      const err = new Error("Upstream model provider is temporarily unavailable");
+      err.name = "AI_APICallError";
+      return err;
+    }
+
+    type Deps = {
+      orchestrator: {
+        analyst: (input: unknown) => Promise<unknown>;
+        writer: (input: unknown) => Promise<unknown>;
+        judge?: (input: unknown) => Promise<unknown>;
+      };
+    };
+
+    function fallbackLine(spy: { mock: { calls: unknown[][] } }): string | undefined {
+      return spy.mock.calls
+        .map((args) => args.map(String).join(" "))
+        .find((line) => line.startsWith("[analysis-worker] fallback de modelo:"));
+    }
+
+    it("analista: tenta uma vez com o modelo de fallback e loga a troca sem dados da empresa", async () => {
+      agentMocks.analystRun.mockImplementation(async (llm) => {
+        if ((llm as { modelId?: string }).modelId === "stage-analyst-model") throw providerError();
+        return { marcador: "analise-fallback" };
+      });
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      const { POST } = await import("./route");
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      const result = await deps.orchestrator.analyst({ research: {}, payload: {} });
+
+      expect(result).toEqual({ marcador: "analise-fallback" });
+      expect(agentMocks.createAnalystAgent).toHaveBeenNthCalledWith(1, {
+        llm: { modelId: "stage-analyst-model" },
+      });
+      expect(agentMocks.createAnalystAgent).toHaveBeenNthCalledWith(2, {
+        llm: { modelId: "fallback-model" },
+      });
+      expect(fallbackLine(infoSpy)).toBe(
+        "[analysis-worker] fallback de modelo: analyst mock-analyst-id -> mock-fallback-id",
+      );
+      expect(fallbackLine(infoSpy)).not.toContain("Empresa Exemplo");
+      infoSpy.mockRestore();
+    });
+
+    it("juiz: o modelo de fallback assume quando o primário cai", async () => {
+      agentMocks.judgeRun.mockImplementation(async (llm) => {
+        if ((llm as { modelId?: string }).modelId === "stage-judge-model") throw providerError();
+        return { marcador: "juiz-fallback" };
+      });
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      const { POST } = await import("./route");
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      const result = await deps.orchestrator.judge!({
+        research: {},
+        payload: {},
+        tentativa: 1,
+      });
+
+      expect(result).toEqual({ marcador: "juiz-fallback" });
+      expect(agentMocks.createJudgeAgent).toHaveBeenCalledTimes(2);
+      expect(agentMocks.createJudgeAgent).toHaveBeenLastCalledWith({
+        llm: { modelId: "fallback-model" },
+        reasoning: "high",
+      });
+      expect(fallbackLine(infoSpy)).toContain("judge mock-judge-id -> mock-fallback-id");
+      infoSpy.mockRestore();
+    });
+
+    it("erro que não é do provedor propaga sem fallback", async () => {
+      agentMocks.writerRun.mockRejectedValue(new Error("JSON inválido"));
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      const { POST } = await import("./route");
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      await expect(deps.orchestrator.writer({ analysis: {}, payload: {} })).rejects.toThrow(
+        "JSON inválido",
+      );
+      expect(agentMocks.createWriterAgent).toHaveBeenCalledTimes(1);
+      expect(fallbackLine(infoSpy)).toBeUndefined();
+      infoSpy.mockRestore();
+    });
+
+    it("fallback igual ao modelo da etapa não repete a chamada", async () => {
+      agentMocks.getFallbackModelId.mockReturnValue("mock-analyst-id");
+      agentMocks.analystRun.mockRejectedValue(providerError());
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      const { POST } = await import("./route");
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      await expect(deps.orchestrator.analyst({ research: {}, payload: {} })).rejects.toThrow(
+        "temporarily unavailable",
+      );
+      expect(agentMocks.createAnalystAgent).toHaveBeenCalledTimes(1);
+      expect(fallbackLine(infoSpy)).toBeUndefined();
+      infoSpy.mockRestore();
     });
   });
 

@@ -129,4 +129,14 @@ describe("EnvSchema — modelos de LLM por etapa", () => {
     setEnv({ LLM_UNKNOWN_MODEL: "x/desconhecido" });
     expect(getEnv()).not.toHaveProperty("LLM_UNKNOWN_MODEL");
   });
+
+  it("lê LLM_FALLBACK_MODEL e trata string vazia como ausente", () => {
+    setEnv({ LLM_FALLBACK_MODEL: "deepseek/deepseek-v4.1-flash" });
+    expect(getEnv().LLM_FALLBACK_MODEL).toBe("deepseek/deepseek-v4.1-flash");
+
+    resetEnvCacheForTests();
+    vi.unstubAllEnvs();
+    setEnv({ LLM_FALLBACK_MODEL: "   " });
+    expect(getEnv().LLM_FALLBACK_MODEL).toBeUndefined();
+  });
 });

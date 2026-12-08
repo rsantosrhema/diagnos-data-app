@@ -21,6 +21,7 @@ const EnvSchema = z
     LLM_ANALYST_MODEL: optionalModel,
     LLM_WRITER_MODEL: optionalModel,
     LLM_JUDGE_MODEL: optionalModel,
+    LLM_FALLBACK_MODEL: optionalModel,
     LLM_JUDGE_REASONING_EFFORT: z
       .enum(["provider-default", "none", "minimal", "low", "medium", "high", "xhigh"])
       .default("high"),
@@ -60,6 +61,7 @@ const ENV_KEYS = [
   "LLM_ANALYST_MODEL",
   "LLM_WRITER_MODEL",
   "LLM_JUDGE_MODEL",
+  "LLM_FALLBACK_MODEL",
   "LLM_JUDGE_REASONING_EFFORT",
   "LLM_JUDGE_MAX_RETRIES",
   "LLM_JUDGE_ENABLED",

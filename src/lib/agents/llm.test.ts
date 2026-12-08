@@ -14,6 +14,7 @@ const { providerMock, getEnvMock, envState } = vi.hoisted(() => {
       LLM_ANALYST_MODEL: undefined as string | undefined,
       LLM_WRITER_MODEL: undefined as string | undefined,
       LLM_JUDGE_MODEL: undefined as string | undefined,
+      LLM_FALLBACK_MODEL: undefined as string | undefined,
       LLM_JUDGE_REASONING_EFFORT: "high",
       LLM_JUDGE_MAX_RETRIES: 2,
       LLM_JUDGE_ENABLED: true,
@@ -29,7 +30,16 @@ vi.mock("@ai-sdk/openai-compatible", () => ({
   createOpenAICompatible: vi.fn(() => providerMock),
 }));
 
-import { getJudgeLlmModel, getJudgeSettings, getLlmModel, getStageLlmModel, getStageModelId } from "./llm";
+import {
+  getFallbackLlmModel,
+  getFallbackModelId,
+  getJudgeLlmModel,
+  getJudgeSettings,
+  getLlmModel,
+  getStageLlmModel,
+  getStageModelId,
+  isProviderUnavailableError,
+} from "./llm";
 
 describe("getJudgeLlmModel", () => {
   beforeEach(() => {
@@ -158,5 +168,81 @@ describe("getStageLlmModel", () => {
     getLlmModel();
 
     expect(providerMock).toHaveBeenCalledWith("modelo-padrao");
+  });
+});
+
+describe("getFallbackModelId", () => {
+  it("usa LLM_FALLBACK_MODEL quando definido", () => {
+    getEnvMock.mockReturnValue({ ...envState, LLM_FALLBACK_MODEL: "fallback/modelo" });
+
+    expect(getFallbackModelId()).toBe("fallback/modelo");
+  });
+
+  it("cai em LLM_MODEL quando LLM_FALLBACK_MODEL está ausente", () => {
+    getEnvMock.mockReturnValue({ ...envState, LLM_FALLBACK_MODEL: undefined });
+
+    expect(getFallbackModelId()).toBe("modelo-padrao");
+  });
+});
+
+describe("getFallbackLlmModel", () => {
+  beforeEach(() => {
+    providerMock.mockClear();
+  });
+
+  it("cria o modelo de fallback no provider atual", () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_FALLBACK_MODEL: "deepseek/deepseek-v4.1-flash",
+    });
+
+    const model = getFallbackLlmModel();
+
+    expect(providerMock).toHaveBeenCalledWith("deepseek/deepseek-v4.1-flash");
+    expect(model).toEqual({ modelId: "deepseek/deepseek-v4.1-flash" });
+  });
+});
+
+describe("isProviderUnavailableError", () => {
+  it("reconhece o AI_APICallError do AI SDK", () => {
+    const err = new Error("chamada falhou");
+    err.name = "AI_APICallError";
+
+    expect(isProviderUnavailableError(err)).toBe(true);
+  });
+
+  it("reconhece status 5xx no erro ou na causa", () => {
+    expect(isProviderUnavailableError(Object.assign(new Error("boom"), { statusCode: 503 }))).toBe(
+      true,
+    );
+    expect(
+      isProviderUnavailableError({
+        statusCode: 502,
+        message: "bad gateway",
+      }),
+    ).toBe(true);
+
+    const comCausa = new Error("encadeado", {
+      cause: Object.assign(new Error("upstream"), { statusCode: 500 }),
+    });
+    expect(isProviderUnavailableError(comCausa)).toBe(true);
+  });
+
+  it("reconhece a mensagem de indisponibilidade temporária", () => {
+    expect(
+      isProviderUnavailableError(
+        new Error("Upstream model provider is temporarily unavailable"),
+      ),
+    ).toBe(true);
+    expect(isProviderUnavailableError(new Error("service unavailable"))).toBe(true);
+  });
+
+  it("não confunde erro de validação, resposta ruim ou ausência de erro com queda do provedor", () => {
+    expect(isProviderUnavailableError(new Error("JSON inválido"))).toBe(false);
+    expect(
+      isProviderUnavailableError(Object.assign(new Error("bad request"), { statusCode: 400 })),
+    ).toBe(false);
+    expect(isProviderUnavailableError(undefined)).toBe(false);
+    expect(isProviderUnavailableError("texto")).toBe(false);
   });
 });
