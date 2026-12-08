@@ -458,6 +458,7 @@ function pageThree(input: GeneratePdfInput) {
   if (input.analysis) {
     const pains = input.analysis.dores.slice(0, 3);
     const competitors = input.analysis.contexto_concorrentes.slice(0, 2);
+    const marketReferences = (input.analysis.referencias_mercado ?? []).slice(0, 2);
 
     children.push(
       sectionHeader(
@@ -520,6 +521,32 @@ function pageThree(input: GeneratePdfInput) {
               h(Text, { style: styles.competitorName }, competitor.nome),
             ),
             h(Text, { style: styles.competitorText }, competitor.contexto),
+          ),
+        );
+      });
+    }
+
+    if (marketReferences.length > 0) {
+      children.push(
+        spacer(20, "space-market-references"),
+        h(
+          Text,
+          { key: "market-references-title", style: styles.painTitle },
+          "Referências de mercado",
+        ),
+        spacer(6, "space-market-references-1"),
+      );
+
+      marketReferences.forEach((reference, index) => {
+        children.push(
+          h(
+            View,
+            { key: `market-reference-${index}`, style: styles.pain, wrap: false },
+            h(
+              Text,
+              { style: styles.competitorText },
+              `${reference.nome} — ${reference.contexto}`,
+            ),
           ),
         );
       });

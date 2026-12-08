@@ -205,7 +205,7 @@ T7
 - 4 diretos + 4 referências com textos de 300 caracteres → mesma contagem de páginas que 4 diretos sem referências.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
