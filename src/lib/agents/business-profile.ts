@@ -181,8 +181,14 @@ const PROFILE_OUTPUT_SCHEMA_HINT = JSON.stringify(
   2,
 );
 
+// Neutraliza as tags de delimitação: o conteúdo não confiável nunca pode
+// fechar </dados_lead>, </dados_cnpj> ou </conteudo_site> e escapar da seção.
+function neutralizeTags(text: string): string {
+  return text.replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+}
+
 function leadField(value: string | null | undefined, max: number): string {
-  return value ? sanitizeUntrusted(value, max) : "não informado";
+  return value ? neutralizeTags(sanitizeUntrusted(value, max)) : "não informado";
 }
 
 export function buildBusinessProfilePrompt(input: {
@@ -205,12 +211,12 @@ export function buildBusinessProfilePrompt(input: {
 
   const dadosCnpj =
     input.cnpj?.status === "ok"
-      ? sanitizeUntrusted(JSON.stringify(input.cnpj.dados), 4000)
+      ? neutralizeTags(sanitizeUntrusted(JSON.stringify(input.cnpj.dados), 4000))
       : "indisponível";
 
   const conteudoSite =
     input.site?.status === "ok"
-      ? sanitizeUntrusted(input.site.texto, MAX_SITE_CHARS)
+      ? neutralizeTags(sanitizeUntrusted(input.site.texto, MAX_SITE_CHARS))
       : "indisponível";
 
   const prompt = [
