@@ -18,16 +18,12 @@ export const screenerSubmissionSchema = z
     leadId: z.string().uuid("leadId inválido").optional(),
     name: z
       .string()
-      .trim()
-      .min(2, "Nome muito curto")
-      .max(120)
-      .transform(sanitizeText),
+      .transform(sanitizeText)
+      .pipe(z.string().min(2, "Nome muito curto").max(120)),
     role: z
       .string()
-      .trim()
-      .min(2, "Cargo muito curto")
-      .max(120)
       .transform(sanitizeText)
+      .pipe(z.string().min(2, "Cargo muito curto").max(120))
       .optional(),
     email: z.string().trim().email("Email inválido").max(160),
     consent: z.literal(true, {
@@ -49,10 +45,13 @@ export const screenerSubmissionSchema = z
       .optional(),
     businessDescription: z
       .string()
-      .trim()
-      .min(30, "Descreva em pelo menos 30 caracteres")
-      .max(1500, "Use no máximo 1500 caracteres")
-      .transform(sanitizeText),
+      .transform(sanitizeText)
+      .pipe(
+        z
+          .string()
+          .min(30, "Descreva em pelo menos 30 caracteres")
+          .max(1500, "Use no máximo 1500 caracteres"),
+      ),
     companySite: z
       .string()
       .trim()

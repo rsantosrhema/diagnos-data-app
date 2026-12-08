@@ -197,7 +197,7 @@ export default function DiagnosticoPage() {
     for (const pid of PERFIL_IDS) {
       if (!form.profile[pid]) e[`prof_${pid}`] = "Selecione uma opção";
     }
-    if (form.businessDescription.trim().length < DESCRIPTION_MIN) {
+    if (form.businessDescription.replace(/[<>]/g, "").trim().length < DESCRIPTION_MIN) {
       e.businessDescription = `Descreva em pelo menos ${DESCRIPTION_MIN} caracteres`;
     }
     if (!normalizeCompanySite(form.companySite).ok) {

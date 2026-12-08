@@ -192,6 +192,47 @@ describe("screenerSubmissionSchema — campos do negócio", () => {
     expect(errors.businessDescription?.length).toBeGreaterThan(0);
   });
 
+  it("rejeita frase de 30 caracteres que são todos <>, porque a sanitização a esvazia", () => {
+    const errors = errorsOf({
+      ...validSubmission(),
+      businessDescription: "<".repeat(30),
+    });
+    expect(errors.businessDescription).toEqual(["Descreva em pelo menos 30 caracteres"]);
+  });
+
+  it("rejeita 29 caracteres válidos + 1 <> (limite após sanitizar)", () => {
+    const errors = errorsOf({
+      ...validSubmission(),
+      businessDescription: `${"a".repeat(29)}>`,
+    });
+    expect(errors.businessDescription).toEqual(["Descreva em pelo menos 30 caracteres"]);
+  });
+
+  it("aceita exatamente 30 caracteres válidos", () => {
+    const result = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      businessDescription: "a".repeat(30),
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.businessDescription).toBe("a".repeat(30));
+  });
+
+  it("valida o teto de 1500 depois de sanitizar", () => {
+    const ok = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      businessDescription: `${"a".repeat(1500)}<>`,
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) expect(ok.data.businessDescription).toHaveLength(1500);
+
+    const over = errorsOf({
+      ...validSubmission(),
+      businessDescription: "a".repeat(1501),
+    });
+    expect(over.businessDescription).toEqual(["Use no máximo 1500 caracteres"]);
+  });
+
   it("sanitiza <> da frase antes de devolver (FORM-17)", () => {
     const result = screenerSubmissionSchema.safeParse({
       ...validSubmission(),

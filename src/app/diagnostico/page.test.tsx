@@ -325,6 +325,17 @@ describe("DiagnosticoPage — campos do negócio", () => {
     });
   });
 
+  it("conta a frase sem < e > na validação do cliente", async () => {
+    await renderReady();
+    fillProfile();
+    fillBusinessFields({ description: "<".repeat(30) });
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getByText(/descreva em pelo menos 30 caracteres/i)).toBeTruthy();
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+  });
+
   it("aceita frase de 30 caracteres", async () => {
     await renderReady();
     fillProfile();
