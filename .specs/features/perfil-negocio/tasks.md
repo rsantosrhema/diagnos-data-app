@@ -355,7 +355,7 @@ T15
 - O DTO não tem chaves além das do contrato (comparar `Object.keys`).
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
