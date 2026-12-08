@@ -112,15 +112,19 @@ describe("createWriterAgent", () => {
     expect(brief.bullets[3].texto).toBe("Bullet 3");
   });
 
-  it("lança WriterError quando o LLM devolve JSON inválido", async () => {
-    generateObjectMock.mockRejectedValue(new Error("JSON inválido"));
+  it("lança WriterError com cause original quando o provedor falha", async () => {
+    const original = new Error("JSON inválido");
+    generateObjectMock.mockRejectedValue(original);
 
     const llm = { modelId: "x", doGenerate: vi.fn() } as never;
     const agent = createWriterAgent({ llm, generateObject: generateObjectMock });
 
-    await expect(
-      agent.run({ analysis: makeAnalysis(), payload: makePayload() }),
-    ).rejects.toBeInstanceOf(WriterError);
+    const erro = await agent
+      .run({ analysis: makeAnalysis(), payload: makePayload() })
+      .catch((err: unknown) => err);
+
+    expect(erro).toBeInstanceOf(WriterError);
+    expect((erro as Error).cause).toBe(original);
   });
 
   it("lança WriterError quando a saída não valida o schema estrito", async () => {

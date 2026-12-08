@@ -169,6 +169,7 @@ export function createAnalystAgent(deps: AnalystDeps) {
         } catch (err) {
           throw new AnalystError(
             `Falha ao gerar análise: ${err instanceof Error ? err.message : "erro desconhecido"}`,
+            { cause: err },
           );
         }
       } else {
@@ -182,7 +183,10 @@ export function createAnalystAgent(deps: AnalystDeps) {
           });
           return postProcessCompetitors(analysis, competitorCtx);
         } catch (err) {
-          throw new AnalystError(err instanceof Error ? err.message : "Falha ao gerar análise");
+          throw new AnalystError(
+            err instanceof Error ? err.message : "Falha ao gerar análise",
+            { cause: err },
+          );
         }
       }
 

@@ -82,6 +82,7 @@ export function createWriterAgent(deps: WriterDeps) {
         } catch (err) {
           throw new WriterError(
             `Falha ao gerar brief: ${err instanceof Error ? err.message : "erro desconhecido"}`,
+            { cause: err },
           );
         }
       } else {
@@ -95,7 +96,10 @@ export function createWriterAgent(deps: WriterDeps) {
             normalize: capBullets,
           });
         } catch (err) {
-          throw new WriterError(err instanceof Error ? err.message : "Falha ao gerar brief");
+          throw new WriterError(
+            err instanceof Error ? err.message : "Falha ao gerar brief",
+            { cause: err },
+          );
         }
       }
 

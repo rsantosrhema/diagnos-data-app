@@ -194,8 +194,9 @@ describe("createAnalystAgent", () => {
     expect(promptText).toContain("Skill genérica");
   });
 
-  it("lança AnalystError quando generateObject lança erro", async () => {
-    generateObjectMock.mockRejectedValue(new Error("LLM fora do ar"));
+  it("lança AnalystError com cause original quando o provedor falha", async () => {
+    const original = new Error("LLM fora do ar");
+    generateObjectMock.mockRejectedValue(original);
     const llm = { modelId: "x", doGenerate: vi.fn() } as never;
     const skillLoader = vi.fn(() => "skill");
     const agent = createAnalystAgent({
@@ -204,9 +205,12 @@ describe("createAnalystAgent", () => {
       skillLoader,
     });
 
-    await expect(
-      agent.run({ research: makeResearch(), payload: makePayload() }),
-    ).rejects.toBeInstanceOf(AnalystError);
+    const erro = await agent
+      .run({ research: makeResearch(), payload: makePayload() })
+      .catch((err: unknown) => err);
+
+    expect(erro).toBeInstanceOf(AnalystError);
+    expect((erro as Error).cause).toBe(original);
   });
 
   it("lança AnalystError quando a saída não valida o schema estrito", async () => {
