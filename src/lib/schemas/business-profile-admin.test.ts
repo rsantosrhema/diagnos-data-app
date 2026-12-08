@@ -4,6 +4,7 @@ import {
   generateProfileSchema,
   leadIdParamSchema,
   saveProfileSchema,
+  updateInputsSchema,
 } from "./business-profile-admin";
 import type { BusinessProfile } from "@/lib/business-profile/schema";
 
@@ -109,6 +110,49 @@ describe("confirmProfileSchema", () => {
   it("recusa chaves extras (.strict)", () => {
     expect(
       confirmProfileSchema.safeParse({ leadId: LEAD_ID, managerId: "x" }).success,
+    ).toBe(false);
+  });
+});
+
+describe("updateInputsSchema", () => {
+  it("aceita site e CNPJ normalizáveis (REV-29)", () => {
+    expect(
+      updateInputsSchema.safeParse({
+        companySite: "empresa.com.br",
+        cnpj: "12.ABC.345/01DE-35",
+      }).success,
+    ).toBe(true);
+  });
+
+  it("recusa CNPJ com DV inválido (REV-29)", () => {
+    const parsed = updateInputsSchema.safeParse({
+      companySite: "empresa.com.br",
+      cnpj: "11222333000182",
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues[0].path).toEqual(["cnpj"]);
+    }
+  });
+
+  it("recusa site interno como localhost (REV-29)", () => {
+    const parsed = updateInputsSchema.safeParse({
+      companySite: "localhost",
+      cnpj: null,
+    });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues[0].path).toEqual(["companySite"]);
+    }
+  });
+
+  it("recusa chave extra (.strict) (REV-29)", () => {
+    expect(
+      updateInputsSchema.safeParse({
+        companySite: "empresa.com.br",
+        cnpj: null,
+        businessDescription: "x",
+      }).success,
     ).toBe(false);
   });
 });

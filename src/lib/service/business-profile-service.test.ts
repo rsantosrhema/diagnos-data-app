@@ -660,3 +660,100 @@ describe("BusinessProfileService.confirm", () => {
     ).rejects.toMatchObject({ status: 409, message: "Perfil em geração; aguarde" });
   });
 });
+
+describe("BusinessProfileService.updateInputs", () => {
+  it("normaliza site e CNPJ e grava a autoria da correção (REV-30)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+
+    const dto = await deps.service.updateInputs(
+      LEAD_ID,
+      { companySite: "empresa.com.br", cnpj: "12.ABC.345/01DE-35" },
+      MANAGER,
+    );
+
+    expect(deps.leadRepo.updateCompanyIdentifiers).toHaveBeenCalledWith(LEAD_ID, {
+      companySite: "https://empresa.com.br",
+      cnpj: "12ABC34501DE35",
+    });
+    expect(deps.profileRepo.markInputsEdited).toHaveBeenCalledWith(LEAD_ID, {
+      managerId: MANAGER.id,
+      managerEmail: MANAGER.email,
+    });
+    expect(dto.entradas.site).toBe("https://empresa.com.br");
+    expect(dto.entradas.cnpj).toBe("12ABC34501DE35");
+    expect(dto.entradasEditadasPorEmail).toBe(MANAGER.email);
+  });
+
+  it("recusa CNPJ para lead fora do Brasil (REV-31)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(leadRow({ pais: "AR", cnpj: null }));
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+
+    await expect(
+      deps.service.updateInputs(
+        LEAD_ID,
+        { companySite: "empresa.com", cnpj: "11222333000181" },
+        MANAGER,
+      ),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: "CNPJ só se aplica a empresas no Brasil",
+    });
+    expect(deps.leadRepo.updateCompanyIdentifiers).not.toHaveBeenCalled();
+  });
+
+  it("lança 409 quando o perfil está em geração (REV-31)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow({ status: "gerando" }));
+
+    await expect(
+      deps.service.updateInputs(LEAD_ID, { companySite: "empresa.com.br" }, MANAGER),
+    ).rejects.toMatchObject({ status: 409, message: "Perfil em geração; aguarde" });
+    expect(deps.leadRepo.updateCompanyIdentifiers).not.toHaveBeenCalled();
+  });
+
+  it("lança 404 quando o lead não tem diagnóstico (REV-31)", async () => {
+    const deps = makeDeps();
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(null);
+
+    await expect(
+      deps.service.updateInputs(LEAD_ID, { companySite: "empresa.com.br" }, MANAGER),
+    ).rejects.toMatchObject({ status: 404, message: "Lead sem diagnóstico" });
+  });
+
+  it("faz a regeração de um lead legado seguir o caminho normal (REV-33)", async () => {
+    const deps = makeDeps();
+    let currentLead = leadRow({
+      business_description: null,
+      company_site: null,
+      cnpj: null,
+    });
+    deps.leadRepo.findById.mockImplementation(() => Promise.resolve(currentLead));
+    deps.leadRepo.updateCompanyIdentifiers.mockImplementation(
+      (_id: string, info: { companySite: string; cnpj: string | null }) => {
+        currentLead = { ...currentLead, company_site: info.companySite, cnpj: info.cnpj };
+        return Promise.resolve();
+      },
+    );
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(
+        payload({ empresa: { descricao_negocio: null, site: null, cnpj: null } }),
+      ),
+    );
+    deps.profileRepo.findByLeadId.mockResolvedValue(
+      profileRow({ origem: "legado", perfil_gerado: null }),
+    );
+
+    await deps.service.updateInputs(
+      LEAD_ID,
+      { companySite: "empresa.com.br", cnpj: "11222333000181" },
+      MANAGER,
+    );
+    await deps.service.generate(LEAD_ID, { regenerate: true });
+
+    expect(deps.fetchCnpj).toHaveBeenCalledWith("11222333000181", expect.any(AbortSignal));
+    expect(deps.fetchSite).toHaveBeenCalledWith("https://empresa.com.br", expect.any(AbortSignal));
+    expect(deps.agent.run).toHaveBeenCalled();
+  });
+});

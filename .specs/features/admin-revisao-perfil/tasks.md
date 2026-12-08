@@ -442,7 +442,7 @@ T15
 - Depois de `updateInputs`, `generate(leadId, { regenerate: true })` de um lead legado chama `fetchCnpj`/`fetchSite`/`agent` (não é legado).
 
 **Done when**:
-- [ ] Schema alterado no mesmo commit; test cases passando
+- [x] Schema alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick
