@@ -1,5 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { createBusinessProfileRepository } from "./business-profile-repo";
+import {
+  createBusinessProfileRepository,
+  type BusinessProfileRow,
+} from "./business-profile-repo";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { BusinessProfile, ProfileIdentity, ProfileSources } from "@/lib/business-profile/schema";
 
@@ -56,7 +59,7 @@ const fontes: ProfileSources = {
   frase: { status: "ok" },
 };
 
-const row = {
+const row: BusinessProfileRow = {
   lead_id: "lead-1",
   status: "gerado",
   origem: "llm",
@@ -386,6 +389,40 @@ describe("BusinessProfileRepository", () => {
           municipio: null,
         }),
       ).rejects.toThrow("update failed");
+    });
+  });
+
+  describe("restore", () => {
+    it("devolve a linha ao estado anterior quando o enfileiramento falha", async () => {
+      const { sb, from, update, updateEq } = mockSupabase({ error: null });
+      const repo = createBusinessProfileRepository(sb);
+
+      await repo.restore("lead-1", row);
+
+      expect(from).toHaveBeenCalledWith("business_profiles");
+      const payload = update.mock.calls[0][0] as Record<string, unknown>;
+      expect(payload).toMatchObject({
+        status: row.status,
+        origem: row.origem,
+        perfil_gerado: row.perfil_gerado,
+        perfil_editado: row.perfil_editado,
+        perfil_confirmado: row.perfil_confirmado,
+        sem_perfil: row.sem_perfil,
+        confirmado_em: row.confirmado_em,
+        modelo_negocio: row.modelo_negocio,
+        pais: row.pais,
+        uf: row.uf,
+        municipio: row.municipio,
+      });
+      expect(payload.updated_at).toMatch(ISO_RE);
+      expect(updateEq).toHaveBeenCalledWith("lead_id", "lead-1");
+    });
+
+    it("propaga erro do update", async () => {
+      const { sb } = mockSupabase({ error: new Error("update failed") });
+      const repo = createBusinessProfileRepository(sb);
+
+      await expect(repo.restore("lead-1", row)).rejects.toThrow("update failed");
     });
   });
 });

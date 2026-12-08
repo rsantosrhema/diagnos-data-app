@@ -92,7 +92,18 @@ beforeEach(() => {
   mockUnauthorized.mockReset().mockReturnValue(
     new Response(JSON.stringify({ error: "Não autenticado" }), { status: 401 }),
   );
-  mockConfirm.mockReset().mockResolvedValue(undefined);
+  mockConfirm
+    .mockReset()
+    .mockImplementation(
+      async (
+        _leadId: string,
+        _input: unknown,
+        _manager: unknown,
+        options?: { enqueue?: () => Promise<void> },
+      ) => {
+        await options?.enqueue?.();
+      },
+    );
   mockCreateProfileService.mockReset().mockReturnValue({ confirm: mockConfirm });
   mockGenerateReport.mockReset().mockResolvedValue({ ok: true, queued: true });
   mockCreateAdminService.mockReset().mockReturnValue({
@@ -142,7 +153,12 @@ describe("POST /api/admin/business-profile/confirm", () => {
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ ok: true, queued: true });
-    expect(mockConfirm).toHaveBeenCalledWith(LEAD_ID, { perfil, semPerfil: undefined }, MANAGER);
+    expect(mockConfirm).toHaveBeenCalledWith(
+      LEAD_ID,
+      { perfil, semPerfil: undefined },
+      MANAGER,
+      { enqueue: expect.any(Function) },
+    );
     expect(mockGenerateReport).toHaveBeenCalledWith(LEAD_ID);
     expect(mockDispatchWorker).toHaveBeenCalledTimes(1);
     const confirmOrder = mockConfirm.mock.invocationCallOrder[0];
@@ -150,6 +166,27 @@ describe("POST /api/admin/business-profile/confirm", () => {
     const dispatchOrder = mockDispatchWorker.mock.invocationCallOrder[0];
     expect(confirmOrder).toBeLessThan(generateOrder);
     expect(generateOrder).toBeLessThan(dispatchOrder);
+  });
+
+  it("não enfileira dois jobs no duplo clique (REV-17)", async () => {
+    const { AdminServiceError } = await import("@/lib/service/admin-service");
+    const { POST } = await import("./route");
+    mockGenerateReport
+      .mockResolvedValueOnce({ ok: true, queued: true })
+      .mockRejectedValueOnce(
+        new AdminServiceError("Relatório já está na fila ou em processamento", 409),
+      );
+
+    const first = await POST(makeRequest({ leadId: LEAD_ID, semPerfil: true }));
+    const second = await POST(makeRequest({ leadId: LEAD_ID, semPerfil: true }));
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(409);
+    expect(await second.json()).toEqual({
+      error: "Relatório já está na fila ou em processamento",
+    });
+    expect(mockGenerateReport).toHaveBeenCalledTimes(2);
+    expect(mockDispatchWorker).toHaveBeenCalledTimes(1);
   });
 
   it("confirma sem perfil explicitamente (REV-18)", async () => {
@@ -162,6 +199,7 @@ describe("POST /api/admin/business-profile/confirm", () => {
       LEAD_ID,
       { perfil: undefined, semPerfil: true },
       MANAGER,
+      { enqueue: expect.any(Function) },
     );
   });
 

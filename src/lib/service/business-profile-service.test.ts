@@ -189,6 +189,7 @@ function makeDeps() {
     saveEdited: vi.fn().mockResolvedValue(undefined),
     markInputsEdited: vi.fn().mockResolvedValue(undefined),
     confirm: vi.fn().mockResolvedValue(undefined),
+    restore: vi.fn().mockResolvedValue(undefined),
   };
   const logEvent = vi
     .fn<(leadId: string, step: AnalysisJobLogStep, message?: string, ms?: number) => Promise<void>>()
@@ -376,7 +377,7 @@ describe("BusinessProfileService.generate", () => {
 
   it("marca falha e devolve DTO quando o agente rejeita (PERF-18)", async () => {
     const deps = makeDeps();
-    deps.agent.run.mockRejectedValue(new Error("llm down"));
+    deps.agent.run.mockRejectedValue(new Error("segredo-do-provedor: prompt com dados"));
 
     const dto = await deps.service.generate(LEAD_ID);
 
@@ -389,9 +390,31 @@ describe("BusinessProfileService.generate", () => {
     expect(deps.logEvent).toHaveBeenCalledWith(
       LEAD_ID,
       "perfil_falha",
-      expect.any(String),
+      "Não foi possível gerar o perfil",
       expect.any(Number),
     );
+    const loggedMessage = deps.logEvent.mock.calls.find((call) => call[1] === "perfil_falha")?.[2];
+    expect(loggedMessage).not.toContain("segredo-do-provedor");
+  });
+
+  it("não deixa a geração virar 500 quando o markFailed falha (PERF-18)", async () => {
+    const deps = makeDeps();
+    deps.agent.run.mockRejectedValue(new Error("llm down"));
+    deps.profileRepo.markFailed.mockRejectedValue(new Error("db down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const dto = await deps.service.generate(LEAD_ID);
+
+    expect(dto.status).toBe("falha");
+    expect(deps.profileRepo.markFailed).toHaveBeenCalledTimes(2);
+    expect(deps.logEvent).toHaveBeenCalledWith(
+      LEAD_ID,
+      "perfil_falha",
+      "Não foi possível gerar o perfil",
+      expect.any(Number),
+    );
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("aborta a geração no orçamento de 60000 ms, não em 59999 (PERF-24)", async () => {
@@ -549,6 +572,23 @@ describe("BusinessProfileService.saveEdits", () => {
     expect(deps.profileRepo.saveEdited).toHaveBeenCalled();
     expect(dto.perfil).toEqual(first);
   });
+
+  it("editar um perfil confirmado volta o status para gerado (REV-15)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(
+      profileRow({ status: "confirmado", perfil_confirmado: validProfile() }),
+    );
+    const edited = validProfile({ descricao_curta: "Perfil confirmado e depois corrigido." });
+
+    const dto = await deps.service.saveEdits(LEAD_ID, edited, MANAGER);
+
+    expect(deps.profileRepo.saveEdited).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({ perfil: edited }),
+    );
+    expect(dto.status).toBe("gerado");
+    expect(dto.perfil).toEqual(edited);
+  });
 });
 
 describe("BusinessProfileService.confirm", () => {
@@ -659,6 +699,64 @@ describe("BusinessProfileService.confirm", () => {
       deps.service.confirm(LEAD_ID, { perfil: validProfile() }, MANAGER),
     ).rejects.toMatchObject({ status: 409, message: "Perfil em geração; aguarde" });
   });
+
+  it("loga perfil_confirmado só depois do enfileiramento (REV-20)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+    const enqueue = vi.fn().mockResolvedValue(undefined);
+
+    await deps.service.confirm(LEAD_ID, { perfil: validProfile() }, MANAGER, { enqueue });
+
+    expect(enqueue).toHaveBeenCalledTimes(1);
+    expect(deps.profileRepo.restore).not.toHaveBeenCalled();
+    expect(deps.logEvent).toHaveBeenCalledWith(
+      LEAD_ID,
+      "perfil_confirmado",
+      undefined,
+      undefined,
+    );
+  });
+
+  it("reverte a confirmação quando o enfileiramento falha (REV-20)", async () => {
+    const deps = makeDeps();
+    const previous = profileRow({ status: "gerado" });
+    deps.profileRepo.findByLeadId.mockResolvedValue(previous);
+    const enqueueError = new Error("queue down");
+    const enqueue = vi.fn().mockRejectedValue(enqueueError);
+
+    await expect(
+      deps.service.confirm(LEAD_ID, { semPerfil: true }, MANAGER, { enqueue }),
+    ).rejects.toBe(enqueueError);
+
+    expect(deps.profileRepo.confirm).toHaveBeenCalled();
+    expect(deps.profileRepo.restore).toHaveBeenCalledWith(LEAD_ID, previous);
+    expect(deps.logEvent).not.toHaveBeenCalledWith(
+      LEAD_ID,
+      "perfil_confirmado",
+      expect.anything(),
+      expect.anything(),
+    );
+  });
+
+  it("mantém o erro do enfileiramento mesmo se a reversão falhar (REV-20)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+    deps.profileRepo.restore.mockRejectedValue(new Error("db down"));
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const enqueueError = new Error("enqueue failed");
+
+    await expect(
+      deps.service.confirm(
+        LEAD_ID,
+        { semPerfil: true },
+        MANAGER,
+        { enqueue: vi.fn().mockRejectedValue(enqueueError) },
+      ),
+    ).rejects.toBe(enqueueError);
+
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
 });
 
 describe("BusinessProfileService.updateInputs", () => {
@@ -711,6 +809,21 @@ describe("BusinessProfileService.updateInputs", () => {
       deps.service.updateInputs(LEAD_ID, { companySite: "empresa.com.br" }, MANAGER),
     ).rejects.toMatchObject({ status: 409, message: "Perfil em geração; aguarde" });
     expect(deps.leadRepo.updateCompanyIdentifiers).not.toHaveBeenCalled();
+  });
+
+  it("lança 404 quando não existe linha de perfil em vez de UPDATE no-op (REV-30)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(null);
+
+    await expect(
+      deps.service.updateInputs(
+        LEAD_ID,
+        { companySite: "empresa.com.br", cnpj: "11222333000181" },
+        MANAGER,
+      ),
+    ).rejects.toMatchObject({ status: 404, message: "Perfil não encontrado" });
+    expect(deps.leadRepo.updateCompanyIdentifiers).not.toHaveBeenCalled();
+    expect(deps.profileRepo.markInputsEdited).not.toHaveBeenCalled();
   });
 
   it("lança 404 quando o lead não tem diagnóstico (REV-31)", async () => {

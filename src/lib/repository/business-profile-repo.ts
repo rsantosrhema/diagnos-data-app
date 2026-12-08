@@ -178,6 +178,43 @@ export function createBusinessProfileRepository(supabase: SupabaseClient) {
         .eq("lead_id", leadId);
       if (error) throw error;
     },
+
+    // Desfaz uma transição de revisão (edição + confirmação) quando o
+    // enfileiramento do relatório falha, devolvendo a linha ao estado anterior.
+    async restore(leadId: string, row: BusinessProfileRow): Promise<void> {
+      const { error } = await supabase
+        .from("business_profiles")
+        .update({
+          status: row.status,
+          origem: row.origem,
+          fontes: row.fontes,
+          perfil_gerado: row.perfil_gerado,
+          identidade: row.identidade,
+          perfil_editado: row.perfil_editado,
+          editado_por: row.editado_por,
+          editado_por_email: row.editado_por_email,
+          editado_em: row.editado_em,
+          perfil_confirmado: row.perfil_confirmado,
+          sem_perfil: row.sem_perfil,
+          confirmado_por: row.confirmado_por,
+          confirmado_por_email: row.confirmado_por_email,
+          confirmado_em: row.confirmado_em,
+          modelo: row.modelo,
+          erro: row.erro,
+          entradas_editadas_por: row.entradas_editadas_por,
+          entradas_editadas_por_email: row.entradas_editadas_por_email,
+          entradas_editadas_em: row.entradas_editadas_em,
+          geracao_iniciada_em: row.geracao_iniciada_em,
+          gerado_em: row.gerado_em,
+          modelo_negocio: row.modelo_negocio,
+          pais: row.pais,
+          uf: row.uf,
+          municipio: row.municipio,
+          updated_at: now(),
+        })
+        .eq("lead_id", leadId);
+      if (error) throw error;
+    },
   };
 }
 

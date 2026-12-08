@@ -16,7 +16,6 @@ import { toBusinessProfileDTO, type BusinessProfileDTO } from "@/lib/dto/busines
 import type { CnpjLookup } from "@/lib/integrations/brasilapi";
 import type { SiteContent } from "@/lib/integrations/site-content";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
-import { sanitizeUntrusted } from "@/lib/agents/sanitize";
 import { normalizeCompanySite } from "@/lib/validation/site-url";
 import { normalizeCnpj } from "@/lib/validation/cnpj";
 
@@ -227,6 +226,28 @@ export function createBusinessProfileService(deps: {
     }
   }
 
+  // A geração pode falhar por erro do provedor, mas o status do perfil não
+  // pode ficar preso em "gerando": uma segunda tentativa cobre erros
+  // transitórios e a própria RPC libera nova geração após 3 minutos. Em
+  // qualquer caso a resposta ao gerente não vira 500 por causa do markFailed.
+  async function markFailedBestEffort(
+    leadId: string,
+    data: { erro: string; fontes: ProfileSources | null; modelo: string | null },
+  ): Promise<boolean> {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        await profileRepo.markFailed(leadId, data);
+        return true;
+      } catch (err) {
+        console.error(
+          `[business-profile] falha ao marcar status de falha (tentativa ${attempt + 1}) para ${leadId}:`,
+          err,
+        );
+      }
+    }
+    return false;
+  }
+
   function dtoFromRow(
     base: BusinessProfileRow | null,
     leadId: string,
@@ -370,16 +391,18 @@ export function createBusinessProfileService(deps: {
         );
       } catch (error) {
         controller.abort();
-        const detail =
-          error instanceof Error && error.message
-            ? sanitizeUntrusted(error.message, 200)
-            : FAILURE_MESSAGE;
-        await profileRepo.markFailed(leadId, {
+        console.error(
+          `[business-profile] geração falhou para ${leadId}:`,
+          error,
+        );
+        await markFailedBestEffort(leadId, {
           erro: FAILURE_MESSAGE,
           fontes,
           modelo: modelId,
         });
-        await logSafe(leadId, "perfil_falha", detail, elapsed());
+        // analysis_job_logs guarda só a mensagem fixa: o erro bruto do provedor
+        // pode carregar trechos de prompt e dados da empresa.
+        await logSafe(leadId, "perfil_falha", FAILURE_MESSAGE, elapsed());
         return dtoFromRow(
           existing,
           leadId,
@@ -449,6 +472,7 @@ export function createBusinessProfileService(deps: {
       leadId: string,
       input: { perfil?: BusinessProfile; semPerfil?: true },
       manager: Manager,
+      options: { enqueue?: () => Promise<void> } = {},
     ): Promise<void> {
       const { lead } = await loadLead(leadId);
       const row = await profileRepo.findByLeadId(leadId);
@@ -501,6 +525,24 @@ export function createBusinessProfileService(deps: {
         municipio: lead.city ?? null,
       });
 
+      // Confirmação e enfileiramento são uma operação só: se o relatório não
+      // entrou na fila, a linha volta ao estado anterior e o erro do job sobe.
+      if (options.enqueue) {
+        try {
+          await options.enqueue();
+        } catch (error) {
+          try {
+            await profileRepo.restore(leadId, row);
+          } catch (restoreError) {
+            console.error(
+              `[business-profile] falha ao reverter confirmação do perfil ${leadId}:`,
+              restoreError,
+            );
+          }
+          throw error;
+        }
+      }
+
       await logSafe(leadId, "perfil_confirmado", undefined, undefined);
     },
 
@@ -511,7 +553,10 @@ export function createBusinessProfileService(deps: {
     ): Promise<BusinessProfileDTO> {
       const { lead, payload } = await loadLead(leadId);
       const row = await profileRepo.findByLeadId(leadId);
-      if (row?.status === "gerando") {
+      if (!row) {
+        throw new BusinessProfileServiceError("Perfil não encontrado", 404);
+      }
+      if (row.status === "gerando") {
         throw new BusinessProfileServiceError(GENERATING_MESSAGE, 409);
       }
 

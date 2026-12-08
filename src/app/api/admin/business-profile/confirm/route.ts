@@ -37,16 +37,6 @@ export async function POST(req: Request) {
 
   const { leadId, perfil, semPerfil } = parsed.data;
 
-  try {
-    await createRouteService().confirm(leadId, { perfil, semPerfil }, manager);
-  } catch (err) {
-    if (err instanceof BusinessProfileServiceError) {
-      return NextResponse.json({ error: err.message }, { status: err.status });
-    }
-    console.error("[business-profile] erro ao confirmar o perfil:", err);
-    return NextResponse.json({ error: "Erro interno" }, { status: 500 });
-  }
-
   const supabase = getServiceClient();
   const queueRepo = createAnalysisQueueRepository(supabase);
   const insightsRepo = createMarketInsightsRepository(supabase);
@@ -63,12 +53,22 @@ export async function POST(req: Request) {
   });
 
   try {
-    await adminService.generateReport(leadId);
+    // Confirma e enfileira na mesma operação: se o job não entra na fila, o
+    // service reverte a confirmação e o erro do enfileiramento sobe.
+    await createRouteService().confirm(
+      leadId,
+      { perfil, semPerfil },
+      manager,
+      { enqueue: async () => { await adminService.generateReport(leadId); } },
+    );
   } catch (err) {
+    if (err instanceof BusinessProfileServiceError) {
+      return NextResponse.json({ error: err.message }, { status: err.status });
+    }
     if (err instanceof AdminServiceError) {
       return NextResponse.json({ error: err.message }, { status: err.status });
     }
-    console.error("[business-profile] erro ao enfileirar o relatório:", err);
+    console.error("[business-profile] erro ao confirmar o perfil:", err);
     return NextResponse.json({ error: "Erro interno" }, { status: 500 });
   }
 
