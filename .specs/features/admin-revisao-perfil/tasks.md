@@ -122,7 +122,7 @@ T15
 - `confirm` com status `gerando` → 409.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

@@ -466,3 +466,197 @@ describe("BusinessProfileService.generate", () => {
     expect(deps.fetchSite).toHaveBeenCalledWith("https://acme.com.br", expect.any(AbortSignal));
   });
 });
+
+const MANAGER = { id: "manager-1", email: "gerente@rhema.com" };
+
+describe("BusinessProfileService.get", () => {
+  it("devolve null quando não existe perfil para o lead (REV-12)", async () => {
+    const deps = makeDeps();
+
+    await expect(deps.service.get(LEAD_ID)).resolves.toBeNull();
+  });
+
+  it("devolve o DTO com as entradas do lead quando existe perfil (REV-12)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+
+    const dto = await deps.service.get(LEAD_ID);
+
+    expect(dto?.status).toBe("gerado");
+    expect(dto?.entradas).toEqual({
+      descricao: "Fabricamos embalagens plásticas para alimentos e bebidas.",
+      site: "https://acme.com.br",
+      cnpj: "11222333000181",
+    });
+  });
+
+  it("lança 404 quando o lead não tem diagnóstico (REV-12)", async () => {
+    const deps = makeDeps();
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(null);
+
+    await expect(deps.service.get(LEAD_ID)).rejects.toMatchObject({
+      status: 404,
+      message: "Lead sem diagnóstico",
+    });
+  });
+});
+
+describe("BusinessProfileService.saveEdits", () => {
+  it("grava a autoria da sessão e devolve o DTO editado (REV-12)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+    const edited = validProfile({ descricao_curta: "Descrição corrigida pelo gerente." });
+
+    const dto = await deps.service.saveEdits(LEAD_ID, edited, MANAGER);
+
+    expect(deps.profileRepo.saveEdited).toHaveBeenCalledWith(LEAD_ID, {
+      perfil: edited,
+      managerId: MANAGER.id,
+      managerEmail: MANAGER.email,
+    });
+    expect(dto.perfil).toEqual(edited);
+    expect(dto.editado).toBe(true);
+    expect(dto.editadoPorEmail).toBe(MANAGER.email);
+  });
+
+  it("lança 409 quando o perfil está em geração (REV-13)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow({ status: "gerando" }));
+
+    await expect(
+      deps.service.saveEdits(LEAD_ID, validProfile(), MANAGER),
+    ).rejects.toMatchObject({ status: 409, message: "Perfil em geração; aguarde" });
+    expect(deps.profileRepo.saveEdited).not.toHaveBeenCalled();
+  });
+
+  it("lança 404 quando não existe perfil para o lead (REV-14)", async () => {
+    const deps = makeDeps();
+
+    await expect(
+      deps.service.saveEdits(LEAD_ID, validProfile(), MANAGER),
+    ).rejects.toMatchObject({ status: 404, message: "Perfil não encontrado" });
+  });
+
+  it("aceita o primeiro perfil completo de um lead legado (REV-15)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(
+      profileRow({ origem: "legado", perfil_gerado: null }),
+    );
+    const first = validProfile();
+
+    const dto = await deps.service.saveEdits(LEAD_ID, first, MANAGER);
+
+    expect(deps.profileRepo.saveEdited).toHaveBeenCalled();
+    expect(dto.perfil).toEqual(first);
+  });
+});
+
+describe("BusinessProfileService.confirm", () => {
+  it("não regrava a edição quando o perfil é igual ao gerado (REV-17)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+
+    await deps.service.confirm(LEAD_ID, { perfil: validProfile() }, MANAGER);
+
+    expect(deps.profileRepo.saveEdited).not.toHaveBeenCalled();
+    expect(deps.profileRepo.confirm).toHaveBeenCalled();
+  });
+
+  it("grava a edição antes de confirmar quando o perfil difere do gerado (REV-17)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+    const edited = validProfile({ descricao_curta: "Outra descrição do negócio." });
+
+    await deps.service.confirm(LEAD_ID, { perfil: edited }, MANAGER);
+
+    expect(deps.profileRepo.saveEdited).toHaveBeenCalledWith(LEAD_ID, {
+      perfil: edited,
+      managerId: MANAGER.id,
+      managerEmail: MANAGER.email,
+    });
+    const saveOrder = deps.profileRepo.saveEdited.mock.invocationCallOrder[0];
+    const confirmOrder = deps.profileRepo.confirm.mock.invocationCallOrder[0];
+    expect(saveOrder).toBeLessThan(confirmOrder);
+  });
+
+  it("grava região do lead, modelo do perfil e loga perfil_confirmado (REV-17)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+
+    await deps.service.confirm(LEAD_ID, { perfil: validProfile() }, MANAGER);
+
+    expect(deps.profileRepo.confirm).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        perfilConfirmado: validProfile(),
+        semPerfil: false,
+        managerId: MANAGER.id,
+        managerEmail: MANAGER.email,
+        modeloNegocio: "distribuicao_atacado",
+        pais: "BR",
+        uf: "SP",
+        municipio: "Votorantim",
+      }),
+    );
+    expect(deps.logEvent).toHaveBeenCalledWith(
+      LEAD_ID,
+      "perfil_confirmado",
+      undefined,
+      undefined,
+    );
+  });
+
+  it("confirma sem perfil explicitamente (REV-18)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow());
+
+    await deps.service.confirm(LEAD_ID, { semPerfil: true }, MANAGER);
+
+    expect(deps.profileRepo.confirm).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        perfilConfirmado: null,
+        semPerfil: true,
+        modeloNegocio: null,
+      }),
+    );
+    expect(deps.profileRepo.saveEdited).not.toHaveBeenCalled();
+  });
+
+  it("confirma o perfil editado quando nenhum perfil vem no corpo (REV-17)", async () => {
+    const deps = makeDeps();
+    const edited = validProfile({ descricao_curta: "Perfil editado pelo gerente." });
+    deps.profileRepo.findByLeadId.mockResolvedValue(
+      profileRow({ perfil_editado: edited }),
+    );
+
+    await deps.service.confirm(LEAD_ID, {}, MANAGER);
+
+    expect(deps.profileRepo.confirm).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({ perfilConfirmado: edited }),
+    );
+  });
+
+  it("lança 400 quando não há perfil gerado nem editado (REV-19)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(
+      profileRow({ origem: "legado", perfil_gerado: null, perfil_editado: null }),
+    );
+
+    await expect(deps.service.confirm(LEAD_ID, {}, MANAGER)).rejects.toMatchObject({
+      status: 400,
+      message: "Preencha o perfil ou gere sem perfil",
+    });
+    expect(deps.profileRepo.confirm).not.toHaveBeenCalled();
+  });
+
+  it("lança 409 quando o perfil está em geração (REV-19)", async () => {
+    const deps = makeDeps();
+    deps.profileRepo.findByLeadId.mockResolvedValue(profileRow({ status: "gerando" }));
+
+    await expect(
+      deps.service.confirm(LEAD_ID, { perfil: validProfile() }, MANAGER),
+    ).rejects.toMatchObject({ status: 409, message: "Perfil em geração; aguarde" });
+  });
+});
