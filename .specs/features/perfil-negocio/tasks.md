@@ -386,7 +386,7 @@ T15
 - Lead com `company_site`/`cnpj` nas colunas e payload legado sem eles → geração normal (não legado) usando os valores das colunas; colunas nulas → valores do payload.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
