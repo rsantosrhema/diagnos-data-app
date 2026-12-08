@@ -39,12 +39,37 @@ describe("LogStepLabel", () => {
 
     expect(screen.getByText("Pesquisa refeita a pedido do juiz")).toBeTruthy();
   });
+
+  it("mostra os rótulos dos steps do perfil", () => {
+    render(<LogStepLabel step="perfil" />);
+    render(<LogStepLabel step="perfil_confirmado" />);
+    render(<LogStepLabel step="perfil_falha" />);
+
+    expect(screen.getByText("Perfil gerado")).toBeTruthy();
+    expect(screen.getByText("Perfil confirmado")).toBeTruthy();
+    expect(screen.getByText("Falha no perfil")).toBeTruthy();
+  });
+
+  it("classifica a falha do perfil como erro e o tom dos demais como neutro", () => {
+    render(<LogStepLabel step="perfil_falha" />);
+    render(<LogStepLabel step="perfil" />);
+
+    expect(screen.getByText("Falha no perfil").className).toContain("text-[#b23a34]");
+    expect(screen.getByText("Perfil gerado").className).toBe("text-[#6e6e73]");
+  });
 });
 
 describe("isLogInfoStep", () => {
   it("judge e research_retry são steps informativos", () => {
     expect(isLogInfoStep("research_retry")).toBe(true);
     expect(isLogInfoStep("judge")).toBe(true);
+  });
+
+  it("perfil e perfil_confirmado são informativos e a falha do perfil não", () => {
+    expect(isLogInfoStep("perfil")).toBe(true);
+    expect(isLogInfoStep("perfil_confirmado")).toBe(true);
+    expect(isLogInfoStep("perfil_falha")).toBe(false);
+    expect(isLogErrorStep("perfil_falha")).toBe(true);
   });
 
   it("failed não é informativo e judge não é erro", () => {

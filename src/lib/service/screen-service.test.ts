@@ -40,6 +40,9 @@ function validSubmission(overrides: Partial<ScreenerSubmission> = {}): ScreenerS
     },
     answers: DIMS.map((d) => ({ dimensionId: d.id, nivel: 3 })),
     commercialAnswer: "Até R$ 50 mil",
+    businessDescription: "Vendemos software de gestão de dados para indústrias.",
+    companySite: "https://empresa.com.br",
+    cnpj: "11222333000181",
     ...overrides,
   };
 }
@@ -55,6 +58,8 @@ function mockLeadRepo(overrides: Partial<LeadRepository> = {}): LeadRepository {
     findAll: vi.fn(),
     findNameAndEmail: vi.fn(),
     findProfileById: vi.fn(),
+    updateBusinessInfo: vi.fn(),
+    updateCompanyIdentifiers: vi.fn(),
     ...overrides,
   };
 }
@@ -371,7 +376,9 @@ describe("ScreenService", () => {
       assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
     });
 
-    await service.submitScreener(validSubmission({ leadId: "lead-1" }));
+    await service.submitScreener(
+      validSubmission({ leadId: "lead-1", cnpj: undefined }),
+    );
 
     const payload = agentPayloadFrom(createAssessmentResponse);
     expect(payload.empresa.pais).toBe("CA");
@@ -425,7 +432,9 @@ describe("ScreenService", () => {
       assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
     });
 
-    await service.submitScreener(validSubmission({ leadId: undefined }));
+    await service.submitScreener(
+      validSubmission({ leadId: undefined, cnpj: undefined }),
+    );
 
     const payload = agentPayloadFrom(createAssessmentResponse);
     expect(payload.empresa.pais).toBe("CA");
@@ -532,5 +541,345 @@ describe("ScreenService", () => {
 
     const payload = agentPayloadFrom(createAssessmentResponse);
     expect(payload.empresa.dominio_email).toBeNull();
+  });
+});
+
+describe("ScreenService — nome do estado no payload (LOC/T15)", () => {
+  it("lead fora do BR: estado e estado_nome do lead (LOC-24)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(
+          leadRow({
+            id: "lead-1",
+            pais: "AR",
+            state: "B",
+            state_name: "Buenos Aires",
+            city: "La Plata",
+          }),
+        ),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({ leadId: "lead-1", cnpj: undefined }),
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.estado).toBe("B");
+    expect(payload.empresa.estado_nome).toBe("Buenos Aires");
+  });
+
+  it("lead BR antigo sem state_name: estado_nome nulo (LOC-24)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(
+          leadRow({ id: "lead-1", city: "São Paulo", state: "SP" }),
+        ),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(validSubmission({ leadId: "lead-1" }));
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.estado).toBe("SP");
+    expect(payload.empresa.estado_nome).toBeNull();
+  });
+
+  it("fallback por email reutilizando lead: leva o state_name do lead", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn(),
+        findByEmail: vi.fn().mockResolvedValue(
+          leadRow({
+            id: "lead-9",
+            status: "pendente",
+            pais: "US",
+            state: "CA",
+            state_name: "California",
+            city: "San Diego",
+          }),
+        ),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({ leadId: undefined, cnpj: undefined }),
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.estado).toBe("CA");
+    expect(payload.empresa.estado_nome).toBe("California");
+  });
+});
+
+describe("ScreenService — campos do negócio", () => {
+  it("lead BR sem cnpj: 400 antes de gravar qualquer coisa (FORM-11)", async () => {
+    const updateBusinessInfo = vi.fn();
+    const createAssessmentResponse = vi.fn();
+    const createDiagnostic = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(leadRow({ pais: "BR" })),
+        updateBusinessInfo,
+      }),
+      assessmentRepo: mockAssessmentRepo({
+        createAssessmentResponse,
+        createDiagnostic,
+      }),
+    });
+
+    await expect(
+      service.submitScreener(
+        validSubmission({ leadId: "lead-1", cnpj: undefined }),
+      ),
+    ).rejects.toMatchObject({
+      name: "ScreenServiceError",
+      status: 400,
+      message: "Informe um CNPJ válido",
+    });
+    expect(updateBusinessInfo).not.toHaveBeenCalled();
+    expect(createAssessmentResponse).not.toHaveBeenCalled();
+    expect(createDiagnostic).not.toHaveBeenCalled();
+  });
+
+  it("lead BR com cnpj vazio é tratado como ausente (FORM-11)", async () => {
+    const updateBusinessInfo = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(leadRow({ pais: "BR" })),
+        updateBusinessInfo,
+      }),
+    });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: "lead-1", cnpj: "" })),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(updateBusinessInfo).not.toHaveBeenCalled();
+  });
+
+  it("lead não BR com cnpj: 400 e nada gravado (FORM-12)", async () => {
+    const updateBusinessInfo = vi.fn();
+    const createAssessmentResponse = vi.fn();
+    const createDiagnostic = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi
+          .fn()
+          .mockResolvedValue(leadRow({ pais: "AR", state: "B", state_name: "Buenos Aires" })),
+        updateBusinessInfo,
+      }),
+      assessmentRepo: mockAssessmentRepo({
+        createAssessmentResponse,
+        createDiagnostic,
+      }),
+    });
+
+    await expect(
+      service.submitScreener(
+        validSubmission({ leadId: "lead-1", cnpj: "11222333000181" }),
+      ),
+    ).rejects.toMatchObject({
+      name: "ScreenServiceError",
+      status: 400,
+      message: "CNPJ só se aplica a empresas no Brasil",
+    });
+    expect(updateBusinessInfo).not.toHaveBeenCalled();
+    expect(createAssessmentResponse).not.toHaveBeenCalled();
+    expect(createDiagnostic).not.toHaveBeenCalled();
+  });
+
+  it("lead não BR sem cnpj: ok e grava cnpj null (FORM-06)", async () => {
+    const updateBusinessInfo = vi.fn();
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(leadRow({ pais: "AR" })),
+        updateBusinessInfo,
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await expect(
+      service.submitScreener(
+        validSubmission({ leadId: "lead-1", cnpj: undefined }),
+      ),
+    ).resolves.toEqual({ ok: true });
+
+    expect(updateBusinessInfo).toHaveBeenCalledWith("lead-1", {
+      businessDescription: "Vendemos software de gestão de dados para indústrias.",
+      companySite: "https://empresa.com.br",
+      cnpj: null,
+    });
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.cnpj).toBeNull();
+  });
+
+  it("lead BR válido: updateBusinessInfo antes da avaliação e payload com os 3 campos (FORM-13, FORM-14)", async () => {
+    const updateBusinessInfo = vi.fn().mockResolvedValue(undefined);
+    const createAssessmentResponse = vi.fn().mockResolvedValue(undefined);
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(leadRow({ pais: "BR" })),
+        updateBusinessInfo,
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({
+        leadId: "lead-1",
+        businessDescription: "Produzimos embalagens plásticas para o setor alimentício.",
+        companySite: "https://www.embalagens.com.br",
+        cnpj: "11222333000181",
+      }),
+    );
+
+    expect(updateBusinessInfo).toHaveBeenCalledWith("lead-1", {
+      businessDescription: "Produzimos embalagens plásticas para o setor alimentício.",
+      companySite: "https://www.embalagens.com.br",
+      cnpj: "11222333000181",
+    });
+    expect(updateBusinessInfo.mock.invocationCallOrder[0]).toBeLessThan(
+      createAssessmentResponse.mock.invocationCallOrder[0],
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.descricao_negocio).toBe(
+      "Produzimos embalagens plásticas para o setor alimentício.",
+    );
+    expect(payload.empresa.site).toBe("https://www.embalagens.com.br");
+    expect(payload.empresa.cnpj).toBe("11222333000181");
+  });
+
+  it("updateBusinessInfo rejeita: 500 e nenhuma avaliação gravada (FORM-16)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const createDiagnostic = vi.fn();
+    const updateStatus = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(leadRow({ pais: "BR" })),
+        updateBusinessInfo: vi.fn().mockRejectedValue(new Error("db down")),
+        updateStatus,
+      }),
+      assessmentRepo: mockAssessmentRepo({
+        createAssessmentResponse,
+        createDiagnostic,
+      }),
+    });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: "lead-1" })),
+    ).rejects.toMatchObject({
+      name: "ScreenServiceError",
+      status: 500,
+      message: "Erro ao salvar diagnóstico",
+    });
+    expect(createAssessmentResponse).not.toHaveBeenCalled();
+    expect(createDiagnostic).not.toHaveBeenCalled();
+    expect(updateStatus).not.toHaveBeenCalled();
+  });
+
+  it("honeypot website preenchido: ok sem tocar em nenhum repositório (FORM-15)", async () => {
+    const findById = vi.fn();
+    const updateBusinessInfo = vi.fn();
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({ findById, updateBusinessInfo }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await expect(
+      service.submitScreener(
+        validSubmission({ website: "x", leadId: "lead-1" }),
+      ),
+    ).resolves.toEqual({ ok: true });
+    expect(findById).not.toHaveBeenCalled();
+    expect(updateBusinessInfo).not.toHaveBeenCalled();
+    expect(createAssessmentResponse).not.toHaveBeenCalled();
+  });
+
+  it("fallback sem leadId que cria lead: tratado como BR e exige cnpj (FORM-11)", async () => {
+    const updateBusinessInfo = vi.fn();
+    const create = vi.fn().mockResolvedValue("lead-new");
+    const findByEmail = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(leadRow({ id: "lead-new", status: "pendente" }));
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn(),
+        findByEmail,
+        create,
+        updateBusinessInfo,
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await expect(
+      service.submitScreener(
+        validSubmission({ leadId: undefined, cnpj: undefined }),
+      ),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(create).toHaveBeenCalledTimes(1);
+    expect(updateBusinessInfo).not.toHaveBeenCalled();
+    expect(createAssessmentResponse).not.toHaveBeenCalled();
+  });
+
+  it("fallback sem leadId que cria lead com cnpj: grava e envia ao payload", async () => {
+    const updateBusinessInfo = vi.fn().mockResolvedValue(undefined);
+    const create = vi.fn().mockResolvedValue("lead-new");
+    const findByEmail = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(leadRow({ id: "lead-new", status: "pendente" }));
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn(),
+        findByEmail,
+        create,
+        updateBusinessInfo,
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(validSubmission({ leadId: undefined }));
+
+    expect(updateBusinessInfo).toHaveBeenCalledWith(
+      "lead-new",
+      expect.objectContaining({ cnpj: "11222333000181" }),
+    );
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.cnpj).toBe("11222333000181");
+  });
+
+  it("fallback por email estrangeiro: aceita sem cnpj", async () => {
+    const updateBusinessInfo = vi.fn().mockResolvedValue(undefined);
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn(),
+        findByEmail: vi
+          .fn()
+          .mockResolvedValue(leadRow({ id: "lead-9", status: "pendente", pais: "CA" })),
+        updateBusinessInfo,
+      }),
+    });
+
+    await expect(
+      service.submitScreener(
+        validSubmission({ leadId: undefined, cnpj: undefined }),
+      ),
+    ).resolves.toEqual({ ok: true });
+    expect(updateBusinessInfo).toHaveBeenCalledWith(
+      "lead-9",
+      expect.objectContaining({ cnpj: null }),
+    );
   });
 });

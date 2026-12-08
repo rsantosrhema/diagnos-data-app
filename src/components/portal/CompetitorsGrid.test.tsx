@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CompetitorsGrid } from "./CompetitorsGrid";
 import { SourcesList } from "./SourcesList";
 
-const COMPETITORS = [
+const DIRETOS = [
   {
     nome: "Concorrente A",
     contexto: "Atua no mesmo segmento com dados centralizados.",
@@ -18,9 +18,67 @@ const COMPETITORS = [
   },
 ];
 
+const REFERENCIAS = [
+  {
+    nome: "Referência A",
+    contexto: "Líder nacional de outro porte.",
+    url: "https://referencia-a.com",
+  },
+  {
+    nome: "Referência B",
+    contexto: "Modelo adjacente com prática madura.",
+  },
+];
+
 describe("CompetitorsGrid", () => {
+  it("renderiza os dois grupos com os títulos exatos (CONC-16)", () => {
+    render(<CompetitorsGrid diretos={DIRETOS} referencias={REFERENCIAS} />);
+
+    expect(
+      screen.getByRole("heading", { name: "Concorrentes diretos", level: 3 }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Referências de mercado", level: 3 }),
+    ).toBeTruthy();
+    expect(screen.getByText("Concorrente A")).toBeTruthy();
+    expect(screen.getByText("Referência A")).toBeTruthy();
+  });
+
+  it("grupo vazio não renderiza o título (CONC-16)", () => {
+    const { unmount } = render(
+      <CompetitorsGrid diretos={DIRETOS} referencias={[]} />,
+    );
+    expect(
+      screen.getByRole("heading", { name: "Concorrentes diretos" }),
+    ).toBeTruthy();
+    expect(screen.queryByText("Referências de mercado")).toBeNull();
+    expect(screen.queryByText("Referência A")).toBeNull();
+    unmount();
+
+    render(<CompetitorsGrid diretos={[]} referencias={REFERENCIAS} />);
+    expect(screen.getByText("Referências de mercado")).toBeTruthy();
+    expect(screen.queryByText("Concorrentes diretos")).toBeNull();
+    expect(screen.queryByText("Concorrente A")).toBeNull();
+  });
+
+  it("análise antiga (só diretos) renderiza um único grupo (CONC-17)", () => {
+    render(<CompetitorsGrid diretos={DIRETOS} referencias={[]} />);
+    expect(screen.getByRole("heading", { name: "Concorrentes diretos" })).toBeTruthy();
+    expect(screen.queryByText("Referências de mercado")).toBeNull();
+    expect(screen.getByText("Concorrente B")).toBeTruthy();
+  });
+
+  it("sem diretos e sem referências mantém o estado vazio", () => {
+    render(<CompetitorsGrid diretos={[]} referencias={[]} />);
+    expect(
+      screen.getByText("Sem concorrentes mapeados para este diagnóstico."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Concorrentes diretos")).toBeNull();
+    expect(screen.queryByText("Referências de mercado")).toBeNull();
+  });
+
   it("renderiza cards com nome e contexto", () => {
-    render(<CompetitorsGrid competitors={COMPETITORS} />);
+    render(<CompetitorsGrid diretos={DIRETOS} referencias={[]} />);
     expect(screen.getByText("Concorrente A")).toBeTruthy();
     expect(screen.getByText("Concorrente B")).toBeTruthy();
     expect(
@@ -29,7 +87,7 @@ describe("CompetitorsGrid", () => {
   });
 
   it("renderiza link outbound com target blank e noopener quando url presente", () => {
-    render(<CompetitorsGrid competitors={COMPETITORS} />);
+    render(<CompetitorsGrid diretos={DIRETOS} referencias={[]} />);
     const link = screen.getByRole("link");
     expect(link.getAttribute("href")).toBe("https://a.com");
     expect(link.getAttribute("target")).toBe("_blank");
@@ -37,15 +95,22 @@ describe("CompetitorsGrid", () => {
   });
 
   it("não renderiza link para concorrente sem url", () => {
-    render(<CompetitorsGrid competitors={[COMPETITORS[1]]} />);
+    render(<CompetitorsGrid diretos={[DIRETOS[1]]} referencias={[]} />);
     expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("renderiza diferencial quando presente", () => {
-    render(<CompetitorsGrid competitors={COMPETITORS} />);
+    render(<CompetitorsGrid diretos={DIRETOS} referencias={[]} />);
     expect(
       screen.getByText(/Antecipação de demanda com dados abertos/),
     ).toBeTruthy();
+  });
+
+  it("referências também mostram link quando têm url", () => {
+    render(<CompetitorsGrid diretos={[]} referencias={[REFERENCIAS[0]]} />);
+    expect(screen.getByRole("link").getAttribute("href")).toBe(
+      "https://referencia-a.com",
+    );
   });
 });
 

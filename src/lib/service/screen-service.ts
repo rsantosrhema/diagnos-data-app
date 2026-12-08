@@ -59,7 +59,12 @@ export function createScreenService(deps: {
 
       // 2. Resolve o lead: via leadId (cadastro na landing) ou fallback por email
       let leadId: string;
-      let location: { cidade: string | null; estado: string | null; pais: string };
+      let location: {
+        cidade: string | null;
+        estado: string | null;
+        estadoNome: string | null;
+        pais: string;
+      };
       if (submission.leadId) {
         const lead = await leadRepo.findById(submission.leadId);
         if (!lead) {
@@ -69,6 +74,7 @@ export function createScreenService(deps: {
         location = {
           cidade: lead.city ?? null,
           estado: lead.state ?? null,
+          estadoNome: lead.state_name ?? null,
           pais: lead.pais ?? "BR",
         };
       } else {
@@ -79,10 +85,11 @@ export function createScreenService(deps: {
           location = {
             cidade: existing.city ?? null,
             estado: existing.state ?? null,
+            estadoNome: existing.state_name ?? null,
             pais: existing.pais ?? "BR",
           };
         } else {
-          location = { cidade: null, estado: null, pais: "BR" };
+          location = { cidade: null, estado: null, estadoNome: null, pais: "BR" };
           leadId = await createLeadWithRepo({
             leadRepo,
             name: submission.name,
@@ -93,7 +100,17 @@ export function createScreenService(deps: {
         }
       }
 
-      // 3. Bloqueia reenvio
+      // 3. Regra do CNPJ por país (antes de gravar qualquer coisa)
+      const isBrazil = (location.pais ?? "BR") === "BR";
+      const cnpj = submission.cnpj ?? null;
+      if (isBrazil && !cnpj) {
+        throw new ScreenServiceError("Informe um CNPJ válido", 400);
+      }
+      if (!isBrazil && cnpj) {
+        throw new ScreenServiceError("CNPJ só se aplica a empresas no Brasil", 400);
+      }
+
+      // 4. Bloqueia reenvio
       const alreadyDone = await assessmentRepo.existsForLead(leadId);
       if (alreadyDone) {
         throw new ScreenServiceError(
@@ -102,7 +119,7 @@ export function createScreenService(deps: {
         );
       }
 
-      // 4. Compute scores (contextual)
+      // 5. Compute scores (contextual)
       const dimensionAnswers = submission.answers.map((a) => ({
         dimensionId: a.dimensionId,
         nivel: a.nivel,
@@ -123,12 +140,17 @@ export function createScreenService(deps: {
         result = computeScores(contract, dimensionAnswers, submission.context, role);
       }
 
-      // 5. Build agent payload
+      // 6. Build agent payload
       const agentPayload = buildAgentPayload({
         contract,
         respondent: { name: submission.name, role },
         company: submission.company,
         location,
+        business: {
+          descricao: submission.businessDescription,
+          site: submission.companySite,
+          cnpj,
+        },
         emailDomain: corporateEmailDomain(email),
         profileAnswers: profile,
         contextAnswers: submission.context,
@@ -142,8 +164,14 @@ export function createScreenService(deps: {
         },
       });
 
-      // 6. Persist assessment response + diagnostic
+      // 7. Persist assessment response + diagnostic
       try {
+        await leadRepo.updateBusinessInfo(leadId, {
+          businessDescription: submission.businessDescription,
+          companySite: submission.companySite,
+          cnpj,
+        });
+
         await assessmentRepo.createAssessmentResponse({
           leadId,
           context: submission.context,
@@ -185,7 +213,7 @@ export function createScreenService(deps: {
         throw new ScreenServiceError("Erro ao salvar diagnóstico", 500);
       }
 
-      // 7. A geração de relatório agora é disparada sob demanda pelo gerente
+      // 8. A geração de relatório agora é disparada sob demanda pelo gerente
       // comercial (painel admin). O submit apenas persiste os dados.
       return { ok: true };
     },

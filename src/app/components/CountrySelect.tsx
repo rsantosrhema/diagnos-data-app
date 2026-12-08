@@ -96,28 +96,42 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
       <label id={`${id}-label`} htmlFor={id} className="rd-label">
         País
       </label>
-      <input
-        id={id}
-        type="text"
-        role="combobox"
-        autoComplete="off"
-        className={`rd-input ${error ? "error" : ""}`}
-        aria-expanded={open}
-        aria-controls={open ? listId : undefined}
-        aria-autocomplete="list"
-        aria-invalid={error ? true : undefined}
-        aria-activedescendant={
-          open && activeCode
-            ? `${listId}-${activeCode}`
-            : undefined
-        }
-        placeholder="Selecione o país"
-        value={inputValue}
-        onChange={handleChange}
-        onFocus={() => openList("")}
-        onKeyDown={handleKeyDown}
-        onBlur={closeList}
-      />
+      <div className="relative">
+        {value && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={`/flags/4x3/${value.toLowerCase()}.svg`}
+            alt=""
+            aria-hidden="true"
+            width={20}
+            height={15}
+            loading="lazy"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2"
+          />
+        )}
+        <input
+          id={id}
+          type="text"
+          role="combobox"
+          autoComplete="off"
+          className={`rd-input ${value ? "pl-9" : ""} ${error ? "error" : ""}`}
+          aria-expanded={open}
+          aria-controls={open ? listId : undefined}
+          aria-autocomplete="list"
+          aria-invalid={error ? true : undefined}
+          aria-activedescendant={
+            open && activeCode
+              ? `${listId}-${activeCode}`
+              : undefined
+          }
+          placeholder="Selecione o país"
+          value={inputValue}
+          onChange={handleChange}
+          onFocus={() => openList("")}
+          onKeyDown={handleKeyDown}
+          onBlur={closeList}
+        />
+      </div>
       {open && (
         <ul
           id={listId}
@@ -141,12 +155,21 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
                 id={`${listId}-${country.code}`}
                 role="option"
                 aria-selected={country.code === value}
-                className={`cursor-pointer px-3 py-2 text-sm ${
+                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
                   index === activeIndex ? "bg-[#f1ecf8]" : ""
                 }`}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => select(country)}
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/flags/4x3/${country.code.toLowerCase()}.svg`}
+                  alt=""
+                  aria-hidden="true"
+                  width={20}
+                  height={15}
+                  loading="lazy"
+                />
                 {country.nome}
               </li>
             ))

@@ -32,9 +32,24 @@ export function SiteFooter() {
       <div className="flex items-center justify-between border-t border-[#1d1d1f1f] pt-6">
         <Brand width={111} />
         <p className="text-xs text-[#707077]">
-          &copy; {new Date().getFullYear()} Rhema Data. Todos os direitos reservados.
+          &copy; {new Date().getFullYear()} Rhema Data. Todos os direitos reservados.{" "}
+          <Link href="/creditos" className="underline">
+            Créditos
+          </Link>
         </p>
       </div>
+      <p className="mt-4 text-xs text-[#707077]">
+        Localidades: IBGE e{" "}
+        <a
+          href="https://github.com/dr5hn/countries-states-cities-database"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          Countries States Cities Database (dr5hn)
+        </a>
+        , ODbL 1.0
+      </p>
     </footer>
   );
 }

@@ -40,7 +40,7 @@ const row = {
 };
 
 const expectedColumns =
-  "id, name, company, email, phone, role, status, created_at, city, state, pais";
+  "id, name, company, email, phone, role, status, created_at, city, state, state_name, pais, business_description, company_site, cnpj";
 
 describe("LeadRepository", () => {
   describe("findById", () => {
@@ -162,6 +162,7 @@ describe("LeadRepository", () => {
         role: "CDO",
         city: "São Paulo",
         state: "SP",
+        state_name: null,
         pais: "BR",
         status: "pendente",
       });
@@ -211,7 +212,12 @@ describe("LeadRepository", () => {
       await repo.updateLocation("lead-1", { city: "Campinas", state: "SP" });
 
       expect(from).toHaveBeenCalledWith("leads");
-      expect(update).toHaveBeenCalledWith({ city: "Campinas", state: "SP", pais: "BR" });
+      expect(update).toHaveBeenCalledWith({
+        city: "Campinas",
+        state: "SP",
+        state_name: null,
+        pais: "BR",
+      });
       expect(updateEq).toHaveBeenCalledWith("id", "lead-1");
     });
 
@@ -230,7 +236,150 @@ describe("LeadRepository", () => {
 
       await repo.updateLocation("lead-1", { city: "Toronto", state: null, pais: "CA" });
 
-      expect(update).toHaveBeenCalledWith({ city: "Toronto", state: null, pais: "CA" });
+      expect(update).toHaveBeenCalledWith({
+        city: "Toronto",
+        state: null,
+        state_name: null,
+        pais: "CA",
+      });
+    });
+  });
+
+  describe("updateBusinessInfo", () => {
+    it("grava frase, site e CNPJ do lead pelo id", async () => {
+      const { sb, from, update, updateEq } = mockSupabase({ error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.updateBusinessInfo("lead-1", {
+        businessDescription: "Vendemos alimentos para supermercados",
+        companySite: "https://empresa.com.br",
+        cnpj: "11222333000181",
+      });
+
+      expect(from).toHaveBeenCalledWith("leads");
+      expect(update).toHaveBeenCalledWith({
+        business_description: "Vendemos alimentos para supermercados",
+        company_site: "https://empresa.com.br",
+        cnpj: "11222333000181",
+      });
+      expect(updateEq).toHaveBeenCalledWith("id", "lead-1");
+    });
+
+    it("grava cnpj null para lead sem CNPJ", async () => {
+      const { sb, update } = mockSupabase({ error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.updateBusinessInfo("lead-1", {
+        businessDescription: "Descrição da empresa com mais de trinta caracteres",
+        companySite: "https://empresa.com.br",
+        cnpj: null,
+      });
+
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({ cnpj: null }),
+      );
+    });
+
+    it("propaga erro do update", async () => {
+      const { sb } = mockSupabase({ error: new Error("update failed") });
+      const repo = createLeadRepository(sb);
+
+      await expect(
+        repo.updateBusinessInfo("lead-1", {
+          businessDescription: "x",
+          companySite: "https://a.com",
+          cnpj: null,
+        }),
+      ).rejects.toThrow("update failed");
+    });
+  });
+
+  describe("estado de qualquer país (LOC/T6)", () => {
+    it("insere state_name do lead novo", async () => {
+      const { sb, insert } = mockSupabase({ data: { id: "lead-new" }, error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.create({
+        name: "Ana",
+        company: "Corp",
+        phone: "11999999999",
+        email: "ana@corp.com",
+        role: "CDO",
+        city: "La Plata",
+        state: "B",
+        stateName: "Buenos Aires",
+        pais: "AR",
+      });
+
+      expect(insert).toHaveBeenCalledWith(
+        expect.objectContaining({ state: "B", state_name: "Buenos Aires", pais: "AR" }),
+      );
+    });
+
+    it("insere state_name null quando não há stateName", async () => {
+      const { sb, insert } = mockSupabase({ data: { id: "lead-new" }, error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.create({
+        name: "Ana",
+        company: "Corp",
+        phone: "11999999999",
+        email: "ana@corp.com",
+        role: "CDO",
+        city: "São Paulo",
+        state: "SP",
+      });
+
+      expect(insert).toHaveBeenCalledWith(expect.objectContaining({ state_name: null }));
+    });
+
+    it("updateLocation grava o nome do estado", async () => {
+      const { sb, update, updateEq } = mockSupabase({ error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.updateLocation("lead-1", {
+        city: "La Plata",
+        state: "B",
+        stateName: "Buenos Aires",
+        pais: "AR",
+      });
+
+      expect(update).toHaveBeenCalledWith({
+        city: "La Plata",
+        state: "B",
+        state_name: "Buenos Aires",
+        pais: "AR",
+      });
+      expect(updateEq).toHaveBeenCalledWith("id", "lead-1");
+    });
+  });
+
+  describe("updateCompanyIdentifiers", () => {
+    it("grava apenas site e CNPJ corrigidos pelo gerente", async () => {
+      const { sb, from, update, updateEq } = mockSupabase({ error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.updateCompanyIdentifiers("lead-1", {
+        companySite: "https://a.com",
+        cnpj: null,
+      });
+
+      expect(from).toHaveBeenCalledWith("leads");
+      expect(update).toHaveBeenCalledWith({ company_site: "https://a.com", cnpj: null });
+      expect(updateEq).toHaveBeenCalledWith("id", "lead-1");
+      expect(update.mock.calls[0][0]).not.toHaveProperty("business_description");
+    });
+
+    it("propaga erro do update", async () => {
+      const { sb } = mockSupabase({ error: new Error("update failed") });
+      const repo = createLeadRepository(sb);
+
+      await expect(
+        repo.updateCompanyIdentifiers("lead-1", {
+          companySite: "https://a.com",
+          cnpj: "11222333000181",
+        }),
+      ).rejects.toThrow("update failed");
     });
   });
 

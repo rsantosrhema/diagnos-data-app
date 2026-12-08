@@ -619,6 +619,94 @@ describe("generateScreenerPdf", () => {
     expect(countPdfPages(withMaxArsenal.pdf)).toBe(basePages + 3);
   });
 
+  const CONTEXTO_GERADO =
+    "Operação regional com dados centralizados, governança definida e indicadores revisados em comitê mensal. ";
+
+  function competitor(nome: string, contexto: string) {
+    return { nome, contexto };
+  }
+
+  function repetido(tamanho: number): string {
+    return CONTEXTO_GERADO.repeat(4).slice(0, tamanho);
+  }
+
+  it("referencias_mercado: renderiza bloco com título e os nomes (CONC-14)", () => {
+    const children = buildReportChildren(
+      makeInput({
+        analysis: {
+          resumo: "r",
+          dores: [],
+          contexto_concorrentes: [competitor("Concorrente X", "Mesmo modelo de negócio.")],
+          referencias_mercado: [
+            competitor("Referência A", "Líder de outro porte."),
+            competitor("Referência B", "Modelo adjacente."),
+          ],
+        },
+      }),
+    );
+
+    expect(hasText(children, "Referências de mercado")).toBe(true);
+    const rendered = collectTexts(children).join("\n");
+    expect(rendered).toContain("Referência A");
+    expect(rendered).toContain("Referência B");
+    expect(rendered).toContain("Concorrente X");
+  });
+
+  it("sem referencias_mercado: omite o bloco Referências de mercado (CONC-17)", () => {
+    const semCampo = buildReportChildren(
+      makeInput({
+        analysis: {
+          resumo: "r",
+          dores: [],
+          contexto_concorrentes: [competitor("Concorrente X", "Mesmo modelo de negócio.")],
+        },
+      }),
+    );
+    const listaVazia = buildReportChildren(
+      makeInput({
+        analysis: {
+          resumo: "r",
+          dores: [],
+          contexto_concorrentes: [competitor("Concorrente X", "Mesmo modelo de negócio.")],
+          referencias_mercado: [],
+        },
+      }),
+    );
+
+    expect(hasText(semCampo, "Referências de mercado")).toBe(false);
+    expect(hasText(listaVazia, "Referências de mercado")).toBe(false);
+    expect(hasText(semCampo, "Concorrentes")).toBe(true);
+  });
+
+  it("teto do schema (4 diretos + 4 referências, 300 caracteres) mantém a contagem de páginas (CONC-15)", async () => {
+    const diretos = Array.from({ length: 4 }, (_, index) =>
+      competitor(`Concorrente ${index + 1}`, repetido(300)),
+    );
+    const referencias = Array.from({ length: 4 }, (_, index) =>
+      competitor(`Referência ${index + 1}`, repetido(300)),
+    );
+
+    const semReferencias = await generateScreenerPdf(
+      makeInput({
+        analysis: { resumo: "r", dores: [], contexto_concorrentes: diretos },
+      }),
+    );
+    const comReferencias = await generateScreenerPdf(
+      makeInput({
+        analysis: {
+          resumo: "r",
+          dores: [],
+          contexto_concorrentes: diretos,
+          referencias_mercado: referencias,
+        },
+      }),
+    );
+
+    const basePages = countPdfPages(semReferencias.pdf);
+    expect(basePages).toBe(3);
+    expect(countPdfPages(comReferencias.pdf)).toBe(basePages);
+  });
+
   it("6 objeções com texto típico não estouram a página de contornos (ARS-27)", async () => {
     const objections = [
       {

@@ -16,11 +16,12 @@ import type {
   MarketResearch,
   ResearchFeedback,
   ResearchReview,
+  ResearchSection,
 } from "./types";
 
 // Teto do ciclo pesquisador→juiz inteiro: refações somadas podem estourar o
 // visibility timeout do worker mesmo quando cada etapa respeita seu próprio limite.
-export const RESEARCH_REVIEW_BUDGET_MS = 300_000;
+export const RESEARCH_REVIEW_BUDGET_MS = 200_000;
 
 export interface AgentOutput {
   research: MarketResearch;
@@ -231,7 +232,7 @@ export async function runResearchWithReview(
     if (tentativa - 1 >= maxRetries) {
       const melhor = melhorJulgado(julgamentos);
       return {
-        research: melhor.research,
+        research: herdarConcorrentes(melhor, julgamentos),
         review: buildReview({
           status: "baixa_confianca",
           tentativas: historico.length,
@@ -246,7 +247,7 @@ export async function runResearchWithReview(
     if (now() - reviewStart > RESEARCH_REVIEW_BUDGET_MS) {
       const melhor = melhorJulgado(julgamentos);
       return {
-        research: melhor.research,
+        research: herdarConcorrentes(melhor, julgamentos),
         review: buildReview({
           status: "baixa_confianca",
           tentativas: historico.length,
@@ -279,7 +280,7 @@ export async function runResearchWithReview(
       });
       const melhor = melhorJulgado(julgamentos);
       return {
-        research: melhor.research,
+        research: herdarConcorrentes(melhor, julgamentos),
         review: buildReview({
           status: "baixa_confianca",
           tentativas: historico.length,
@@ -298,6 +299,49 @@ export async function runResearchWithReview(
     tentativa = proximaTentativa;
     historico.push({ tentativa, score: null, aprovado: null });
   }
+}
+
+const SECOES_CONCORRENTES = ["concorrentes", "concorrentes_similares"] as const;
+
+function secaoOkDe(
+  research: MarketResearch,
+  key: (typeof SECOES_CONCORRENTES)[number],
+): ResearchSection | undefined {
+  return research.sections.find((section) => section.key === key && section.status === "ok");
+}
+
+// Todas as tentativas são do mesmo lead: a seção de concorrentes ok de outra
+// tentativa pode substituir a da melhor quando ela está ausente ou com erro.
+function herdarConcorrentes(
+  melhor: Julgamento,
+  julgamentos: readonly Julgamento[],
+): MarketResearch {
+  const { research } = melhor;
+  const doadoras = julgamentos.filter(
+    (julgamento) => julgamento.tentativa !== melhor.tentativa,
+  );
+
+  let sections = research.sections;
+  const sources = new Set(research.sources);
+  let mudou = false;
+
+  for (const key of SECOES_CONCORRENTES) {
+    const atual = sections.find((section) => section.key === key);
+    if (atual?.status === "ok") continue;
+
+    const doadora = doadoras
+      .map((julgamento) => secaoOkDe(julgamento.research, key))
+      .find((secao): secao is ResearchSection => secao !== undefined);
+    if (!doadora) continue;
+
+    sections = sections.some((section) => section.key === key)
+      ? sections.map((section) => (section.key === key ? doadora : section))
+      : [...sections, doadora];
+    for (const result of doadora.results) sources.add(result.url);
+    mudou = true;
+  }
+
+  return mudou ? { ...research, sections, sources: [...sources] } : research;
 }
 
 function melhorJulgado(julgamentos: Julgamento[]): Julgamento {

@@ -148,6 +148,8 @@ function mockLeadRepo(overrides: Partial<LeadRepository> = {}): LeadRepository {
     findAll: vi.fn(),
     findNameAndEmail: vi.fn(),
     findProfileById: vi.fn(),
+    updateBusinessInfo: vi.fn(),
+    updateCompanyIdentifiers: vi.fn(),
     ...overrides,
   };
 }
@@ -239,6 +241,7 @@ describe("PortalService.getForManager", () => {
       pais: null,
     });
     expect(dto.email).toBe(LEAD_1_EMAIL);
+    expect(dto.segmento).toBe("Indústria");
     expect(dto.score).toEqual({
       valor: 2.9,
       faixa: "Estruturado",
@@ -584,6 +587,7 @@ describe("PortalService.getByToken", () => {
     expect("phone" in dto.lead).toBe(false);
     expect("role" in dto.lead).toBe(false);
     expect("status" in dto.lead).toBe(false);
+    expect("segmento" in dto).toBe(false);
   });
 
   it("passa apenas o hash SHA-256 para o repo, nunca o token cru (PORTAL-04)", async () => {

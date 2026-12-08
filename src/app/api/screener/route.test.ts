@@ -49,6 +49,9 @@ function validBody() {
     profile: { perfil_01: "Indústria", perfil_02: "51 a 200", perfil_03: "R$ 5 a 50 milhões" },
     answers: DIMS.map((id) => ({ dimensionId: id, nivel: 3 })),
     commercialAnswer: "Até R$ 50 mil",
+    businessDescription: "Vendemos software de gestão de dados para indústrias.",
+    companySite: "https://empresa.com.br",
+    cnpj: "11222333000181",
   };
 }
 

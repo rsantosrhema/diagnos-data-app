@@ -42,6 +42,68 @@ const research: MarketResearch = {
 const analysis: MarketAnalysis = { resumo: "resumo", dores: [], contexto_concorrentes: [] };
 const insights: InsightsBrief = { bullets: [{ texto: "Insight", prioridade: "alta" }] };
 
+describe("AnalysisService — orçamento de refações do juiz", () => {
+  it("sem judgeMaxRetries explícito, usa o padrão de 1 refação", async () => {
+    mockRunResearchWithReview.mockResolvedValue({
+      research,
+      review: {
+        versao_rubrica: "juiz-mercado@2",
+        status: "nao_avaliado",
+        tentativas: 1,
+        tentativa_escolhida: 1,
+        score: null,
+        limiar: 70,
+        notas: [],
+        problemas: [],
+        historico: [{ tentativa: 1, score: null, aprovado: null }],
+        modelo: null,
+        esforco: null,
+      },
+    });
+
+    const service = createAnalysisService({
+      queueRepo: {
+        enqueue: vi.fn(),
+        read: vi.fn().mockResolvedValue({ msgId: "42", leadId: "lead-1" }),
+        ack: vi.fn().mockResolvedValue(undefined),
+        requeue: vi.fn(),
+        cancel: vi.fn(),
+        resetReadCount: vi.fn(),
+        stats: vi.fn(),
+        failStale: vi.fn(),
+      },
+      insightsRepo: {
+        upsert: vi.fn().mockResolvedValue(undefined),
+        findByLeadId: vi.fn(),
+        markStatus: vi.fn(),
+        logEvent: vi.fn().mockResolvedValue(undefined),
+      },
+      orchestrator: {
+        research: vi.fn(),
+        analyst: vi.fn().mockResolvedValue(analysis),
+        writer: vi.fn().mockResolvedValue(insights),
+      },
+      payloadLoader: async () => payload,
+      leadRepo: {
+        updateStatus: vi.fn().mockResolvedValue(undefined),
+        findById: vi.fn().mockResolvedValue(null),
+      },
+      generatePdf: vi.fn().mockResolvedValue({
+        pdf: Buffer.from("fake-pdf"),
+        filename: "diagnostico.pdf",
+      }),
+      sendEmail: vi.fn().mockResolvedValue(undefined),
+    });
+
+    await service.processNext();
+
+    expect(mockRunResearchWithReview).toHaveBeenCalledWith(
+      expect.objectContaining({ maxRetries: 1 }),
+      payload,
+    );
+  });
+});
+
 describe("AnalysisService — research_review inválido", () => {
   it("não grava researchReview e segue o relatório", async () => {
     mockRunResearchWithReview.mockResolvedValue({

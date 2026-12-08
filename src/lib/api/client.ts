@@ -5,7 +5,7 @@ interface ApiOptions {
   body?: unknown;
 }
 
-async function apiFetch<T>(path: string, opts: ApiOptions = {}): Promise<T> {
+export async function apiFetch<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   const { method = "GET", body } = opts;
 
   const headers: Record<string, string> = {};
@@ -56,6 +56,8 @@ export interface LeadInput {
   pais: string;
   city: string;
   state?: string;
+  stateName?: string;
+  cityManual?: true;
 }
 
 export async function submitLead(
@@ -90,6 +92,9 @@ export interface ScreenerInput {
   answers: { dimensionId: string; nivel: number }[];
   commercialAnswer?: string;
   company?: { name?: string; size?: string };
+  businessDescription: string;
+  companySite: string;
+  cnpj?: string;
   website?: string;
 }
 
@@ -190,6 +195,7 @@ export interface ManagerPortalResponse {
     pais?: string | null;
   };
   email: string;
+  segmento?: string | null;
   score: { valor: number; faixa: string; descricao: string };
   dimensions: {
     id: string;

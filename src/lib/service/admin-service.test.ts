@@ -4,6 +4,10 @@ import type { LeadRepository, LeadRow } from "@/lib/repository/lead-repo";
 import type { AssessmentRepository } from "@/lib/repository/assessment-repo";
 import type { MarketInsightsRepository, MarketInsightsRow } from "@/lib/repository/market-insights-repo";
 import type { AnalysisQueueRepository } from "@/lib/repository/analysis-queue-repo";
+import type {
+  BusinessProfileRepository,
+  BusinessProfileRow,
+} from "@/lib/repository/business-profile-repo";
 import type { AdminLogEntryDTO } from "@/lib/dto/admin";
 import type { AgentPayload } from "@/lib/schemas/agent-payload";
 import type { GeneratePdfInput } from "@/lib/service/screen-service";
@@ -21,6 +25,8 @@ function mockLeadRepo(overrides: Partial<LeadRepository> = {}): LeadRepository {
     findAll: vi.fn(),
     findNameAndEmail: vi.fn(),
     findProfileById: vi.fn(),
+    updateBusinessInfo: vi.fn(),
+    updateCompanyIdentifiers: vi.fn(),
     ...overrides,
   };
 }
@@ -98,6 +104,51 @@ function mockAnalysisService(overrides: { enqueue?: (leadId: string) => Promise<
   };
 }
 
+function businessProfileRow(
+  status: BusinessProfileRow["status"],
+): BusinessProfileRow {
+  return {
+    lead_id: "l1",
+    status,
+    origem: "llm",
+    fontes: null,
+    perfil_gerado: null,
+    identidade: null,
+    perfil_editado: null,
+    editado_por: null,
+    editado_por_email: null,
+    editado_em: null,
+    perfil_confirmado: null,
+    sem_perfil: false,
+    confirmado_por: null,
+    confirmado_por_email: null,
+    confirmado_em: null,
+    modelo: null,
+    erro: null,
+    entradas_editadas_por: null,
+    entradas_editadas_por_email: null,
+    entradas_editadas_em: null,
+    geracao_iniciada_em: null,
+    gerado_em: null,
+    modelo_negocio: null,
+    pais: null,
+    uf: null,
+    municipio: null,
+    created_at: new Date().toISOString(),
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function mockBusinessProfileRepo(
+  status: BusinessProfileRow["status"] | null = "confirmado",
+): Pick<BusinessProfileRepository, "findByLeadId"> {
+  return {
+    findByLeadId: vi
+      .fn()
+      .mockResolvedValue(status === null ? null : businessProfileRow(status)),
+  };
+}
+
 function createAdminServiceForTest(deps: {
   leadRepo?: LeadRepository;
   assessmentRepo?: AssessmentRepository;
@@ -106,6 +157,7 @@ function createAdminServiceForTest(deps: {
   logLoader?: ReturnType<typeof mockLogLoader>;
   analysisService?: { enqueue: (leadId: string) => Promise<{ ok: boolean; queued: boolean }> };
   generatePdf?: (input: GeneratePdfInput) => Promise<{ pdf: Buffer; filename: string }>;
+  businessProfileRepo?: Pick<BusinessProfileRepository, "findByLeadId">;
 }) {
   return createAdminService({
     leadRepo: deps.leadRepo ?? mockLeadRepo(),
@@ -115,6 +167,7 @@ function createAdminServiceForTest(deps: {
     logLoader: deps.logLoader ?? mockLogLoader(),
     analysisService: deps.analysisService ?? mockAnalysisService(),
     generatePdf: deps.generatePdf ?? vi.fn().mockResolvedValue({ pdf: Buffer.from("pdf"), filename: "diagnostico.pdf" }),
+    businessProfileRepo: deps.businessProfileRepo ?? mockBusinessProfileRepo(),
   });
 }
 
@@ -383,6 +436,78 @@ describe("AdminService", () => {
       });
 
       await expect(service.generateReport("l1")).rejects.toThrow("queue down");
+    });
+
+    it("enfileira quando o perfil está confirmado (REV-21)", async () => {
+      const enqueue = vi.fn().mockResolvedValue({ ok: true, queued: true });
+      const service = createAdminServiceForTest({
+        leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(leadBase) }),
+        assessmentRepo: mockAssessmentRepo({ existsForLead: vi.fn().mockResolvedValue(true) }),
+        marketInsightsRepo: mockMarketInsightsRepo(),
+        analysisService: mockAnalysisService({ enqueue }),
+        businessProfileRepo: mockBusinessProfileRepo("confirmado"),
+      });
+
+      await expect(service.generateReport("l1")).resolves.toEqual({ ok: true, queued: true });
+      expect(enqueue).toHaveBeenCalledWith("l1");
+    });
+
+    it.each(["gerado", "falha"] as const)(
+      "não enfileira quando o perfil está %s (REV-21)",
+      async (status) => {
+        const enqueue = vi.fn().mockResolvedValue({ ok: true, queued: true });
+        const service = createAdminServiceForTest({
+          leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(leadBase) }),
+          assessmentRepo: mockAssessmentRepo({
+            existsForLead: vi.fn().mockResolvedValue(true),
+          }),
+          marketInsightsRepo: mockMarketInsightsRepo(),
+          analysisService: mockAnalysisService({ enqueue }),
+          businessProfileRepo: mockBusinessProfileRepo(status),
+        });
+
+        await expect(service.generateReport("l1")).rejects.toMatchObject({
+          name: "AdminServiceError",
+          status: 409,
+          message: "Confirme o perfil do negócio antes de gerar o relatório",
+        });
+        expect(enqueue).not.toHaveBeenCalled();
+      },
+    );
+
+    it("não enfileira quando não existe perfil para o lead (REV-21)", async () => {
+      const enqueue = vi.fn().mockResolvedValue({ ok: true, queued: true });
+      const service = createAdminServiceForTest({
+        leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(leadBase) }),
+        assessmentRepo: mockAssessmentRepo({ existsForLead: vi.fn().mockResolvedValue(true) }),
+        marketInsightsRepo: mockMarketInsightsRepo(),
+        analysisService: mockAnalysisService({ enqueue }),
+        businessProfileRepo: mockBusinessProfileRepo(null),
+      });
+
+      await expect(service.generateReport("l1")).rejects.toMatchObject({ status: 409 });
+      expect(enqueue).not.toHaveBeenCalled();
+    });
+
+    it("responde 500 sem o repositório de perfil injetado (REV-21)", async () => {
+      const enqueue = vi.fn().mockResolvedValue({ ok: true, queued: true });
+      const service = createAdminService({
+        leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(leadBase) }),
+        assessmentRepo: mockAssessmentRepo({
+          existsForLead: vi.fn().mockResolvedValue(true),
+        }),
+        marketInsightsRepo: mockMarketInsightsRepo(),
+        queueRepo: mockQueueRepo(),
+        logLoader: mockLogLoader(),
+        analysisService: mockAnalysisService({ enqueue }),
+      });
+
+      await expect(service.generateReport("l1")).rejects.toMatchObject({
+        name: "AdminServiceError",
+        status: 500,
+        message: "Erro interno",
+      });
+      expect(enqueue).not.toHaveBeenCalled();
     });
   });
 

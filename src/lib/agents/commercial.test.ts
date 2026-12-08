@@ -327,3 +327,37 @@ describe("createCommercialAgent", () => {
     expect(prompt).toContain("Use apenas ids de serviço e de grupo listados acima.");
   });
 });
+
+describe("Arsenal comercial — concorrentes diretos e referências (CONC-13)", () => {
+  async function capture(analysis: MarketAnalysis): Promise<string> {
+    const generate = fakeGenerate([fenced(makeArsenal())]);
+    const agent = makeAgent(generate);
+
+    await agent.run({ payload: makePayload(), analysis, insights: makeInsights() });
+
+    return String(generate.mock.calls[0][0].prompt);
+  }
+
+  it("com as duas listas rotula concorrentes diretos e referências de mercado", async () => {
+    const prompt = await capture(
+      makeAnalysis({
+        contexto_concorrentes: [{ nome: "Direto A", contexto: "Vende o mesmo" }],
+        referencias_mercado: [{ nome: "Referência B", contexto: "Líder de outro porte" }],
+      }),
+    );
+
+    expect(prompt).toContain("### Concorrentes diretos");
+    expect(prompt).toContain("### Referências de mercado");
+    expect(prompt).toContain("Direto A: Vende o mesmo");
+    expect(prompt).toContain("Referência B: Líder de outro porte");
+  });
+
+  it("sem referências mantém só o bloco de concorrentes diretos", async () => {
+    const prompt = await capture(
+      makeAnalysis({ contexto_concorrentes: [{ nome: "Direto A", contexto: "Vende o mesmo" }] }),
+    );
+
+    expect(prompt).toContain("### Concorrentes diretos");
+    expect(prompt).not.toContain("### Referências de mercado");
+  });
+});

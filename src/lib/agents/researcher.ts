@@ -38,6 +38,17 @@ import { loadDeepResearchSkill } from "./research-skill";
 import { loadSegmentSkill } from "./segment-skills";
 import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
 import {
+  buildMarketQueries,
+  buildProfileCompetitorsQuery,
+  identityConfirmed,
+  profileForMarket,
+  sanitizeQueryPart,
+  siteContentRead,
+  type MarketQueryKey,
+} from "./research-queries";
+import { identityFromProfile } from "./profile-identity";
+import { siteHost } from "@/lib/validation/site-url";
+import {
   createResearchPlanner,
   sanitizePlannedQueries,
   type GenerateFn,
@@ -64,8 +75,18 @@ type SearchOutcome =
   | { ok: true; results: ExaResult[] }
   | { ok: false; error: string };
 
+type SimilarFn = (
+  url: string,
+  options: {
+    numResults: number;
+    excludeSourceDomain: boolean;
+    category: "company";
+    contents: { highlights: true };
+  },
+) => Promise<{ results?: ExaResult[] | null }>;
+
 export type ResearcherDeps = {
-  exa: Pick<Exa, "search">;
+  exa: Pick<Exa, "search"> & Partial<Pick<Exa, "findSimilar">>;
   llm?: LanguageModel;
   generate?: GenerateFn;
   resolveLocale?: (payload: AgentPayload) => ResearchLocale;
@@ -104,17 +125,6 @@ function suggestedQueries(feedback: ResearchFeedback | null): Map<SectionKey, st
   return porKey;
 }
 
-function sanitizeQueryPart(value: string | null | undefined, max = 80): string | null {
-  if (typeof value !== "string") return null;
-  // sanitizeUntrusted keeps LF/TAB; collapsing whitespace keeps the query on a
-  // single line and aspas soltas não quebram o trecho entre aspas da identidade.
-  const sanitized = sanitizeUntrusted(value, max)
-    .replace(/"/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return sanitized.length > 0 ? sanitized : null;
-}
-
 function segmentLabel(segmento: string | null): string {
   if (!segmento || segmento === "Outro") return "mercado";
   return segmento;
@@ -125,52 +135,34 @@ function knownSegment(segmento: string | null): string | null {
   return sanitizeQueryPart(segmento);
 }
 
+function estadoLabel(
+  payload: AgentPayload,
+  locale: ResearchLocale,
+): string | null {
+  if (locale.isBrasil) return payload.empresa.estado ?? null;
+  return payload.empresa.estado_nome ?? payload.empresa.estado ?? null;
+}
+
+function cidadeLabel(
+  payload: AgentPayload,
+  locale: ResearchLocale,
+): string | null {
+  const partes = [
+    sanitizeQueryPart(payload.empresa.cidade),
+    sanitizeQueryPart(estadoLabel(payload, locale)),
+  ].filter((parte): parte is string => Boolean(parte));
+
+  return partes.length > 0 ? partes.join(", ") : null;
+}
+
 function locationLabel(payload: AgentPayload, locale: ResearchLocale): string {
   const partes = [
     sanitizeQueryPart(payload.empresa.cidade),
-    sanitizeQueryPart(payload.empresa.estado),
+    sanitizeQueryPart(estadoLabel(payload, locale)),
     locale.paisNomeBusca,
   ].filter((parte): parte is string => Boolean(parte));
 
   return partes.join(", ");
-}
-
-type BaselineKey = "segmento" | "faturamento" | "porte";
-
-export function buildBaselineQueries(
-  payload: AgentPayload,
-  locale: ResearchLocale,
-): { key: BaselineKey; query: string }[] {
-  const { segmento, faturamento, funcionarios } = payload.empresa;
-
-  if (!locale.isBrasil) {
-    const template = QUERY_TEMPLATES[locale.idiomaBusca];
-    const pais = sanitizeQueryPart(locale.paisNomeBusca) ?? locale.paisNomeBusca;
-    return [
-      { key: "segmento", query: template.segmento(segmento, pais) },
-      { key: "faturamento", query: template.faturamento(faturamento, pais) },
-      { key: "porte", query: template.porte(funcionarios, pais) },
-    ];
-  }
-
-  return [
-    {
-      key: "segmento",
-      query: `Problemas de maturidade de dados no segmento ${segmento ?? "de mercado"} — data maturity challenges in the ${segmento ?? "market"} segment`,
-    },
-    {
-      key: "faturamento",
-      query: faturamento
-        ? `Desafios de gestão de dados para empresas com faturamento ${faturamento} — data management challenges for companies with revenue ${faturamento}`
-        : `Desafios de gestão de dados para empresas por faixa de faturamento — data management challenges for companies by revenue range`,
-    },
-    {
-      key: "porte",
-      query: funcionarios
-        ? `Problemas de dados em empresas de ${funcionarios} funcionários — data problems in companies with ${funcionarios} employees`
-        : `Problemas de dados em empresas por porte de funcionários — data problems in companies by employee headcount`,
-    },
-  ];
 }
 
 export function buildIdentityQuery(
@@ -185,7 +177,7 @@ export function buildIdentityQuery(
     `"${nome}"`,
     segmento && segmento !== "Outro" ? sanitizeQueryPart(segmento) : null,
     sanitizeQueryPart(payload.empresa.cidade),
-    sanitizeQueryPart(payload.empresa.estado),
+    sanitizeQueryPart(estadoLabel(payload, locale)),
     locale.paisNomeBusca,
   ].filter((parte): parte is string => Boolean(parte));
 
@@ -202,7 +194,7 @@ export function buildCompetitorsQuery(
   if (!locale.isBrasil) {
     const template = QUERY_TEMPLATES[locale.idiomaBusca];
     const pais = sanitizeQueryPart(locale.paisNomeBusca) ?? locale.paisNomeBusca;
-    const cidade = sanitizeQueryPart(payload.empresa.cidade);
+    const cidade = cidadeLabel(payload, locale);
     if (status === "nao_encontrada" || !nome) {
       return template.empresasLideres({
         segmento: knownSegment(payload.empresa.segmento),
@@ -304,9 +296,9 @@ function carriesCompanyName(text: string, nome: string | null): boolean {
 function dropCompanyQuestions(
   perguntas: PerguntaPlano[],
   nome: string | null,
-  status: IdentidadeStatus,
+  bloquearNome: boolean,
 ): PerguntaPlano[] {
-  if (status !== "nao_encontrada" || !nome) return perguntas;
+  if (!bloquearNome || !nome) return perguntas;
 
   return perguntas.filter(
     (pergunta) =>
@@ -384,9 +376,12 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         }
       };
 
-      const identityQuery = buildIdentityQuery(payload, locale);
+      const perfil = profileForMarket(payload);
+      const perfilIdentidade = identityFromProfile(payload);
+      const identityQuery = perfilIdentidade ? null : buildIdentityQuery(payload, locale);
       const dominio = payload.empresa.dominio_email;
       const domainQuery =
+        !perfilIdentidade &&
         typeof dominio === "string" &&
         dominio.length > 0 &&
         !isGenericEmailProvider(dominio)
@@ -429,9 +424,26 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         },
       };
 
-      const baseQueries = buildBaselineQueries(payload, locale).map((item) => ({
+      // A identidade da busca ainda não existe neste ponto: com perfil fraco
+      // (ou sem perfil) uma sugestão do juiz com o nome da empresa não pode
+      // virar query de mercado — vale a query do perfil.
+      const bloqueiaNomeSugestao = perfil === null || !identityConfirmed(payload);
+      const sugestaoDeMercado = (key: MarketQueryKey, padrao: string): string => {
+        const sugestao = sugeridas.get(key);
+        if (!sugestao) return padrao;
+        if (bloqueiaNomeSugestao && carriesCompanyName(sugestao, payload.empresa.nome)) {
+          return padrao;
+        }
+        return sugestao;
+      };
+
+      const baseQueries = buildMarketQueries(
+        payload,
+        locale,
+        new Date(now()).getFullYear(),
+      ).map((item) => ({
         key: item.key,
-        query: sugeridas.get(item.key) ?? item.query,
+        query: sugestaoDeMercado(item.key, item.query),
       }));
 
       const [identityOutcome, domainOutcome, ...baseOutcomes] = await Promise.all([
@@ -453,12 +465,38 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         segmento: payload.empresa.segmento,
         cidade: payload.empresa.cidade ?? null,
         estado: payload.empresa.estado ?? null,
+        estadoNome: payload.empresa.estado_nome ?? null,
+        pais: locale.pais,
         dominioEmail: dominio,
         dominioUso,
       };
 
       const candidates = [...identityCandidates, ...domainCandidates];
-      let identidade = decideIdentity(candidates, ctx);
+      let identidade =
+        perfilIdentidade ?? { ...decideIdentity(candidates, ctx), origem: "busca" as const };
+
+      // Perfil confirmado com identidade fraca: um homônimo achado na web não
+      // pode atribuir fatos à empresa. A pesquisa de mercado segue ancorada no
+      // perfil; a identidade da web é rebaixada para nao_encontrada.
+      const perfilIdentidadeFraca = perfil !== null && !identityConfirmed(payload);
+      if (perfilIdentidadeFraca && identidade.status !== "nao_encontrada") {
+        identidade = {
+          ...identidade,
+          status: "nao_encontrada",
+          pontuacao: 0,
+          sinais: [],
+          site: undefined,
+          descricao: undefined,
+          fontes: [],
+        };
+      }
+      const rebaixamento = perfilIdentidadeFraca ? "perfil_identidade_fraca" : null;
+
+      // Com identidade fraca (web sem confirmação ou perfil sem identificação)
+      // o nome da empresa não entra nas queries nem em perguntas planejadas.
+      const bloqueiaNome = (): boolean =>
+        identidade.status === "nao_encontrada" ||
+        (perfil !== null && !identityConfirmed(payload));
 
       const sections: ResearchSection[] = baseQueries.map(({ key, query }, index) => {
         const outcome = baseOutcomes[index];
@@ -479,36 +517,164 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         for (const candidate of candidates) seenUrls.add(candidate.url);
       };
 
-      const addCompetitors = async (): Promise<void> => {
-        if (!payload.empresa.nome) return;
+      const perfilCompetidores = perfil;
+      const siteEmpresa = perfilCompetidores?.site ?? payload.empresa.site ?? null;
+      const hostEmpresa = siteEmpresa ? siteHost(siteEmpresa) : null;
+      // findSimilar usa o site como semente: só vale quando o site teve
+      // conteúdo lido (identidade fraca costuma vir de site vazio).
+      const similarSite = siteContentRead(perfilCompetidores) ? siteEmpresa : null;
 
-        const sugestao = sugeridas.get("concorrentes");
-        const competitorsQuery =
-          sugestao &&
-          !(
-            identidade.status === "nao_encontrada" &&
-            carriesCompanyName(sugestao, payload.empresa.nome)
-          )
-            ? sugestao
-            : buildCompetitorsQuery(payload, locale, identidade.status);
-        if (budget.expired()) {
+      // A própria empresa nunca é concorrente: vale para as duas seções.
+      // Subdomínios (blog., www.) do site do lead também são a própria empresa.
+      const isLeadHost = (url: string): boolean => {
+        if (hostEmpresa === null) return false;
+        const host = siteHost(url);
+        return host !== null && (host === hostEmpresa || host.endsWith(`.${hostEmpresa}`));
+      };
+
+      const dropLeadHost = (results: ResearchResult[]): ResearchResult[] =>
+        hostEmpresa === null ? results : results.filter((result) => !isLeadHost(result.url));
+
+      const companyOptions: RegularSearchOptions = {
+        type: "auto",
+        category: "company",
+        numResults: 8,
+        userLocation: locale.pais,
+        ...(hostEmpresa ? { excludeDomains: [hostEmpresa] } : {}),
+        contents: { highlights: true },
+      };
+
+      const similar = async (site: string): Promise<SearchOutcome> => {
+        const findSimilar = deps.exa.findSimilar as SimilarFn | undefined;
+        if (!findSimilar) return { ok: false, error: "findSimilar indisponível" };
+        if (!budget.takeSearch()) {
+          return { ok: false, error: "orçamento de buscas esgotado" };
+        }
+        try {
+          const response = await withDeadline(
+            findSimilar.call(deps.exa, site, {
+              numResults: 8,
+              excludeSourceDomain: true,
+              category: "company",
+              contents: { highlights: true },
+            }),
+            budget.remainingMs(),
+          );
+          const results = (response.results ?? []) as ExaResult[];
+          return {
+            ok: true,
+            results: results.filter(
+              (result) => !descartar.has(result.url) && !isLeadHost(result.url),
+            ),
+          };
+        } catch (err) {
+          if (err instanceof ResearchDeadlineError) {
+            return { ok: false, error: "tempo esgotado" };
+          }
+          return { ok: false, error: errorMessage(err) };
+        }
+      };
+
+      const buscarConcorrentes = async (): Promise<void> => {
+        if (!payload.empresa.nome && !perfilCompetidores) {
           sections.push(
-            buildSection("concorrentes", competitorsQuery, "erro", [], "tempo esgotado"),
+            buildSection(
+              "concorrentes",
+              "",
+              "erro",
+              [],
+              "sem nome de empresa nem perfil confirmado",
+            ),
           );
           return;
         }
 
-        const outcome = await search(competitorsQuery, baseOptions);
+        const sugestao = sugeridas.get("concorrentes");
+        const sugestaoValida =
+          sugestao !== undefined &&
+          !(bloqueiaNome() && carriesCompanyName(sugestao, payload.empresa.nome));
+
+        // Com identidade fraca o fallback nunca pode usar o nome: tratamos como
+        // nao_encontrada mesmo que a busca web tenha achado um candidato.
+        const statusFallback = bloqueiaNome() ? "nao_encontrada" : identidade.status;
+        const competitorsQuery = perfilCompetidores
+          ? sugestaoValida
+            ? sugestao
+            : buildProfileCompetitorsQuery(payload, locale) ??
+              buildCompetitorsQuery(payload, locale, statusFallback)
+          : sugestaoValida
+            ? sugestao
+            : buildCompetitorsQuery(payload, locale, statusFallback);
+
+        if (budget.expired()) {
+          sections.push(
+            buildSection("concorrentes", competitorsQuery, "erro", [], "tempo esgotado"),
+          );
+          if (similarSite) {
+            sections.push(
+              buildSection("concorrentes_similares", similarSite, "erro", [], "tempo esgotado"),
+            );
+          }
+          return;
+        }
+
+        const [outcome, similarOutcome] = await Promise.all([
+          search(competitorsQuery, perfilCompetidores ? companyOptions : baseOptions),
+          similarSite ? similar(similarSite) : Promise.resolve(null),
+        ]);
+
         if (outcome.ok) {
-          const mapped = outcome.results.map(mapResult);
+          const mapped = dropLeadHost(outcome.results.map(mapResult));
           for (const result of mapped) seenUrls.add(result.url);
           sections.push(buildSection("concorrentes", competitorsQuery, "ok", mapped));
         } else {
           sections.push(buildSection("concorrentes", competitorsQuery, "erro", [], outcome.error));
         }
+
+        if (similarSite) {
+          if (similarOutcome?.ok) {
+            const mapped = dropLeadHost(similarOutcome.results.map(mapResult));
+            for (const result of mapped) seenUrls.add(result.url);
+            sections.push(
+              buildSection("concorrentes_similares", similarSite, "ok", mapped),
+            );
+          } else {
+            sections.push(
+              buildSection(
+                "concorrentes_similares",
+                similarSite,
+                "erro",
+                [],
+                similarOutcome?.error ?? "findSimilar indisponível",
+              ),
+            );
+          }
+        }
+      };
+
+      const addCompetitors = async (): Promise<void> => {
+        try {
+          await buscarConcorrentes();
+        } catch (err) {
+          if (!sections.some((section) => section.key === "concorrentes")) {
+            sections.push(buildSection("concorrentes", "", "erro", [], errorMessage(err)));
+          }
+        }
+      };
+
+      let concorrentesBuscados = false;
+      const ensureCompetitors = async (): Promise<void> => {
+        if (concorrentesBuscados) return;
+        concorrentesBuscados = true;
+        await addCompetitors();
       };
 
       const finish = (aprofundamento?: Aprofundamento): MarketResearch => {
+        if (!sections.some((section) => section.key === "concorrentes")) {
+          sections.push(
+            buildSection("concorrentes", "", "erro", [], "busca de concorrentes não executada"),
+          );
+        }
         revealIdentityUrls();
         const achadosFontes = aprofundamento?.achados.flatMap((a) => a.fontes) ?? [];
         const research: MarketResearch = {
@@ -530,22 +696,23 @@ export function createResearcherAgent(deps: ResearcherDeps) {
 
         const stats = budget.stats();
         log(
-          `[researcher] buscas=${stats.searches} llm=${stats.llmCalls} rodadas=${aprofundamento?.rodadas ?? 0} identidade=${identidade.status} encerramento=${aprofundamento?.encerramento ?? "sem_deep_research"} ms=${stats.elapsedMs}`,
+          `[researcher] buscas=${stats.searches} llm=${stats.llmCalls} rodadas=${aprofundamento?.rodadas ?? 0} identidade=${identidade.status}${rebaixamento ? ` rebaixamento=${rebaixamento}` : ""} encerramento=${aprofundamento?.encerramento ?? "sem_deep_research"} ms=${stats.elapsedMs}`,
         );
 
         return research;
       };
 
       if (!deps.llm) {
-        await addCompetitors();
+        await ensureCompetitors();
         return finish();
       }
 
       const feedback = formatFeedback(options?.feedback ?? null);
       const skill = loadSkill();
       const segmentSkill = loadSegSkill(payload.empresa.segmento ?? "");
-      const topCandidate =
-        identidade.site
+      const topCandidate = perfilIdentidadeFraca
+        ? null
+        : identidade.site
           ? candidates.find((c) => c.url === identidade.site) ?? null
           : bestCandidate(candidates, ctx);
 
@@ -560,8 +727,13 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         idioma: locale.idioma,
       });
 
+      // Concorrentes com perfil confirmado não dependem do veredito de
+      // identidade (a query nasce do modelo de negócio): rodam antes do
+      // planejador para garantir prioridade no orçamento (B3).
+      if (perfil !== null) await ensureCompetitors();
+
       if (budget.expired() || !budget.takeLlm()) {
-        await addCompetitors();
+        await ensureCompetitors();
         return finish(encerramentoVazio("tempo_esgotado"));
       }
 
@@ -577,31 +749,37 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         baseline: sections,
         feedback,
         maxPerguntas: limits.round1Queries,
+        perfil,
       });
 
       let plan;
       try {
         plan = await withDeadline(planner.plan(plannerPrompt), budget.remainingMs());
       } catch (err) {
-        await addCompetitors();
+        await ensureCompetitors();
         return finish(
           encerramentoVazio(err instanceof ResearchDeadlineError ? "tempo_esgotado" : "falha_llm"),
         );
       }
 
-      identidade = applyLlmVerdict(identidade, plan.identidade_confere);
+      if (!perfilIdentidade) {
+        identidade = applyLlmVerdict(identidade, plan.identidade_confere);
+      }
       revealIdentityUrls();
+
+      // Sem perfil a query depende do veredito: roda logo após o planejador,
+      // ainda antes das buscas das rodadas de aprofundamento.
+      await ensureCompetitors();
 
       const perguntas1 = dropCompanyQuestions(
         sanitizePlannedQueries(plan.perguntas, limits.round1Queries),
         payload.empresa.nome,
-        identidade.status,
-      ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches - 1));
+        bloqueiaNome(),
+      ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches));
 
-      const [, ...round1Outcomes] = await Promise.all([
-        addCompetitors(),
-        ...perguntas1.map((pergunta) => search(pergunta.query, roundOptions)),
-      ]);
+      const round1Outcomes = await Promise.all(
+        perguntas1.map((pergunta) => search(pergunta.query, roundOptions)),
+      );
 
       const consultas: ConsultaPesquisa[] = perguntas1.map((pergunta, index) =>
         toConsulta(1, pergunta, round1Outcomes[index]),
@@ -621,6 +799,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
           evidence: formatEvidence(evidenceOf(round1Results)),
           feedback,
           maxNovasBuscas: limits.round2Queries,
+          perfil,
         });
 
       const falhaAprofundamento = (encerramento: Encerramento): Aprofundamento => ({
@@ -655,7 +834,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       const novasPermitidas = dropCompanyQuestions(
         novasPedidas,
         payload.empresa.nome,
-        identidade.status,
+        bloqueiaNome(),
       );
       const novas = novasPermitidas.slice(0, buscasRestantes);
 
@@ -706,6 +885,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         achadosAnteriores: filtroLacunas.achados,
         lacunasAnteriores: lacunas,
         evidence: formatEvidence(evidenceOf([...round1Results, ...round2Results])),
+        perfil,
       });
 
       const concluir = (

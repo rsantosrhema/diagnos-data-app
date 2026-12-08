@@ -100,6 +100,27 @@ function selectSecondOption() {
   else if (optionButtons.length >= 1) fireEvent.click(optionButtons[0]);
 }
 
+const DESCRIPTION = "Vendemos software de gestão de dados para indústrias.";
+const SITE = "empresa.com.br";
+const CNPJ = "11222333000181";
+
+function fillBusinessFields(overrides: {
+  description?: string;
+  site?: string;
+  cnpj?: string;
+} = {}) {
+  fireEvent.change(screen.getByLabelText(/o que sua empresa vende/i), {
+    target: { value: overrides.description ?? DESCRIPTION },
+  });
+  fireEvent.change(screen.getByLabelText(/site da empresa/i), {
+    target: { value: overrides.site ?? SITE },
+  });
+  const cnpjField = screen.queryByLabelText(/^cnpj$/i);
+  if (cnpjField) {
+    fireEvent.change(cnpjField, { target: { value: overrides.cnpj ?? CNPJ } });
+  }
+}
+
 function selectDropdownOption(labelPattern: string, optionIndex: number) {
   const select = screen.getByLabelText(new RegExp(labelPattern, "i")) as HTMLSelectElement;
   const options = select.querySelectorAll("option");
@@ -117,6 +138,7 @@ async function advanceThroughAllSteps() {
   selectDropdownOption("segmento", 0);
   selectDropdownOption("pessoas", 0);
   selectDropdownOption("faturamento", 0);
+  fillBusinessFields();
   clickNext();
 
   // 10 dimension questions
@@ -156,6 +178,7 @@ describe("DiagnosticoPage", () => {
     selectDropdownOption("segmento", 0);
     selectDropdownOption("pessoas", 0);
     selectDropdownOption("faturamento", 0);
+    fillBusinessFields();
     clickNext();
     await waitFor(() => {
       expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
@@ -248,5 +271,239 @@ describe("DiagnosticoPage", () => {
     render(React.createElement(DiagnosticoPage));
     const prevBtn = screen.getByText(/anterior/i);
     expect(prevBtn.hasAttribute("disabled")).toBe(true);
+  });
+});
+
+describe("DiagnosticoPage — campos do negócio", () => {
+  function fillProfile() {
+    selectDropdownOption("segmento", 0);
+    selectDropdownOption("pessoas", 0);
+    selectDropdownOption("faturamento", 0);
+  }
+
+  async function renderReady() {
+    render(React.createElement(DiagnosticoPage));
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+  }
+
+  it("mostra frase, site e CNPJ com os rótulos do spec para lead BR (FORM-01)", async () => {
+    await renderReady();
+    expect(
+      screen.getByLabelText(/em uma frase: o que sua empresa vende e para quem\?/i),
+    ).toBeTruthy();
+    expect(screen.getByLabelText(/site da empresa/i)).toBeTruthy();
+    expect(screen.getByLabelText(/^cnpj$/i)).toBeTruthy();
+  });
+
+  it("limita a frase a 1500 caracteres no textarea (FORM-03)", async () => {
+    await renderReady();
+    const textarea = screen.getByLabelText(
+      /em uma frase: o que sua empresa vende e para quem\?/i,
+    );
+    expect(textarea.getAttribute("maxlength")).toBe("1500");
+  });
+
+  it("mostra o contador de caracteres da frase", async () => {
+    await renderReady();
+    expect(screen.getByText("0/1500")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/o que sua empresa vende/i), {
+      target: { value: "abc" },
+    });
+    expect(screen.getByText("3/1500")).toBeTruthy();
+  });
+
+  it("bloqueia o avanço com frase de 29 caracteres (FORM-02)", async () => {
+    await renderReady();
+    fillProfile();
+    fillBusinessFields({ description: "a".repeat(29) });
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getByText(/descreva em pelo menos 30 caracteres/i)).toBeTruthy();
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+  });
+
+  it("conta a frase sem < e > na validação do cliente", async () => {
+    await renderReady();
+    fillProfile();
+    fillBusinessFields({ description: "<".repeat(30) });
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getByText(/descreva em pelo menos 30 caracteres/i)).toBeTruthy();
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+  });
+
+  it("aceita frase de 30 caracteres", async () => {
+    await renderReady();
+    fillProfile();
+    fillBusinessFields({ description: "a".repeat(30) });
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+    });
+  });
+
+  it("bloqueia o avanço com site inválido (FORM-04)", async () => {
+    await renderReady();
+    fillProfile();
+    fillBusinessFields({ site: "localhost" });
+    clickNext();
+    await waitFor(() => {
+      expect(
+        screen.getByText(/informe um site válido \(ex\.: www\.suaempresa\.com\.br\)/i),
+      ).toBeTruthy();
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+  });
+
+  it("bloqueia o avanço com CNPJ inválido (FORM-05)", async () => {
+    await renderReady();
+    fillProfile();
+    fillBusinessFields();
+    fireEvent.change(screen.getByLabelText(/^cnpj$/i), {
+      target: { value: "11222333000182" },
+    });
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getByText(/informe um cnpj válido/i)).toBeTruthy();
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+  });
+
+  it("bloqueia o avanço com CNPJ vazio para lead BR (FORM-05)", async () => {
+    await renderReady();
+    fillProfile();
+    fillBusinessFields({ cnpj: "" });
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getByText(/informe um cnpj válido/i)).toBeTruthy();
+    });
+  });
+
+  it("aplica a máscara 00.000.000/0000-00 e aceita letras (FORM-07)", async () => {
+    await renderReady();
+    const cnpjField = screen.getByLabelText(/^cnpj$/i) as HTMLInputElement;
+
+    fireEvent.change(cnpjField, { target: { value: "11222333000181" } });
+    expect(cnpjField.value).toBe("11.222.333/0001-81");
+
+    fireEvent.change(cnpjField, { target: { value: "12abc34501de35" } });
+    expect(cnpjField.value).toBe("12.ABC.345/01DE-35");
+  });
+
+  it("lead fora do BR: esconde o CNPJ e não envia cnpj (FORM-06)", async () => {
+    const { submitScreener } = await import("@/lib/api/client");
+    sessionStorage.setItem(
+      "diagnos_lead",
+      JSON.stringify({
+        leadId: "lead-1",
+        name: "João Silva",
+        email: "joao@corp.com",
+        company: "Corp LTDA",
+        role: "CTO",
+        pais: "AR",
+      }),
+    );
+
+    await renderReady();
+    expect(screen.queryByLabelText(/^cnpj$/i)).toBeNull();
+
+    await advanceThroughAllSteps();
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/diagnóstico enviado/i)).toBeTruthy();
+      const calls = (submitScreener as unknown as { mock: { calls: unknown[][] } })
+        .mock.calls;
+      const input = calls[0][0] as Record<string, unknown>;
+      expect(input.businessDescription).toBe(DESCRIPTION);
+      expect(input.companySite).toBe("https://empresa.com.br");
+      expect("cnpj" in input).toBe(false);
+    });
+  });
+
+  it("envia frase, site e CNPJ no submit para lead BR (FORM-08)", async () => {
+    const { submitScreener } = await import("@/lib/api/client");
+    await renderReady();
+    await advanceThroughAllSteps();
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/diagnóstico enviado/i)).toBeTruthy();
+      const calls = (submitScreener as unknown as { mock: { calls: unknown[][] } })
+        .mock.calls;
+      expect(calls).toHaveLength(1);
+      expect(calls[0][0]).toMatchObject({
+        businessDescription: DESCRIPTION,
+        companySite: "https://empresa.com.br",
+        cnpj: CNPJ,
+      });
+    });
+  });
+
+  it("restaura frase, site e CNPJ do rascunho (FORM-08)", async () => {
+    const first = render(React.createElement(DiagnosticoPage));
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+    fillBusinessFields({
+      description: "Distribuímos insumos agrícolas para cooperativas do Paraná.",
+      site: "https://www.insumos.com.br",
+      cnpj: "11222333000181",
+    });
+    await waitFor(() => {
+      const draft = JSON.parse(localStorage.getItem("diagnos_screener_draft") || "{}");
+      expect(draft.data.businessDescription).toBe(
+        "Distribuímos insumos agrícolas para cooperativas do Paraná.",
+      );
+    });
+    first.unmount();
+
+    render(React.createElement(DiagnosticoPage));
+    await waitFor(() => {
+      expect(
+        (screen.getByLabelText(/o que sua empresa vende/i) as HTMLTextAreaElement).value,
+      ).toBe("Distribuímos insumos agrícolas para cooperativas do Paraná.");
+      expect((screen.getByLabelText(/site da empresa/i) as HTMLInputElement).value).toBe(
+        "https://www.insumos.com.br",
+      );
+      expect((screen.getByLabelText(/^cnpj$/i) as HTMLInputElement).value).toBe(
+        "11.222.333/0001-81",
+      );
+    });
+  });
+
+  it("rascunho antigo sem os campos novos: campos vazios e obrigatórios", async () => {
+    localStorage.setItem(
+      "diagnos_screener_draft",
+      JSON.stringify({
+        savedAt: Date.now(),
+        data: { leadId: "lead-1", name: "João Silva", email: "joao@corp.com" },
+      }),
+    );
+
+    await renderReady();
+    expect(
+      (screen.getByLabelText(/o que sua empresa vende/i) as HTMLTextAreaElement).value,
+    ).toBe("");
+    expect((screen.getByLabelText(/site da empresa/i) as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText(/^cnpj$/i) as HTMLInputElement).value).toBe("");
+
+    fillProfile();
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getByText(/descreva em pelo menos 30 caracteres/i)).toBeTruthy();
+      expect(screen.getByText(/informe um site válido/i)).toBeTruthy();
+      expect(screen.getByText(/informe um cnpj válido/i)).toBeTruthy();
+    });
   });
 });

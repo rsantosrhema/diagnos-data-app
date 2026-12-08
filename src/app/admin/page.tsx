@@ -2,10 +2,10 @@
 
 import { useState, useEffect, useCallback, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { PageShell, Toolbar, SiteFooter, Icon } from "../components/PageShell";
 import {
   getAdminDashboard,
-  generateReport,
   cancelReport,
   downloadReportPdf,
   loginAdminSession,
@@ -32,6 +32,7 @@ interface Toast {
 let toastSeq = 0;
 
 export default function AdminPage() {
+  const router = useRouter();
   const [view, setView] = useState<View>("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -105,21 +106,8 @@ export default function AdminPage() {
     setView("login");
   }
 
-  async function handleGenerateReport(leadId: string) {
-    setActionLoading(`play-${leadId}`);
-    try {
-      const result = await generateReport(leadId);
-      await loadData();
-      if (result.queued) {
-        pushToast("success", "Relatório enfileirado — processando na frota de agentes");
-      } else {
-        pushToast("success", "Relatório já está na fila ou em processamento");
-      }
-    } catch (err) {
-      pushToast("error", err instanceof Error ? err.message : "Não foi possível gerar o relatório");
-    } finally {
-      setActionLoading(null);
-    }
+  function handleGenerateReport(leadId: string) {
+    router.push(`/admin/leads/${leadId}/perfil`);
   }
 
   async function handleCancelReport(leadId: string) {
@@ -650,15 +638,11 @@ function RowActions({
     row.analysisStatus === "pendente" || row.analysisStatus === "processando";
   const analyzed = row.analysisStatus === "analisado";
 
-  const playDisabled = !row.hasDiagnostic || analyzed || processing || playBusy;
+  const playDisabled = !row.hasDiagnostic || processing || playBusy;
   const reportDisabled = !analyzed || downloading;
   const portalDisabled = !row.hasDiagnostic;
 
-  const playLabel = analyzed
-    ? "Relatório já processado"
-    : processing
-      ? "Processando relatório"
-      : "Processar relatório";
+  const playLabel = processing ? "Processando relatório" : "Gerar relatório";
 
   return (
     <div className="flex items-center justify-end gap-2">

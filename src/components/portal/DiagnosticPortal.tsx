@@ -200,7 +200,8 @@ export function DiagnosticPortal({
                     Concorrentes
                   </h2>
                   <CompetitorsGrid
-                    competitors={data.analysis?.contexto_concorrentes ?? []}
+                    diretos={data.analysis?.contexto_concorrentes ?? []}
+                    referencias={data.analysis?.referencias_mercado ?? []}
                   />
                 </section>
                 <section aria-label="Insights">

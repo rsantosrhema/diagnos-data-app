@@ -2,6 +2,7 @@ import type { LeadRepository } from "@/lib/repository/lead-repo";
 import type { AssessmentRepository } from "@/lib/repository/assessment-repo";
 import type { MarketInsightsRepository } from "@/lib/repository/market-insights-repo";
 import type { AnalysisQueueRepository } from "@/lib/repository/analysis-queue-repo";
+import type { BusinessProfileRepository } from "@/lib/repository/business-profile-repo";
 import type {
   AdminDashboardResponseDTO,
   AdminLeadRowDTO,
@@ -44,8 +45,9 @@ export function createAdminService(deps: {
   logLoader: (limit: number) => Promise<AdminLogEntryDTO[]>;
   analysisService: { enqueue(leadId: string): Promise<{ ok: boolean; queued: boolean }> };
   generatePdf?: (input: GeneratePdfInput) => Promise<{ pdf: Buffer; filename: string }>;
+  businessProfileRepo?: Pick<BusinessProfileRepository, "findByLeadId">;
 }) {
-  const { leadRepo, assessmentRepo, marketInsightsRepo, queueRepo, logLoader, analysisService, generatePdf } = deps;
+  const { leadRepo, assessmentRepo, marketInsightsRepo, queueRepo, logLoader, analysisService, generatePdf, businessProfileRepo } = deps;
 
   return {
     async getDashboard(): Promise<AdminDashboardResponseDTO> {
@@ -116,6 +118,17 @@ export function createAdminService(deps: {
 
       if (!ENQUEUEABLE_STATUSES.has(lead.status)) {
         throw new AdminServiceError("Lead sem relatório gerável", 400);
+      }
+
+      if (!businessProfileRepo) {
+        throw new AdminServiceError("Erro interno", 500);
+      }
+      const profile = await businessProfileRepo.findByLeadId(leadId);
+      if (!profile || profile.status !== "confirmado") {
+        throw new AdminServiceError(
+          "Confirme o perfil do negócio antes de gerar o relatório",
+          409,
+        );
       }
 
       const enqueued = await analysisService.enqueue(leadId);

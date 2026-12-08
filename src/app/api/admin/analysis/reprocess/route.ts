@@ -7,41 +7,9 @@ import { createLeadRepository } from "@/lib/repository/lead-repo";
 import { createAssessmentRepository } from "@/lib/repository/assessment-repo";
 import { createMarketInsightsRepository } from "@/lib/repository/market-insights-repo";
 import { createAnalysisQueueRepository } from "@/lib/repository/analysis-queue-repo";
+import { createBusinessProfileRepository } from "@/lib/repository/business-profile-repo";
 import { createAdminService, AdminServiceError } from "@/lib/service/admin-service";
-import type { AdminLogEntryDTO } from "@/lib/dto/admin";
-
-const WORKER_FETCH_TIMEOUT_MS = 4_000;
-
-function getWorkerBaseUrl(req: Request): string {
-  const envBase = process.env.NEXT_PUBLIC_APP_URL;
-  if (envBase) return envBase.replace(/\/+$/, "");
-  const proto = req.headers.get("x-forwarded-proto") ?? new URL(req.url).protocol.replace(":", "");
-  const host = req.headers.get("host") ?? new URL(req.url).host;
-  return `${proto}://${host}`;
-}
-
-async function dispatchWorker(req: Request): Promise<void> {
-  const key = process.env.INTERNAL_API_KEY;
-  if (!key) return;
-  const url = `${getWorkerBaseUrl(req)}/api/analysis-worker`;
-  try {
-    const res = await fetch(url, {
-      method: "POST",
-      headers: { "x-internal-api-key": key },
-      signal: AbortSignal.timeout(WORKER_FETCH_TIMEOUT_MS),
-    });
-    if (!res.ok) {
-      const detail = await res.text().catch(() => "");
-      console.error(
-        `[reprocess] worker respondeu ${res.status}${detail ? `: ${detail}` : ""}`,
-      );
-    }
-  } catch (err) {
-    // O worker segue processando após o timeout; só a espera pela resposta é abortada.
-    if (err instanceof Error && err.name === "TimeoutError") return;
-    console.error("[reprocess] falha ao acionar worker:", err);
-  }
-}
+import { dispatchWorker } from "@/lib/http/dispatch-worker";
 
 export async function POST(req: Request) {
   if (!verifyInternalApiKey(req)) {
@@ -75,6 +43,7 @@ export async function POST(req: Request) {
     analysisService: {
       enqueue: async (leadId: string) => queueRepo.enqueue(leadId),
     },
+    businessProfileRepo: createBusinessProfileRepository(supabase),
   });
 
   let result: { ok: true; queued: true } | undefined;

@@ -1,5 +1,7 @@
 import type { LeadRepository } from "@/lib/repository/lead-repo";
 import type { LeadResponseDTO } from "@/lib/dto/lead";
+import type { PaisCode } from "@/lib/geo/countries";
+import type { Subdivision } from "@/lib/service/localidades-service";
 
 export class LeadServiceError extends Error {
   constructor(
@@ -11,35 +13,128 @@ export class LeadServiceError extends Error {
   }
 }
 
-export function createLeadService(deps: { leadRepo: LeadRepository }) {
-  const { leadRepo } = deps;
+export type LeadLocalidadesSource = {
+  listSubdivisions(pais: PaisCode): Promise<Subdivision[]>;
+  listCities(pais: PaisCode, codigo: string): Promise<string[]>;
+};
+
+type CreateLeadParams = {
+  name: string;
+  company: string;
+  phone: string;
+  email: string;
+  role: string;
+  city: string;
+  state: string | null;
+  stateName?: string | null;
+  cityManual?: true;
+  pais?: PaisCode;
+};
+
+type ResolvedLocation = {
+  city: string;
+  state: string | null;
+  stateName: string | null;
+};
+
+async function safe<T>(fn: () => Promise<T>): Promise<T | null> {
+  try {
+    return await fn();
+  } catch {
+    return null;
+  }
+}
+
+function normalizeName(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function sanitizeStateName(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const cleaned = value.replace(/[<>]/g, "").trim();
+  return cleaned === "" ? null : cleaned;
+}
+
+export function createLeadService(deps: {
+  leadRepo: LeadRepository;
+  localidades: LeadLocalidadesSource;
+}) {
+  const { leadRepo, localidades } = deps;
+
+  async function resolveLocation(params: CreateLeadParams): Promise<ResolvedLocation> {
+    const pais = params.pais ?? "BR";
+    const subdivisions = await safe(() => localidades.listSubdivisions(pais));
+
+    let state: string | null = params.state;
+    let stateName: string | null = null;
+
+    if (subdivisions === null) {
+      stateName = state ? sanitizeStateName(params.stateName) : null;
+    } else if (subdivisions.length === 0) {
+      state = null;
+      stateName = null;
+    } else {
+      if (!state) {
+        throw new LeadServiceError("Informe o estado", 400);
+      }
+      const code = state.toUpperCase();
+      const subdivision = subdivisions.find(
+        (item) => item.codigo.toUpperCase() === code,
+      );
+      if (!subdivision) {
+        throw new LeadServiceError("Estado inválido para o país", 400);
+      }
+      state = subdivision.codigo;
+      stateName = subdivision.nome;
+    }
+
+    if (pais === "BR" && params.cityManual) {
+      throw new LeadServiceError("Selecione a cidade da lista", 400);
+    }
+
+    let city = params.city;
+    if (state && !params.cityManual) {
+      const code = state;
+      const cidades = await safe(() => localidades.listCities(pais, code));
+      if (cidades !== null && cidades.length > 0) {
+        const canonical = cidades.find(
+          (nome) => normalizeName(nome) === normalizeName(city),
+        );
+        if (!canonical) {
+          throw new LeadServiceError("Cidade inválida para o estado", 400);
+        }
+        city = canonical;
+      }
+    }
+
+    return { city, state, stateName };
+  }
 
   return {
-    async createLead(params: {
-      name: string;
-      company: string;
-      phone: string;
-      email: string;
-      role: string;
-      city: string;
-      state: string | null;
-      pais?: string;
-    }): Promise<LeadResponseDTO> {
+    async createLead(params: CreateLeadParams): Promise<LeadResponseDTO> {
       const email = params.email.trim().toLowerCase();
       const pais = params.pais ?? "BR";
 
       const existing = await leadRepo.findByEmail(email);
+      if (existing?.status === "concluido") {
+        throw new LeadServiceError(
+          "Este email já concluiu o diagnóstico. Entre em contato com nosso time comercial para mais informações.",
+          409,
+        );
+      }
+
+      const location = await resolveLocation({ ...params, pais });
+
       if (existing) {
-        if (existing.status === "concluido") {
-          throw new LeadServiceError(
-            "Este email já concluiu o diagnóstico. Entre em contato com nosso time comercial para mais informações.",
-            409,
-          );
-        }
         try {
           await leadRepo.updateLocation(existing.id, {
-            city: params.city,
-            state: params.state,
+            city: location.city,
+            state: location.state,
+            stateName: location.stateName,
             pais,
           });
         } catch {
@@ -55,8 +150,9 @@ export function createLeadService(deps: { leadRepo: LeadRepository }) {
           phone: params.phone,
           email,
           role: params.role,
-          city: params.city,
-          state: params.state,
+          city: location.city,
+          state: location.state,
+          stateName: location.stateName,
           pais,
         });
         return { ok: true, leadId };
@@ -67,8 +163,9 @@ export function createLeadService(deps: { leadRepo: LeadRepository }) {
           if (raced && raced.status !== "concluido") {
             try {
               await leadRepo.updateLocation(raced.id, {
-                city: params.city,
-                state: params.state,
+                city: location.city,
+                state: location.state,
+                stateName: location.stateName,
                 pais,
               });
             } catch {

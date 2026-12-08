@@ -44,6 +44,7 @@ describe("lead-storage", () => {
       ...BASE_LEAD,
       city: "São Paulo",
       state: "SP",
+      stateName: "",
       pais: "BR",
     });
   });
@@ -51,13 +52,39 @@ describe("lead-storage", () => {
   it("lê rascunho antigo sem cidade e estado devolvendo strings vazias", () => {
     storeLead(BASE_LEAD);
 
-    expect(readStoredLead()).toEqual({ ...BASE_LEAD, city: "", state: "", pais: "BR" });
+    expect(readStoredLead()).toEqual({
+      ...BASE_LEAD,
+      city: "",
+      state: "",
+      stateName: "",
+      pais: "BR",
+    });
   });
 
   it("ignora cidade e estado que não são strings", () => {
     storeLead({ ...BASE_LEAD, city: 42, state: null });
 
-    expect(readStoredLead()).toEqual({ ...BASE_LEAD, city: "", state: "", pais: "BR" });
+    expect(readStoredLead()).toEqual({
+      ...BASE_LEAD,
+      city: "",
+      state: "",
+      stateName: "",
+      pais: "BR",
+    });
+  });
+
+  it("lê o nome do estado (stateName) gravado no lead", () => {
+    storeLead({ ...BASE_LEAD, state: "B", stateName: "Buenos Aires", pais: "AR" });
+
+    expect(readStoredLead()?.stateName).toBe("Buenos Aires");
+  });
+
+  it("devolve stateName vazio quando ausente ou não string", () => {
+    storeLead(BASE_LEAD);
+    expect(readStoredLead()?.stateName).toBe("");
+
+    storeLead({ ...BASE_LEAD, stateName: 42 });
+    expect(readStoredLead()?.stateName).toBe("");
   });
 
   it("lê o país gravado no lead", () => {

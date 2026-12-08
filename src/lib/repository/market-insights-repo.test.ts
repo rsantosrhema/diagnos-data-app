@@ -299,6 +299,31 @@ describe("MarketInsightsRepository", () => {
       expect(inserts.map((i) => i.step)).toEqual(["judge", "research_retry"]);
     });
 
+    it("aceita os steps do perfil do negócio", async () => {
+      const { sb } = mockSupabase({ error: null });
+      const repo = createMarketInsightsRepository(sb);
+
+      await repo.logEvent("lead-1", "perfil", "identidade confirmada (0.85); cnpj ok; site ok", 10);
+      await repo.logEvent("lead-1", "perfil_falha", "Não foi possível gerar o perfil");
+      await repo.logEvent("lead-1", "perfil_confirmado", "perfil confirmado pelo gerente");
+
+      const builder = sb.from("analysis_job_logs");
+      const inserts = (builder.insert as ReturnType<typeof vi.fn>).mock.calls.map(
+        (call) => call[0] as { step: string },
+      );
+      expect(inserts.map((i) => i.step)).toEqual([
+        "perfil",
+        "perfil_falha",
+        "perfil_confirmado",
+      ]);
+      expect(inserts[0]).toEqual({
+        lead_id: "lead-1",
+        step: "perfil",
+        message: "identidade confirmada (0.85); cnpj ok; site ok",
+        duration_ms: 10,
+      });
+    });
+
     it("insere sem mensagem/duração quando ausentes", async () => {
       const { sb } = mockSupabase({ error: null });
       const repo = createMarketInsightsRepository(sb);

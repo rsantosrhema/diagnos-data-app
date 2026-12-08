@@ -129,3 +129,39 @@ describe("renderRubricText", () => {
     expect(text).toContain("70");
   });
 });
+
+describe("rubrica v3 — modelo de negócio e identidade fraca (MERC-15, B4)", () => {
+  function criterio(id: JudgeCriterionId) {
+    return JUDGE_RUBRIC.find((c) => c.id === id)!;
+  }
+
+  it("a versão é juiz-mercado@3", () => {
+    expect(JUDGE_RUBRIC_VERSION).toBe("juiz-mercado@3");
+  });
+
+  it("identidade_empresa reprova só fatos de outra empresa/homônima", () => {
+    expect(criterio("identidade_empresa").eliminatorio).toBe(true);
+    expect(criterio("identidade_empresa").pergunta).toBe(
+      "A pesquisa atribui à empresa do lead fatos (nome, notícias, vagas) de outra empresa homônima, em vez de descrever o mercado do modelo de negócio confirmado pelo gerente?",
+    );
+    expect(criterio("identidade_empresa").pergunta).not.toMatch(/não foi confirmada/i);
+  });
+
+  it("aderencia_segmento_pais fala de modelo de negócio (o que vende e para quem) e país", () => {
+    expect(criterio("aderencia_segmento_pais").pergunta).toBe(
+      "As evidências tratam do modelo de negócio do lead (o que vende e para quem) e do país?",
+    );
+  });
+
+  it("coerencia cita modelo de negócio, mercado e concorrentes sem faturamento nem porte", () => {
+    expect(criterio("coerencia").pergunta).toBe(
+      "Os dados se sustentam entre si (modelo de negócio, mercado, concorrentes) sem contradição?",
+    );
+    expect(criterio("coerencia").pergunta).not.toMatch(/faturamento|porte/i);
+  });
+
+  it("mantém ids e pesos da rubrica v1", () => {
+    expect(JUDGE_RUBRIC.map((c) => c.id)).toEqual([...JUDGE_CRITERION_IDS]);
+    expect(JUDGE_RUBRIC.reduce((acc, c) => acc + c.peso, 0)).toBe(100);
+  });
+});
