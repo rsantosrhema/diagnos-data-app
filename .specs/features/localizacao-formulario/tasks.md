@@ -337,7 +337,7 @@ T18
 - Valor selecionado exibe "CA — California".
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
