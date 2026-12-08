@@ -108,7 +108,7 @@ T7
 - Cada um dos 7 idiomas produz string não vazia diferente do PT (exceto `pt`).
 
 **Done when**:
-- [ ] `research-query-templates.ts` alterado no mesmo commit; test cases passando
+- [x] `research-query-templates.ts` alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick
