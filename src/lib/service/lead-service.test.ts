@@ -542,6 +542,36 @@ describe("LeadService validação de localidade (LOC-20..23)", () => {
     };
   }
 
+  it("checa o status concluido antes de resolver a localização", async () => {
+    const listSubdivisions = vi.fn().mockResolvedValue(AR_SUBS);
+    const { service } = serviceWith(
+      localidades({ listSubdivisions }),
+      { findByEmail: vi.fn().mockResolvedValue({ id: "lead-done", status: "concluido" }) },
+    );
+
+    await expect(
+      service.createLead({ ...arBase(), state: "X" }),
+    ).rejects.toMatchObject({ status: 409 });
+
+    expect(listSubdivisions).not.toHaveBeenCalled();
+  });
+
+  it("grava stateName nulo quando o cliente manda nome sem estado (fonte falhou)", async () => {
+    const { create, service } = serviceWith(
+      localidades({ listSubdivisions: vi.fn().mockRejectedValue(new Error("down")) }),
+    );
+
+    await service.createLead({
+      ...arBase(),
+      state: null,
+      stateName: "Buenos Aires",
+    });
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({ state: null, stateName: null }),
+    );
+  });
+
   it("grava o nome canônico da subdivisão ignorando o stateName do cliente", async () => {
     const { create, service } = serviceWith(localidades());
 

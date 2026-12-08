@@ -73,7 +73,7 @@ export function createLeadService(deps: {
     let stateName: string | null = null;
 
     if (subdivisions === null) {
-      stateName = sanitizeStateName(params.stateName);
+      stateName = state ? sanitizeStateName(params.stateName) : null;
     } else if (subdivisions.length === 0) {
       state = null;
       stateName = null;
@@ -118,16 +118,18 @@ export function createLeadService(deps: {
     async createLead(params: CreateLeadParams): Promise<LeadResponseDTO> {
       const email = params.email.trim().toLowerCase();
       const pais = params.pais ?? "BR";
-      const location = await resolveLocation({ ...params, pais });
 
       const existing = await leadRepo.findByEmail(email);
+      if (existing?.status === "concluido") {
+        throw new LeadServiceError(
+          "Este email já concluiu o diagnóstico. Entre em contato com nosso time comercial para mais informações.",
+          409,
+        );
+      }
+
+      const location = await resolveLocation({ ...params, pais });
+
       if (existing) {
-        if (existing.status === "concluido") {
-          throw new LeadServiceError(
-            "Este email já concluiu o diagnóstico. Entre em contato com nosso time comercial para mais informações.",
-            409,
-          );
-        }
         try {
           await leadRepo.updateLocation(existing.id, {
             city: location.city,
