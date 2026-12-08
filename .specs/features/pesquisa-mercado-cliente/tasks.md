@@ -177,7 +177,7 @@ T8
 - Ano vem de `now` injetado (2026-12-08 → "2026").
 
 **Done when**:
-- [ ] `buildBaselineQueries` removida; test cases e testes antigos (ajustados às chaves novas) passando
+- [x] `buildBaselineQueries` removida; test cases e testes antigos (ajustados às chaves novas) passando
 
 **Tests**: unit
 **Gate**: quick

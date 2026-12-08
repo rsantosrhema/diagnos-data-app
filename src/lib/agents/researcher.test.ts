@@ -64,7 +64,7 @@ describe("createResearcherAgent", () => {
     searchMock = vi.fn();
   });
 
-  it("monta 4 queries (segmento, faturamento, porte, concorrentes) e consolida MarketResearch", async () => {
+  it("monta 4 queries (mercado, uso_dados, indicadores, concorrentes) e consolida MarketResearch", async () => {
     searchMock.mockImplementation((query: string) =>
       Promise.resolve({
         results: [
@@ -88,16 +88,16 @@ describe("createResearcherAgent", () => {
     }
 
     expect(research.sections.map((s) => s.key)).toEqual([
-      "segmento",
-      "faturamento",
-      "porte",
+      "mercado",
+      "uso_dados",
+      "indicadores",
       "concorrentes",
     ]);
     for (const section of research.sections) {
       expect(section.status).toBe("ok");
       expect(section.query.length).toBeGreaterThan(0);
     }
-    const seg = research.sections.find((s) => s.key === "segmento")!;
+    const seg = research.sections.find((s) => s.key === "mercado")!;
     expect(seg.results[0]).toEqual({
       title: "Resultado A",
       url: "https://exemplo.com/a",
@@ -115,7 +115,7 @@ describe("createResearcherAgent", () => {
     const agent = createResearcherAgent({ exa });
     const research = await agent.run(makePayload());
 
-    const seg = research.sections.find((s) => s.key === "segmento")!;
+    const seg = research.sections.find((s) => s.key === "mercado")!;
     expect(seg.results[0]).toEqual({
       title: "",
       url: "https://exemplo.com/sem-titulo",
@@ -174,9 +174,9 @@ describe("createResearcherAgent", () => {
 
     expect(searchMock).toHaveBeenCalledTimes(3);
     expect(research.sections.map((s) => s.key)).toEqual([
-      "segmento",
-      "faturamento",
-      "porte",
+      "mercado",
+      "uso_dados",
+      "indicadores",
     ]);
     expect(research.empresa.nome).toBeNull();
   });
@@ -355,9 +355,9 @@ describe("createResearcherAgent", () => {
 
     expect(searchMock).toHaveBeenCalledTimes(3);
     expect(research.sections.map((s) => s.key)).toEqual([
-      "segmento",
-      "faturamento",
-      "porte",
+      "mercado",
+      "uso_dados",
+      "indicadores",
     ]);
   });
 
@@ -841,6 +841,186 @@ describe("createResearcherAgent — concorrentes por perfil (CONC/T3)", () => {
   });
 });
 
+describe("createResearcherAgent — mercado e identidade do perfil (MERC/T5)", () => {
+  const NOW = () => Date.parse("2026-12-08T12:00:00Z");
+
+  const PERFIL_MERCADO: BusinessProfile = {
+    descricao_curta: "Distribuidora atacadista de alimentos e bebidas para o varejo.",
+    modelo_negocio: "distribuicao_atacado",
+    modelo_negocio_detalhe: "distribuição atacadista de alimentos",
+    o_que_vende: ["alimentos", "bebidas"],
+    publico: "B2B",
+    clientes_alvo: "supermercados e mercearias",
+    canais: ["venda direta"],
+    palavras_chave_mercado: ["atacado alimentar"],
+    tipos_concorrente: ["distribuidoras atacadistas"],
+  };
+
+  function comPerfilMercado(): AgentPayload {
+    return makePayload({
+      empresa: {
+        ...makePayload().empresa,
+        nome: "Grupo Silva",
+        segmento: "Varejo",
+        cidade: "São Paulo",
+        estado: "SP",
+        dominio_email: "gruposilva.com.br",
+      },
+      perfil_negocio: {
+        perfil: PERFIL_MERCADO,
+        identidade: {
+          status: "confirmada",
+          confianca: 0.85,
+          justificativa: "Site e CNPJ descrevem o mesmo negócio.",
+          fontes_coerentes: ["site"],
+          alertas: [],
+        },
+        cnpj: null,
+        site: "https://www.empresa.com.br",
+        editado_pelo_gerente: false,
+        confirmado_em: "2026-12-08T12:00:00Z",
+      },
+    });
+  }
+
+  it("sem perfil usa mercado, uso_dados e indicadores e identidade da busca", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      now: NOW,
+      log: () => {},
+    });
+
+    const research = await agent.run(makePayload());
+
+    const keys = research.sections.map((s) => s.key);
+    expect(keys).toEqual([
+      "mercado",
+      "uso_dados",
+      "indicadores",
+      "concorrentes",
+    ]);
+    expect(keys).not.toContain("faturamento");
+    expect(keys).not.toContain("porte");
+
+    const queries = Object.fromEntries(
+      research.sections.map((section) => [section.key, section.query]),
+    );
+    expect(queries.mercado).toBe(
+      "mercado de Indústria no Brasil: tamanho, crescimento e tendências 2026",
+    );
+    expect(queries.uso_dados).toBe(
+      "como empresas de Indústria usam dados, BI e analytics: casos e desafios",
+    );
+    expect(queries.indicadores).toBe(
+      "principais indicadores (KPIs) de desempenho em Indústria",
+    );
+    expect(research.identidade?.origem).toBe("busca");
+  });
+
+  it("com perfil confirmado não busca identidade nem domínio e ignora o veredito 'nao'", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const findSimilar = vi.fn().mockResolvedValue({ results: [] });
+    const generate = makeGenerate({
+      plan: () => ({ ...PLANO_PADRAO, identidade_confere: "nao" }),
+    });
+
+    const agent = createResearcherAgent({
+      exa: { search, findSimilar } as unknown as Pick<Exa, "search"> &
+        Partial<Pick<Exa, "findSimilar">>,
+      llm: {} as never,
+      generate: generate as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      now: NOW,
+      log: () => {},
+    });
+
+    const research = await agent.run(comPerfilMercado());
+
+    const chamadas = search.mock.calls as unknown as [string, Record<string, unknown>][];
+    expect(chamadas.some(([query]) => query.startsWith('"'))).toBe(false);
+    expect(
+      chamadas.some(([, options]) => Array.isArray(options.includeDomains)),
+    ).toBe(false);
+    expect(research.identidade?.origem).toBe("perfil");
+    expect(research.identidade?.status).toBe("confirmada");
+    expect(research.identidade?.verificacao_llm).toBe("sim");
+
+    const plannerPrompt = String((generate.mock.calls[0][0] as GenerateArgs).prompt);
+    expect(plannerPrompt).toContain("<perfil_negocio>");
+    expect(plannerPrompt).toContain("distribuição atacadista de alimentos");
+  });
+
+  it("sugestão do juiz para uso_dados substitui a baseline da mesma chave", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      now: NOW,
+      log: () => {},
+    });
+
+    const research = await agent.run(makePayload(), {
+      feedback: {
+        tentativa: 2,
+        instrucoes: "refazer",
+        problemas: [],
+        criterios_reprovados: ["coerencia"],
+        queries_sugeridas: [{ key: "uso_dados", query: "q" }],
+        descartar_fontes: [],
+      },
+    });
+
+    expect(research.sections.find((s) => s.key === "uso_dados")!.query).toBe("q");
+  });
+
+  it("respeita o orçamento de 14 buscas com perfil, rodadas cheias e findSimilar", async () => {
+    const perguntas = Array.from({ length: 10 }, (_, i) => ({
+      tema: `Tema ${i}`,
+      pergunta: `Pergunta ${i}?`,
+      query: `query perfil ${i} 2026`,
+    }));
+    const novas = Array.from({ length: 10 }, (_, i) => ({
+      tema: `Novo ${i}`,
+      pergunta: `Nova pergunta ${i}?`,
+      query: `nova query perfil ${i} 2026`,
+    }));
+    const search = vi.fn(() => Promise.resolve({ results: RESULTADO_PADRAO() }));
+    const findSimilar = vi.fn(() => Promise.resolve({ results: [] }));
+
+    const agent = createResearcherAgent({
+      exa: { search, findSimilar } as unknown as Pick<Exa, "search"> &
+        Partial<Pick<Exa, "findSimilar">>,
+      llm: {} as never,
+      generate: makeGenerate({
+        plan: () => ({ ...PLANO_PADRAO, perguntas }),
+        gaps: () => ({ ...LACUNAS_PADRAO, novas_buscas: novas }),
+      }) as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      now: NOW,
+      log: () => {},
+    });
+
+    const research = await agent.run(comPerfilMercado());
+
+    expect(findSimilar).toHaveBeenCalledTimes(1);
+    expect(search.mock.calls.length + findSimilar.mock.calls.length).toBeLessThanOrEqual(14);
+    expect(research.aprofundamento?.rodadas).toBe(2);
+  });
+
+  it("usa o ano do relógio injetado nas queries de tendência", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      now: NOW,
+      log: () => {},
+    });
+
+    const research = await agent.run(makePayload());
+
+    expect(research.sections.find((s) => s.key === "mercado")!.query).toContain("2026");
+  });
+});
+
 type GenerateArgs = {
   model: unknown;
   system?: string;
@@ -1309,7 +1489,7 @@ describe("createResearcherAgent — prazo na busca do Exa (I1)", () => {
 
     const research = await agent.run(makePayload());
 
-    const segmento = research.sections.find((s) => s.key === "segmento")!;
+    const segmento = research.sections.find((s) => s.key === "mercado")!;
     expect(segmento.status).toBe("erro");
     expect(segmento.error).toBe("tempo esgotado");
     expect(research.identidade?.status).toBe("nao_encontrada");
@@ -1621,7 +1801,11 @@ describe("createResearcherAgent com país", () => {
 
   async function runWith(payload: AgentPayload) {
     const exa = { search: searchMock } as unknown as Pick<Exa, "search">;
-    const agent = createResearcherAgent({ exa });
+    const agent = createResearcherAgent({
+      exa,
+      now: () => Date.parse("2026-12-08T12:00:00Z"),
+      log: () => {},
+    });
     return agent.run(payload);
   }
 
@@ -1631,14 +1815,14 @@ describe("createResearcherAgent com país", () => {
     const queries = Object.fromEntries(
       research.sections.map((section) => [section.key, section.query]),
     );
-    expect(queries.segmento).toBe(
-      "Problemas de maturidade de dados no segmento Indústria — data maturity challenges in the Indústria segment",
+    expect(queries.mercado).toBe(
+      "mercado de Indústria no Brasil: tamanho, crescimento e tendências 2026",
     );
-    expect(queries.faturamento).toBe(
-      "Desafios de gestão de dados para empresas com faturamento R$ 5 a 50 milhões — data management challenges for companies with revenue R$ 5 a 50 milhões",
+    expect(queries.uso_dados).toBe(
+      "como empresas de Indústria usam dados, BI e analytics: casos e desafios",
     );
-    expect(queries.porte).toBe(
-      "Problemas de dados em empresas de 51 a 200 funcionários — data problems in companies with 51 a 200 employees",
+    expect(queries.indicadores).toBe(
+      "principais indicadores (KPIs) de desempenho em Indústria",
     );
     expect(queries.concorrentes).toBe(BR_MARKET_COMPETITORS_QUERY);
   });
@@ -1658,14 +1842,14 @@ describe("createResearcherAgent com país", () => {
     const queries = Object.fromEntries(
       research.sections.map((section) => [section.key, section.query]),
     );
-    expect(queries.segmento).toBe(
-      "Data maturity challenges in the Indústria segment — Canada",
+    expect(queries.mercado).toBe(
+      "market for Indústria in Canada: size, growth and trends 2026",
     );
-    expect(queries.faturamento).toBe(
-      "Data management challenges for companies with revenue R$ 5 a 50 milhões — Canada",
+    expect(queries.uso_dados).toBe(
+      "how Indústria companies use data, BI and analytics: cases and challenges",
     );
-    expect(queries.porte).toBe(
-      "Data problems in companies with 51 a 200 employees — Canada",
+    expect(queries.indicadores).toBe(
+      "key performance indicators (KPIs) for Indústria",
     );
     expect(queries.concorrentes).toBe("leading Indústria companies Toronto, Canada");
   });
@@ -1698,8 +1882,8 @@ describe("createResearcherAgent com país", () => {
     const queries = Object.fromEntries(
       research.sections.map((section) => [section.key, section.query]),
     );
-    expect(queries.segmento).toBe(
-      "Desafíos de madurez de datos en el segmento Indústria — Mexico",
+    expect(queries.mercado).toBe(
+      "mercado de Indústria en Mexico: tamaño, crecimiento y tendencias 2026",
     );
     expect(queries.concorrentes).toBe("principales empresas de Indústria Toronto, Mexico");
   });
@@ -1707,9 +1891,9 @@ describe("createResearcherAgent com país", () => {
   it("cai para o inglês quando o idioma do país não tem template (PAIS-22)", async () => {
     const research = await runWith(payloadComPais("JP"));
 
-    const seg = research.sections.find((s) => s.key === "segmento")!;
+    const seg = research.sections.find((s) => s.key === "mercado")!;
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
-    expect(seg.query).toBe("Data maturity challenges in the Indústria segment — Japan");
+    expect(seg.query).toBe("market for Indústria in Japan: size, growth and trends 2026");
     expect(conc.query).toBe("leading Indústria companies Toronto, Japan");
   });
 
@@ -1717,9 +1901,9 @@ describe("createResearcherAgent com país", () => {
     const research = await runWith(payloadComPais("CA", { nome: null }));
 
     expect(research.sections.map((s) => s.key)).toEqual([
-      "segmento",
-      "faturamento",
-      "porte",
+      "mercado",
+      "uso_dados",
+      "indicadores",
     ]);
   });
 

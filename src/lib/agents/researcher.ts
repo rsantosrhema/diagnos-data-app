@@ -38,9 +38,12 @@ import { loadDeepResearchSkill } from "./research-skill";
 import { loadSegmentSkill } from "./segment-skills";
 import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
 import {
+  buildMarketQueries,
   buildProfileCompetitorsQuery,
+  sanitizeQueryPart,
   usableProfile,
 } from "./research-queries";
+import { identityFromProfile } from "./profile-identity";
 import { siteHost } from "@/lib/validation/site-url";
 import {
   createResearchPlanner,
@@ -119,17 +122,6 @@ function suggestedQueries(feedback: ResearchFeedback | null): Map<SectionKey, st
   return porKey;
 }
 
-function sanitizeQueryPart(value: string | null | undefined, max = 80): string | null {
-  if (typeof value !== "string") return null;
-  // sanitizeUntrusted keeps LF/TAB; collapsing whitespace keeps the query on a
-  // single line and aspas soltas não quebram o trecho entre aspas da identidade.
-  const sanitized = sanitizeUntrusted(value, max)
-    .replace(/"/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return sanitized.length > 0 ? sanitized : null;
-}
-
 function segmentLabel(segmento: string | null): string {
   if (!segmento || segmento === "Outro") return "mercado";
   return segmento;
@@ -148,44 +140,6 @@ function locationLabel(payload: AgentPayload, locale: ResearchLocale): string {
   ].filter((parte): parte is string => Boolean(parte));
 
   return partes.join(", ");
-}
-
-type BaselineKey = "segmento" | "faturamento" | "porte";
-
-export function buildBaselineQueries(
-  payload: AgentPayload,
-  locale: ResearchLocale,
-): { key: BaselineKey; query: string }[] {
-  const { segmento, faturamento, funcionarios } = payload.empresa;
-
-  if (!locale.isBrasil) {
-    const template = QUERY_TEMPLATES[locale.idiomaBusca];
-    const pais = sanitizeQueryPart(locale.paisNomeBusca) ?? locale.paisNomeBusca;
-    return [
-      { key: "segmento", query: template.segmento(segmento, pais) },
-      { key: "faturamento", query: template.faturamento(faturamento, pais) },
-      { key: "porte", query: template.porte(funcionarios, pais) },
-    ];
-  }
-
-  return [
-    {
-      key: "segmento",
-      query: `Problemas de maturidade de dados no segmento ${segmento ?? "de mercado"} — data maturity challenges in the ${segmento ?? "market"} segment`,
-    },
-    {
-      key: "faturamento",
-      query: faturamento
-        ? `Desafios de gestão de dados para empresas com faturamento ${faturamento} — data management challenges for companies with revenue ${faturamento}`
-        : `Desafios de gestão de dados para empresas por faixa de faturamento — data management challenges for companies by revenue range`,
-    },
-    {
-      key: "porte",
-      query: funcionarios
-        ? `Problemas de dados em empresas de ${funcionarios} funcionários — data problems in companies with ${funcionarios} employees`
-        : `Problemas de dados em empresas por porte de funcionários — data problems in companies by employee headcount`,
-    },
-  ];
 }
 
 export function buildIdentityQuery(
@@ -399,9 +353,12 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         }
       };
 
-      const identityQuery = buildIdentityQuery(payload, locale);
+      const perfil = usableProfile(payload);
+      const perfilIdentidade = identityFromProfile(payload);
+      const identityQuery = perfilIdentidade ? null : buildIdentityQuery(payload, locale);
       const dominio = payload.empresa.dominio_email;
       const domainQuery =
+        !perfilIdentidade &&
         typeof dominio === "string" &&
         dominio.length > 0 &&
         !isGenericEmailProvider(dominio)
@@ -444,7 +401,11 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         },
       };
 
-      const baseQueries = buildBaselineQueries(payload, locale).map((item) => ({
+      const baseQueries = buildMarketQueries(
+        payload,
+        locale,
+        new Date(now()).getFullYear(),
+      ).map((item) => ({
         key: item.key,
         query: sugeridas.get(item.key) ?? item.query,
       }));
@@ -473,7 +434,8 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       };
 
       const candidates = [...identityCandidates, ...domainCandidates];
-      let identidade = decideIdentity(candidates, ctx);
+      let identidade =
+        perfilIdentidade ?? { ...decideIdentity(candidates, ctx), origem: "busca" as const };
 
       const sections: ResearchSection[] = baseQueries.map(({ key, query }, index) => {
         const outcome = baseOutcomes[index];
@@ -494,7 +456,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         for (const candidate of candidates) seenUrls.add(candidate.url);
       };
 
-      const perfilCompetidores = usableProfile(payload);
+      const perfilCompetidores = perfil;
       const siteEmpresa = perfilCompetidores?.site ?? payload.empresa.site ?? null;
       const hostEmpresa = siteEmpresa ? siteHost(siteEmpresa) : null;
 
@@ -682,6 +644,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         baseline: sections,
         feedback,
         maxPerguntas: limits.round1Queries,
+        perfil,
       });
 
       let plan;
@@ -694,7 +657,9 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         );
       }
 
-      identidade = applyLlmVerdict(identidade, plan.identidade_confere);
+      if (!perfilIdentidade) {
+        identidade = applyLlmVerdict(identidade, plan.identidade_confere);
+      }
       revealIdentityUrls();
 
       const perguntas1 = dropCompanyQuestions(
@@ -726,6 +691,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
           evidence: formatEvidence(evidenceOf(round1Results)),
           feedback,
           maxNovasBuscas: limits.round2Queries,
+          perfil,
         });
 
       const falhaAprofundamento = (encerramento: Encerramento): Aprofundamento => ({
@@ -811,6 +777,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         achadosAnteriores: filtroLacunas.achados,
         lacunasAnteriores: lacunas,
         evidence: formatEvidence(evidenceOf([...round1Results, ...round2Results])),
+        perfil,
       });
 
       const concluir = (

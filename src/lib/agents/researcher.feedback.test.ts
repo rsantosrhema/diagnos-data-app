@@ -84,9 +84,9 @@ describe("researcher com feedback do juiz", () => {
       "Grupo Silva varejo Recife concorrentes",
     );
     expect(research.sections.map((s) => s.key)).toEqual([
-      "segmento",
-      "faturamento",
-      "porte",
+      "mercado",
+      "uso_dados",
+      "indicadores",
       "concorrentes",
     ]);
 
@@ -95,7 +95,9 @@ describe("researcher com feedback do juiz", () => {
       .filter(([, options]) => (options as { category?: string }).category !== "company")
       .map((c) => c[0] as string);
     expect(queriesChamadas).toHaveLength(4);
-    expect(queriesChamadas.filter((q) => q.includes("Indústria"))).toHaveLength(1);
+    expect(
+      queriesChamadas.filter((q) => q === "Grupo Silva varejo Recife concorrentes"),
+    ).toHaveLength(1);
   });
 
   it("descarta a sugestão de concorrentes com o nome da empresa em nao_encontrada (A-4)", async () => {
@@ -150,7 +152,7 @@ describe("researcher com feedback do juiz", () => {
     );
 
     expect(searchMock).toHaveBeenCalledTimes(3);
-    expect(research.sections.map((s) => s.key)).toEqual(["segmento", "faturamento", "porte"]);
+    expect(research.sections.map((s) => s.key)).toEqual(["mercado", "uso_dados", "indicadores"]);
     expect(searchMock.mock.calls.map((c) => c[0])).not.toContain("não deve ser chamada");
   });
 
@@ -270,7 +272,7 @@ describe("researcher com feedback do juiz — pesquisador da F2 (T24)", () => {
       exa: { search: searchMock } as unknown as Pick<Exa, "search">,
     }).run(makePayload(), {
       feedback: makeFeedback({
-        queries_sugeridas: [{ key: "segmento", query: "dados\nindústria\u0001 \"Recife\"" }],
+        queries_sugeridas: [{ key: "mercado", query: "dados\nindústria\u0001 \"Recife\"" }],
       }),
     });
 
@@ -291,7 +293,7 @@ describe("researcher com feedback do juiz — pesquisador da F2 (T24)", () => {
     await createResearcherAgent({
       exa: { search: comFeedbackInvalido } as unknown as Pick<Exa, "search">,
     }).run(makePayload(), {
-      feedback: { queries_sugeridas: [{ key: "segmento", query: "não deve ser usada" }] },
+      feedback: { queries_sugeridas: [{ key: "mercado", query: "não deve ser usada" }] },
     });
 
     expect(comFeedbackInvalido.mock.calls.map((c) => c[0])).toEqual(
