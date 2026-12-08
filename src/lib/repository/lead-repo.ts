@@ -33,7 +33,7 @@ export function createLeadRepository(supabase: SupabaseClient) {
       const { data, error } = await supabase
         .from("leads")
         .select(
-          "id, name, company, email, phone, role, status, created_at, city, state, pais, business_description, company_site, cnpj",
+          "id, name, company, email, phone, role, status, created_at, city, state, state_name, pais, business_description, company_site, cnpj",
         )
         .eq("id", id)
         .maybeSingle();
@@ -45,7 +45,7 @@ export function createLeadRepository(supabase: SupabaseClient) {
       const { data, error } = await supabase
         .from("leads")
         .select(
-          "id, name, company, email, phone, role, status, created_at, city, state, pais, business_description, company_site, cnpj",
+          "id, name, company, email, phone, role, status, created_at, city, state, state_name, pais, business_description, company_site, cnpj",
         )
         .eq("email", email)
         .maybeSingle();
@@ -72,6 +72,7 @@ export function createLeadRepository(supabase: SupabaseClient) {
       role: string;
       city?: string;
       state?: string | null;
+      stateName?: string | null;
       pais?: string;
     }): Promise<string> {
       const { data, error } = await supabase
@@ -84,6 +85,7 @@ export function createLeadRepository(supabase: SupabaseClient) {
           role: params.role,
           city: params.city ?? null,
           state: params.state ?? null,
+          state_name: params.stateName ?? null,
           pais: params.pais ?? "BR",
           status: "pendente",
         })
@@ -95,13 +97,19 @@ export function createLeadRepository(supabase: SupabaseClient) {
 
     async updateLocation(
       id: string,
-      location: { city: string; state: string | null; pais?: string },
+      location: {
+        city: string;
+        state: string | null;
+        stateName?: string | null;
+        pais?: string;
+      },
     ): Promise<void> {
       const { error } = await supabase
         .from("leads")
         .update({
           city: location.city,
           state: location.state,
+          state_name: location.stateName ?? null,
           pais: location.pais ?? "BR",
         })
         .eq("id", id);

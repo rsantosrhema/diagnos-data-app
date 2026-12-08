@@ -217,7 +217,7 @@ T18
 - `updateLocation` grava `state_name`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
