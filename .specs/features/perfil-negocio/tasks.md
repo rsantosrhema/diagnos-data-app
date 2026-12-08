@@ -230,8 +230,8 @@ T15
 - Timeout: `fetchImpl` que nunca resolve + timers falsos em 6000 ms → `indisponivel` (asserir que 5999 ms ainda não resolveu).
 
 **Done when**:
-- [ ] `import "server-only"` no topo
-- [ ] Test cases passando
+- [x] `import "server-only"` no topo
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
@@ -255,7 +255,7 @@ T15
 - Caracteres de controle removidos do texto.
 
 **Done when**:
-- [ ] `import "server-only"`; test cases passando
+- [x] `import "server-only"`; test cases passando
 
 **Tests**: unit
 **Gate**: quick
@@ -281,7 +281,7 @@ T15
 - Lead AR: regra de UF não se aplica.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
@@ -308,7 +308,7 @@ T15
 - Erro do Supabase em cada método → lança.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
@@ -332,7 +332,7 @@ T15
 - `cnpj` vem de `fontes.cnpj.dados`; `site` de `fontes.site.url`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
@@ -355,7 +355,7 @@ T15
 - O DTO não tem chaves além das do contrato (comparar `Object.keys`).
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
