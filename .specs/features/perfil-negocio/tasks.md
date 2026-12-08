@@ -203,7 +203,7 @@ T15
 - Identidade antiga (sem `origem`) válida; com `origem: "perfil"` e `sinais: ["site","cnpj","perfil"]` válida; `origem: "x"` inválida.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

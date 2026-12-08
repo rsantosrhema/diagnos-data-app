@@ -549,6 +549,37 @@ describe("campos de deep research em MarketResearch", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("aceita identidade antiga sem origem", () => {
+    const parsed = marketResearchSchema.safeParse({
+      ...MARKET_RESEARCH,
+      identidade: IDENTIDADE,
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.identidade?.origem).toBeUndefined();
+  });
+
+  it("aceita identidade vinda do perfil com os sinais novos", () => {
+    const parsed = marketResearchSchema.safeParse({
+      ...MARKET_RESEARCH,
+      identidade: {
+        ...IDENTIDADE,
+        origem: "perfil",
+        sinais: ["perfil", "nome", "site", "cnpj"],
+      },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.identidade?.origem).toBe("perfil");
+  });
+
+  it("rejeita origem de identidade fora de perfil/busca", () => {
+    expect(
+      marketResearchSchema.safeParse({
+        ...MARKET_RESEARCH,
+        identidade: { ...IDENTIDADE, origem: "x" },
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("judgeLlmOutputSchema", () => {
