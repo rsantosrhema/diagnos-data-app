@@ -79,7 +79,7 @@ T8
 - Seções `mercado`/`uso_dados`/`indicadores` válidas; pesquisa gravada antiga com `faturamento` válida; `queries_sugeridas` com `key: "uso_dados"` válida em `researchFeedbackSchema`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

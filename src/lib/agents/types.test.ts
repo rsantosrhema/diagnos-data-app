@@ -107,6 +107,18 @@ describe("researchSectionSchema", () => {
       researchSectionSchema.safeParse({ ...RESEARCH_SECTION, status: "falhou" }).success,
     ).toBe(false);
   });
+
+  it("aceita as chaves de mercado, uso_dados e indicadores", () => {
+    for (const key of ["mercado", "uso_dados", "indicadores"] as const) {
+      expect(researchSectionSchema.safeParse({ ...RESEARCH_SECTION, key }).success).toBe(true);
+    }
+  });
+
+  it("continua aceitando pesquisa antiga com faturamento e porte", () => {
+    for (const key of ["faturamento", "porte"] as const) {
+      expect(researchSectionSchema.safeParse({ ...RESEARCH_SECTION, key }).success).toBe(true);
+    }
+  });
 });
 
 describe("marketResearchSchema", () => {
@@ -708,6 +720,17 @@ describe("researchFeedbackSchema", () => {
       }).success,
     ).toBe(false);
     expect(researchFeedbackSchema.safeParse({ ...FEEDBACK, extra: 1 }).success).toBe(false);
+  });
+
+  it("aceita queries sugeridas com as chaves sobre o mercado do cliente", () => {
+    for (const key of ["uso_dados", "mercado", "indicadores"] as const) {
+      expect(
+        researchFeedbackSchema.safeParse({
+          ...FEEDBACK,
+          queries_sugeridas: [{ key, query: "q" }],
+        }).success,
+      ).toBe(true);
+    }
   });
 });
 

@@ -33,7 +33,7 @@ export type ResearchResult = z.infer<typeof researchResultSchema>;
 
 export const researchSectionSchema = z
   .object({
-    key: z.enum(["segmento", "faturamento", "porte", "concorrentes"]),
+    key: z.enum(["segmento", "faturamento", "porte", "concorrentes", "mercado", "uso_dados", "indicadores"]),
     query: z.string(),
     results: z.array(researchResultSchema),
     status: z.enum(["ok", "erro"]),
