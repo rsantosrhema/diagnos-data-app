@@ -36,6 +36,9 @@ const nextConfig = {
   // As skills são lidas em runtime via process.cwd(); o tracing do Next não
   // segue esses caminhos dinâmicos e sem isto a imagem standalone perde docs/.
   experimental: {
+    // O pacote lê os datasets do disco em runtime; empacotado pelo webpack ele
+    // devolve listas vazias para países fora do BR (US/AR).
+    serverComponentsExternalPackages: ["@countrystatecity/countries"],
     outputFileTracingIncludes: {
       "/api/analysis-worker": ["./docs/agents/**/*"],
       // O dataset de localidades é lido do disco pelo pacote; sem isto o

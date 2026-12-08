@@ -5,6 +5,10 @@ import { stripControlChars } from "@/lib/agents/sanitize";
 import { cnpjDadosSchema, type CnpjDados } from "@/lib/business-profile/schema";
 
 const BASE_URL = "https://brasilapi.com.br/api/cnpj/v1";
+
+// A BrasilAPI responde 403 a chamadas sem User-Agent; o header identifica o app.
+export const BRASILAPI_USER_AGENT = "DiagnosDataApp/1.0 (+https://rhemadata.com.br)";
+
 const DEFAULT_TIMEOUT_MS = 6000;
 const MAX_CNAES_SECUNDARIOS = 20;
 const MAX_BODY_BYTES = 512 * 1024;
@@ -181,7 +185,7 @@ export async function fetchCnpjData(
   const pedido: Promise<Attempt> = (async () => {
     try {
       const response = await fetchImpl(`${BASE_URL}/${encodeURIComponent(cnpj)}`, {
-        headers: { accept: "application/json" },
+        headers: { accept: "application/json", "user-agent": BRASILAPI_USER_AGENT },
         signal: controller.signal,
       });
       if (response.status !== 200) return { kind: "status", status: response.status };
