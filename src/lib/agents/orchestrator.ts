@@ -301,38 +301,47 @@ export async function runResearchWithReview(
   }
 }
 
-function secaoConcorrentesOk(research: MarketResearch): ResearchSection | undefined {
-  return research.sections.find(
-    (section) => section.key === "concorrentes" && section.status === "ok",
-  );
+const SECOES_CONCORRENTES = ["concorrentes", "concorrentes_similares"] as const;
+
+function secaoOkDe(
+  research: MarketResearch,
+  key: (typeof SECOES_CONCORRENTES)[number],
+): ResearchSection | undefined {
+  return research.sections.find((section) => section.key === key && section.status === "ok");
 }
 
-// A melhor tentativa pode ter perdido a busca de concorrentes para o orçamento
-// de tempo. Para o analista não ficar sem concorrentes, herda a seção ok de
-// outra tentativa (as demais seções e o veredito da melhor continuam valendo).
+// Todas as tentativas são do mesmo lead: a seção de concorrentes ok de outra
+// tentativa pode substituir a da melhor quando ela está ausente ou com erro.
 function herdarConcorrentes(
   melhor: Julgamento,
   julgamentos: readonly Julgamento[],
 ): MarketResearch {
   const { research } = melhor;
-  if (secaoConcorrentesOk(research)) return research;
+  const doadoras = julgamentos.filter(
+    (julgamento) => julgamento.tentativa !== melhor.tentativa,
+  );
 
-  const doadora = julgamentos
-    .filter((julgamento) => julgamento.tentativa !== melhor.tentativa)
-    .map((julgamento) => secaoConcorrentesOk(julgamento.research))
-    .find((secao): secao is ResearchSection => secao !== undefined);
+  let sections = research.sections;
+  const sources = new Set(research.sources);
+  let mudou = false;
 
-  if (!doadora) return research;
+  for (const key of SECOES_CONCORRENTES) {
+    const atual = sections.find((section) => section.key === key);
+    if (atual?.status === "ok") continue;
 
-  const sections = research.sections.some((section) => section.key === "concorrentes")
-    ? research.sections.map((section) => (section.key === "concorrentes" ? doadora : section))
-    : [...research.sections, doadora];
+    const doadora = doadoras
+      .map((julgamento) => secaoOkDe(julgamento.research, key))
+      .find((secao): secao is ResearchSection => secao !== undefined);
+    if (!doadora) continue;
 
-  return {
-    ...research,
-    sections,
-    sources: [...new Set([...research.sources, ...doadora.results.map((r) => r.url)])],
-  };
+    sections = sections.some((section) => section.key === key)
+      ? sections.map((section) => (section.key === key ? doadora : section))
+      : [...sections, doadora];
+    for (const result of doadora.results) sources.add(result.url);
+    mudou = true;
+  }
+
+  return mudou ? { ...research, sections, sources: [...sources] } : research;
 }
 
 function melhorJulgado(julgamentos: Julgamento[]): Julgamento {

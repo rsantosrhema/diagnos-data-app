@@ -770,10 +770,28 @@ describe("runResearchWithReview — log sem o prompt do AI SDK", () => {
 });
 
 describe("runResearchWithReview — concorrentes herdados da melhor tentativa (B3)", () => {
+  type SecaoFake = { status: "ok" | "erro"; url?: string } | null;
+
   function researchComConcorrentes(
     nome: string,
     concorrentes: { status: "ok" | "erro"; url?: string },
+    similares: SecaoFake = null,
   ): MarketResearch {
+    const secaoSimilares =
+      similares === null
+        ? []
+        : [
+            {
+              key: "concorrentes_similares" as const,
+              query: `similares ${nome}`,
+              status: similares.status,
+              results: similares.url
+                ? [{ title: `Similar ${nome}`, url: similares.url, snippet: nome }]
+                : [],
+              ...(similares.status === "erro" ? { error: "findSimilar indisponível" } : {}),
+            },
+          ];
+
     return {
       empresa: { segmento: "Indústria", faturamento: null, funcionarios: null, nome },
       sections: [
@@ -792,8 +810,11 @@ describe("runResearchWithReview — concorrentes herdados da melhor tentativa (B
             : [],
           ...(concorrentes.status === "erro" ? { error: "tempo esgotado" } : {}),
         },
+        ...secaoSimilares,
       ],
-      sources: concorrentes.url ? [concorrentes.url] : [],
+      sources: [concorrentes.url, similares?.url].filter(
+        (url): url is string => typeof url === "string",
+      ),
     };
   }
 
@@ -875,5 +896,66 @@ describe("runResearchWithReview — concorrentes herdados da melhor tentativa (B
     expect(
       result.research.sections.find((section) => section.key === "concorrentes")!.status,
     ).toBe("erro");
+  });
+
+  it("herda concorrentes e concorrentes_similares ok quando a melhor tem as duas com erro", async () => {
+    const r1 = researchComConcorrentes(
+      "R1",
+      { status: "ok", url: "https://concorrente-r1.com" },
+      { status: "ok", url: "https://similar-r1.com" },
+    );
+    const r2 = researchComConcorrentes(
+      "R2",
+      { status: "erro" },
+      { status: "erro" },
+    );
+    const researchFn = vi.fn().mockResolvedValueOnce(r1).mockResolvedValueOnce(r2);
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(score60())
+      .mockResolvedValueOnce(score65());
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 1 },
+      makePayload(),
+    );
+
+    expect(result.review.tentativa_escolhida).toBe(2);
+    const conc = result.research.sections.find((s) => s.key === "concorrentes")!;
+    const sim = result.research.sections.find((s) => s.key === "concorrentes_similares")!;
+    expect(conc.status).toBe("ok");
+    expect(sim.status).toBe("ok");
+    expect(conc.results[0].url).toBe("https://concorrente-r1.com");
+    expect(sim.results[0].url).toBe("https://similar-r1.com");
+    expect(result.research.sections.find((s) => s.key === "mercado")!.query).toBe("mercado R2");
+    expect(result.research.sources).toEqual(
+      expect.arrayContaining(["https://concorrente-r1.com", "https://similar-r1.com"]),
+    );
+  });
+
+  it("herda concorrentes_similares ok mesmo quando a melhor não tem a seção", async () => {
+    const r1 = researchComConcorrentes(
+      "R1",
+      { status: "ok", url: "https://concorrente-r1.com" },
+      { status: "ok", url: "https://similar-r1.com" },
+    );
+    const r2 = researchComConcorrentes("R2", { status: "ok", url: "https://concorrente-r2.com" });
+    const researchFn = vi.fn().mockResolvedValueOnce(r1).mockResolvedValueOnce(r2);
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(score60())
+      .mockResolvedValueOnce(score65());
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 1 },
+      makePayload(),
+    );
+
+    expect(result.research.sections.find((s) => s.key === "concorrentes")!.results[0].url).toBe(
+      "https://concorrente-r2.com",
+    );
+    expect(
+      result.research.sections.find((s) => s.key === "concorrentes_similares")!.results[0].url,
+    ).toBe("https://similar-r1.com");
   });
 });
