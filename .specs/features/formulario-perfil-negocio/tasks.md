@@ -282,7 +282,7 @@ T9
 - Envio final contém `businessDescription`, `companySite`, `cnpj`.
 
 **Done when**:
-- [ ] Test cases passando; testes antigos da página continuam verdes (rascunho antigo sem os campos)
+- [x] Test cases passando; testes antigos da página continuam verdes (rascunho antigo sem os campos)
 
 **Tests**: unit
 **Gate**: quick

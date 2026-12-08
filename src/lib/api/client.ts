@@ -92,10 +92,8 @@ export interface ScreenerInput {
   answers: { dimensionId: string; nivel: number }[];
   commercialAnswer?: string;
   company?: { name?: string; size?: string };
-  // Obrigatórios no screenerSubmissionSchema (servidor); opcionais no cliente até a tela
-  // da lane D enviá-los.
-  businessDescription?: string;
-  companySite?: string;
+  businessDescription: string;
+  companySite: string;
   cnpj?: string;
   website?: string;
 }

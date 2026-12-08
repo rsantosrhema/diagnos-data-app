@@ -14,9 +14,13 @@ import {
   readStoredLead,
   clearStoredLead,
 } from "@/lib/lead-storage";
+import { isValidCnpj, normalizeCnpj } from "@/lib/validation/cnpj";
+import { normalizeCompanySite } from "@/lib/validation/site-url";
 
 const STORAGE_KEY = "diagnos_screener_draft";
 const DRAFT_TTL_MS = 24 * 60 * 60 * 1000; // 24h
+const DESCRIPTION_MIN = 30;
+const DESCRIPTION_MAX = 1500;
 
 interface DraftEnvelope {
   savedAt: number;
@@ -28,6 +32,9 @@ interface FormData {
   name: string;
   email: string;
   company: string;
+  businessDescription: string;
+  companySite: string;
+  cnpj: string;
   consent: boolean;
   profile: Record<string, string>;
   answers: Record<string, number>;
@@ -39,6 +46,9 @@ const EMPTY_FORM: FormData = {
   name: "",
   email: "",
   company: "",
+  businessDescription: "",
+  companySite: "",
+  cnpj: "",
   consent: false,
   profile: {},
   answers: {},
@@ -92,6 +102,27 @@ function saveDraft(data: FormData): void {
   }
 }
 
+// Máscara 00.000.000/0000-00; letras são aceitas nas 12 primeiras posições
+// (CNPJ alfanumérico da IN RFB 2.229/2024).
+function maskCnpj(value: string): string {
+  const chars = value
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .slice(0, 14);
+  const parts = [
+    chars.slice(0, 2),
+    chars.slice(2, 5),
+    chars.slice(5, 8),
+    chars.slice(8, 12),
+    chars.slice(12, 14),
+  ];
+  return parts.reduce((acc, part, index) => {
+    if (!part) return acc;
+    const separator = [".", ".", "/", "-"][index - 1] ?? "";
+    return `${acc}${separator}${part}`;
+  });
+}
+
 function clearDraft(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
@@ -106,10 +137,12 @@ export default function DiagnosticoPage() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [serverError, setServerError] = useState("");
+  const [pais, setPais] = useState("BR");
 
   useEffect(() => {
     const stored = readStoredLead();
     const draft = loadDraft();
+    setPais(stored?.pais || "BR");
     setForm({
       ...draft,
       ...(stored
@@ -157,10 +190,21 @@ export default function DiagnosticoPage() {
     if (errors[`ans_${dimId}`]) setErrors((prev) => ({ ...prev, [`ans_${dimId}`]: "" }));
   }
 
+  const isBrazil = pais === "BR";
+
   function validateInfo(): boolean {
     const e: Record<string, string> = {};
     for (const pid of PERFIL_IDS) {
       if (!form.profile[pid]) e[`prof_${pid}`] = "Selecione uma opção";
+    }
+    if (form.businessDescription.trim().length < DESCRIPTION_MIN) {
+      e.businessDescription = `Descreva em pelo menos ${DESCRIPTION_MIN} caracteres`;
+    }
+    if (!normalizeCompanySite(form.companySite).ok) {
+      e.companySite = "Informe um site válido (ex.: www.suaempresa.com.br)";
+    }
+    if (isBrazil && !isValidCnpj(form.cnpj)) {
+      e.cnpj = "Informe um CNPJ válido";
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -213,6 +257,8 @@ export default function DiagnosticoPage() {
     setStatus("submitting");
     setServerError("");
 
+    const site = normalizeCompanySite(form.companySite);
+
     try {
       await submitScreener({
         leadId: form.leadId || undefined,
@@ -231,6 +277,9 @@ export default function DiagnosticoPage() {
           name: form.company.trim(),
           size: form.profile["perfil_02"],
         },
+        businessDescription: form.businessDescription.trim(),
+        companySite: site.ok ? site.url : form.companySite.trim(),
+        ...(isBrazil ? { cnpj: normalizeCnpj(form.cnpj) } : {}),
       });
       setStatus("success");
       clearDraft();
@@ -307,6 +356,62 @@ export default function DiagnosticoPage() {
             {errorText(errors[`prof_${profQ.id}`])}
           </div>
         ))}
+
+        <div>
+          <label htmlFor="businessDescription" className="rd-label">
+            Em uma frase: o que sua empresa vende e para quem?
+          </label>
+          <textarea
+            id="businessDescription"
+            className={`rd-input h-auto min-h-[110px] py-3 leading-relaxed ${errors.businessDescription ? "error" : ""}`}
+            value={form.businessDescription}
+            maxLength={DESCRIPTION_MAX}
+            rows={3}
+            placeholder="Ex.: Fabricamos embalagens plásticas para indústrias de alimentos do interior de São Paulo."
+            onChange={(e) => update("businessDescription", e.target.value)}
+          />
+          <p className="mt-1 text-right text-xs text-[#6e6e73]">
+            {form.businessDescription.length}/{DESCRIPTION_MAX}
+          </p>
+          {errorText(errors.businessDescription)}
+        </div>
+
+        <div>
+          <label htmlFor="companySite" className="rd-label">Site da empresa</label>
+          <input
+            id="companySite"
+            type="text"
+            inputMode="url"
+            autoComplete="url"
+            className={`rd-input font-medium ${errors.companySite ? "error" : ""}`}
+            value={form.companySite}
+            maxLength={300}
+            placeholder="www.suaempresa.com.br"
+            onChange={(e) => update("companySite", e.target.value)}
+            onBlur={() => {
+              const normalized = normalizeCompanySite(form.companySite);
+              if (normalized.ok) update("companySite", normalized.url);
+            }}
+          />
+          {errorText(errors.companySite)}
+        </div>
+
+        {isBrazil && (
+          <div>
+            <label htmlFor="cnpj" className="rd-label">CNPJ</label>
+            <input
+              id="cnpj"
+              type="text"
+              autoComplete="off"
+              className={`rd-input font-medium ${errors.cnpj ? "error" : ""}`}
+              value={form.cnpj}
+              maxLength={18}
+              placeholder="00.000.000/0000-00"
+              onChange={(e) => update("cnpj", maskCnpj(e.target.value))}
+            />
+            {errorText(errors.cnpj)}
+          </div>
+        )}
       </div>
     );
   } else if (step.kind === "dimension") {
