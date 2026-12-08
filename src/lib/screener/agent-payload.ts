@@ -8,7 +8,12 @@ export interface AgentPayloadInput {
   contract: ScreenerContract;
   respondent: { name: string; role: string };
   company?: { name?: string; size?: string };
-  location?: { cidade: string | null; estado: string | null; pais?: string | null };
+  location?: {
+    cidade: string | null;
+    estado: string | null;
+    estadoNome?: string | null;
+    pais?: string | null;
+  };
   business?: { descricao: string; site: string; cnpj: string | null };
   emailDomain?: string | null;
   profileAnswers?: Record<string, string>;
@@ -30,6 +35,7 @@ export interface AgentPayload {
     faturamento: string | null;
     cidade?: string | null;
     estado?: string | null;
+    estado_nome?: string | null;
     pais?: string | null;
     idioma?: string | null;
     dominio_email?: string | null;
@@ -101,6 +107,7 @@ export function buildAgentPayload(input: AgentPayloadInput): AgentPayload {
       faturamento: profileAnswersFlat.perfil_03 ?? null,
       cidade: location?.cidade ?? null,
       estado: location?.estado ?? null,
+      estado_nome: location?.estadoNome ?? null,
       pais,
       idioma: getCountry(pais)?.idioma ?? "pt-BR",
       dominio_email: emailDomain ?? null,

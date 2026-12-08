@@ -239,7 +239,7 @@ T18
 - `readStoredLead` devolve `stateName` quando presente e `""` quando ausente.
 
 **Done when**:
-- [ ] `src/lib/schemas/agent-payload.ts`, `src/lib/lead-storage.ts` e `src/lib/api/client.ts` alterados no mesmo commit; test cases passando
+- [x] `src/lib/schemas/agent-payload.ts`, `src/lib/lead-storage.ts` e `src/lib/api/client.ts` alterados no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick

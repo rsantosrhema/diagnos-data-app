@@ -211,6 +211,33 @@ describe("buildAgentPayload", () => {
       expect(agentPayloadSchema.safeParse(withLocation).success).toBe(true);
       expect(agentPayloadSchema.safeParse(withoutLocation).success).toBe(true);
     });
+
+    it("grava o nome do estado (estado_nome) e o código separadamente", () => {
+      const payload = buildAgentPayload(
+        makeInput({
+          location: {
+            cidade: "La Plata",
+            estado: "B",
+            estadoNome: "Buenos Aires",
+            pais: "AR",
+          },
+        }),
+      );
+      expect(payload.empresa.estado).toBe("B");
+      expect(payload.empresa.estado_nome).toBe("Buenos Aires");
+      expect(agentPayloadSchema.safeParse(payload).success).toBe(true);
+    });
+
+    it("grava estado_nome nulo sem estadoNome", () => {
+      const payload = buildAgentPayload(makeInput());
+      expect(payload.empresa).toHaveProperty("estado_nome");
+      expect(payload.empresa.estado_nome).toBeNull();
+
+      const comEstado = buildAgentPayload(
+        makeInput({ location: { cidade: "Campinas", estado: "SP" } }),
+      );
+      expect(comEstado.empresa.estado_nome).toBeNull();
+    });
   });
 
   describe("dominio_email", () => {

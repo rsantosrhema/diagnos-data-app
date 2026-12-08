@@ -56,6 +56,8 @@ export interface LeadInput {
   pais: string;
   city: string;
   state?: string;
+  stateName?: string;
+  cityManual?: true;
 }
 
 export async function submitLead(

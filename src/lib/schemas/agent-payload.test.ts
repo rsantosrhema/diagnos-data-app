@@ -166,6 +166,32 @@ describe("agentPayloadSchema", () => {
     });
   });
 
+  describe("empresa.estado_nome (LOC-24)", () => {
+    it("aceita e preserva o nome do estado ao lado do código", () => {
+      const parsed = parseValido(
+        payloadComLocalizacao({ estado: "B", estado_nome: "Buenos Aires", pais: "AR" }),
+      );
+      expect(parsed.empresa.estado).toBe("B");
+      expect(parsed.empresa.estado_nome).toBe("Buenos Aires");
+    });
+
+    it("aceita lead antigo sem estado_nome", () => {
+      const parsed = parseValido(payloadComLocalizacao({ estado: "SP" }));
+      expect(parsed.empresa.estado_nome).toBeUndefined();
+    });
+
+    it("aceita estado_nome nulo e recusa acima de 120 caracteres", () => {
+      expect(
+        agentPayloadSchema.safeParse(payloadComLocalizacao({ estado_nome: null })).success,
+      ).toBe(true);
+      expect(
+        agentPayloadSchema.safeParse(
+          payloadComLocalizacao({ estado_nome: "a".repeat(121) }),
+        ).success,
+      ).toBe(false);
+    });
+  });
+
   describe("campos do negócio (FORM-14)", () => {
     it("aceita o payload atual sem os campos do negócio", () => {
       const result = agentPayloadSchema.safeParse(validPayload);
