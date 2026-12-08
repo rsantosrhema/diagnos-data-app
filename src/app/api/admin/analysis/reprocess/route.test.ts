@@ -123,6 +123,22 @@ describe("POST /api/admin/analysis/reprocess", () => {
     expect(body.error).toBe("Lead sem relatório gerável");
   });
 
+  it("retorna 409 e não aciona o worker sem perfil confirmado (REV-21)", async () => {
+    const { AdminServiceError } = await import("@/lib/service/admin-service");
+    mockGenerateReport.mockRejectedValue(
+      new AdminServiceError("Confirme o perfil do negócio antes de gerar o relatório", 409),
+    );
+    const fetchMock = mockFetchOnce(() => Promise.resolve(workerOkResponse()));
+    const { POST } = await import("./route");
+
+    const res = await POST(makeRequest({ leadId: VALID_UUID }));
+
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error).toBe("Confirme o perfil do negócio antes de gerar o relatório");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("retorna 500 quando o enfileiramento falha (REPRO-04)", async () => {
     mockGenerateReport.mockRejectedValue(new Error("queue down"));
     const { POST } = await import("./route");

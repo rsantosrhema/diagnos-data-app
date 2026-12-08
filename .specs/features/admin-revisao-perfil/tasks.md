@@ -168,7 +168,7 @@ T15
 - `reprocess` para lead sem perfil confirmado → 409 e `fetch` do worker não chamado.
 
 **Done when**:
-- [ ] `reprocess/route.ts` alterado no mesmo commit; testes passando
+- [x] `reprocess/route.ts` alterado no mesmo commit; testes passando
 
 **Tests**: unit
 **Gate**: quick
