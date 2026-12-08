@@ -5,7 +5,7 @@ interface ApiOptions {
   body?: unknown;
 }
 
-async function apiFetch<T>(path: string, opts: ApiOptions = {}): Promise<T> {
+export async function apiFetch<T>(path: string, opts: ApiOptions = {}): Promise<T> {
   const { method = "GET", body } = opts;
 
   const headers: Record<string, string> = {};
@@ -92,6 +92,11 @@ export interface ScreenerInput {
   answers: { dimensionId: string; nivel: number }[];
   commercialAnswer?: string;
   company?: { name?: string; size?: string };
+  // Obrigatórios no screenerSubmissionSchema (servidor); opcionais no cliente até a tela
+  // da lane D enviá-los.
+  businessDescription?: string;
+  companySite?: string;
+  cnpj?: string;
   website?: string;
 }
 

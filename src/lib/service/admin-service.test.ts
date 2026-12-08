@@ -21,6 +21,8 @@ function mockLeadRepo(overrides: Partial<LeadRepository> = {}): LeadRepository {
     findAll: vi.fn(),
     findNameAndEmail: vi.fn(),
     findProfileById: vi.fn(),
+    updateBusinessInfo: vi.fn(),
+    updateCompanyIdentifiers: vi.fn(),
     ...overrides,
   };
 }

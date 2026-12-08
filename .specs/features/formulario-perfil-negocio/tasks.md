@@ -197,8 +197,8 @@ T9
 **Requirement**: FORM-09
 
 **Done when**:
-- [ ] `export async function apiFetch` sem mudar comportamento
-- [ ] `npm run typecheck` verde
+- [x] `export async function apiFetch` sem mudar comportamento
+- [x] `npm run typecheck` verde
 
 **Tests**: none
 **Gate**: quick
