@@ -230,8 +230,8 @@ T15
 - Timeout: `fetchImpl` que nunca resolve + timers falsos em 6000 ms → `indisponivel` (asserir que 5999 ms ainda não resolveu).
 
 **Done when**:
-- [ ] `import "server-only"` no topo
-- [ ] Test cases passando
+- [x] `import "server-only"` no topo
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
