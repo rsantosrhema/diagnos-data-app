@@ -40,7 +40,7 @@ const row = {
 };
 
 const expectedColumns =
-  "id, name, company, email, phone, role, status, created_at, city, state, pais";
+  "id, name, company, email, phone, role, status, created_at, city, state, pais, business_description, company_site, cnpj";
 
 describe("LeadRepository", () => {
   describe("findById", () => {
@@ -231,6 +231,55 @@ describe("LeadRepository", () => {
       await repo.updateLocation("lead-1", { city: "Toronto", state: null, pais: "CA" });
 
       expect(update).toHaveBeenCalledWith({ city: "Toronto", state: null, pais: "CA" });
+    });
+  });
+
+  describe("updateBusinessInfo", () => {
+    it("grava frase, site e CNPJ do lead pelo id", async () => {
+      const { sb, from, update, updateEq } = mockSupabase({ error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.updateBusinessInfo("lead-1", {
+        businessDescription: "Vendemos alimentos para supermercados",
+        companySite: "https://empresa.com.br",
+        cnpj: "11222333000181",
+      });
+
+      expect(from).toHaveBeenCalledWith("leads");
+      expect(update).toHaveBeenCalledWith({
+        business_description: "Vendemos alimentos para supermercados",
+        company_site: "https://empresa.com.br",
+        cnpj: "11222333000181",
+      });
+      expect(updateEq).toHaveBeenCalledWith("id", "lead-1");
+    });
+
+    it("grava cnpj null para lead sem CNPJ", async () => {
+      const { sb, update } = mockSupabase({ error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.updateBusinessInfo("lead-1", {
+        businessDescription: "Descrição da empresa com mais de trinta caracteres",
+        companySite: "https://empresa.com.br",
+        cnpj: null,
+      });
+
+      expect(update).toHaveBeenCalledWith(
+        expect.objectContaining({ cnpj: null }),
+      );
+    });
+
+    it("propaga erro do update", async () => {
+      const { sb } = mockSupabase({ error: new Error("update failed") });
+      const repo = createLeadRepository(sb);
+
+      await expect(
+        repo.updateBusinessInfo("lead-1", {
+          businessDescription: "x",
+          companySite: "https://a.com",
+          cnpj: null,
+        }),
+      ).rejects.toThrow("update failed");
     });
   });
 

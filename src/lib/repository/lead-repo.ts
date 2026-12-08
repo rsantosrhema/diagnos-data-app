@@ -12,6 +12,10 @@ export interface LeadRow {
   city?: string | null;
   state?: string | null;
   pais?: string | null;
+  state_name?: string | null;
+  business_description?: string | null;
+  company_site?: string | null;
+  cnpj?: string | null;
 }
 
 export interface LeadProfileRow {
@@ -28,7 +32,9 @@ export function createLeadRepository(supabase: SupabaseClient) {
     async findById(id: string): Promise<LeadRow | null> {
       const { data, error } = await supabase
         .from("leads")
-        .select("id, name, company, email, phone, role, status, created_at, city, state, pais")
+        .select(
+          "id, name, company, email, phone, role, status, created_at, city, state, pais, business_description, company_site, cnpj",
+        )
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
@@ -38,7 +44,9 @@ export function createLeadRepository(supabase: SupabaseClient) {
     async findByEmail(email: string): Promise<LeadRow | null> {
       const { data, error } = await supabase
         .from("leads")
-        .select("id, name, company, email, phone, role, status, created_at, city, state, pais")
+        .select(
+          "id, name, company, email, phone, role, status, created_at, city, state, pais, business_description, company_site, cnpj",
+        )
         .eq("email", email)
         .maybeSingle();
       if (error) throw error;
@@ -104,6 +112,21 @@ export function createLeadRepository(supabase: SupabaseClient) {
       const { error } = await supabase
         .from("leads")
         .update({ status })
+        .eq("id", id);
+      if (error) throw error;
+    },
+
+    async updateBusinessInfo(
+      id: string,
+      info: { businessDescription: string; companySite: string; cnpj: string | null },
+    ): Promise<void> {
+      const { error } = await supabase
+        .from("leads")
+        .update({
+          business_description: info.businessDescription,
+          company_site: info.companySite,
+          cnpj: info.cnpj,
+        })
         .eq("id", id);
       if (error) throw error;
     },

@@ -180,7 +180,7 @@ T9
 - `findById` seleciona `business_description, company_site, cnpj, state_name`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
