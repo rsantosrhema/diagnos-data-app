@@ -32,7 +32,7 @@ describe("EnvSchema do agente juiz", () => {
     const env = getEnv();
 
     expect(env.LLM_JUDGE_REASONING_EFFORT).toBe("high");
-    expect(env.LLM_JUDGE_MAX_RETRIES).toBe(2);
+    expect(env.LLM_JUDGE_MAX_RETRIES).toBe(1);
     expect(env.LLM_JUDGE_ENABLED).toBe(true);
     expect(env.LLM_JUDGE_MODEL).toBeUndefined();
   });
@@ -128,5 +128,15 @@ describe("EnvSchema — modelos de LLM por etapa", () => {
   it("não lê chaves de modelo desconhecidas (subset por ENV_KEYS)", () => {
     setEnv({ LLM_UNKNOWN_MODEL: "x/desconhecido" });
     expect(getEnv()).not.toHaveProperty("LLM_UNKNOWN_MODEL");
+  });
+
+  it("lê LLM_FALLBACK_MODEL e trata string vazia como ausente", () => {
+    setEnv({ LLM_FALLBACK_MODEL: "deepseek/deepseek-v4.1-flash" });
+    expect(getEnv().LLM_FALLBACK_MODEL).toBe("deepseek/deepseek-v4.1-flash");
+
+    resetEnvCacheForTests();
+    vi.unstubAllEnvs();
+    setEnv({ LLM_FALLBACK_MODEL: "   " });
+    expect(getEnv().LLM_FALLBACK_MODEL).toBeUndefined();
   });
 });

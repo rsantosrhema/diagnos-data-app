@@ -9,14 +9,23 @@ import { createBusinessProfileRepository } from "@/lib/repository/business-profi
 import type { BusinessProfileRow } from "@/lib/repository/business-profile-repo";
 import { toAgentBusinessProfile } from "@/lib/business-profile/agent-input";
 import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
-import { createAnalysisService } from "@/lib/service/analysis-service";
+import { createAnalysisService, RESEARCH_RETRY_LIMITS } from "@/lib/service/analysis-service";
 import { generateScreenerPdf } from "@/lib/report/report-generator";
 import { sendReportEmail } from "@/lib/email/send-report";
 import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { MarketResearch, ResearchFeedback } from "@/lib/agents/types";
 import type { JudgeLocale } from "@/lib/agents/judge";
-import { getJudgeLlmModel, getJudgeSettings, getStageModelId } from "@/lib/agents/llm";
+import type { LlmStage } from "@/lib/agents/llm";
+import {
+  getFallbackLlmModel,
+  getFallbackModelId,
+  getJudgeSettings,
+  getStageModelId,
+  getStageLlmModel,
+  isProviderUnavailableError,
+} from "@/lib/agents/llm";
+import type { LanguageModel } from "ai";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 
@@ -46,6 +55,30 @@ function logStageModels(judgeEnabled: boolean): void {
     );
   } catch {
     console.info("[analysis-worker] modelos: env inválida");
+  }
+}
+
+/**
+ * Executa uma etapa com o modelo configurado e, se o provedor cair
+ * (AI_APICallError, 5xx, "temporarily unavailable") depois das tentativas do
+ * SDK, repete uma vez com LLM_FALLBACK_MODEL antes de falhar o job. O log leva
+ * apenas etapa e IDs de modelo, nunca dados da empresa.
+ */
+async function runStageWithFallback<T>(
+  stage: LlmStage,
+  run: (llm: LanguageModel) => Promise<T>,
+): Promise<T> {
+  const primaryId = getStageModelId(stage);
+  try {
+    return await run(getStageLlmModel(stage));
+  } catch (err) {
+    if (!isProviderUnavailableError(err)) throw err;
+    const fallbackId = getFallbackModelId();
+    if (fallbackId === primaryId) throw err;
+    console.info(
+      `[analysis-worker] fallback de modelo: ${stage} ${primaryId} -> ${fallbackId}`,
+    );
+    return run(getFallbackLlmModel());
   }
 }
 
@@ -116,9 +149,12 @@ export async function POST(req: Request) {
         const { getEnv } = await import("@/lib/env");
         const { getStageLlmModel } = await import("@/lib/agents/llm");
         const env = getEnv();
+        // Refação pedida pelo juiz roda com orçamento reduzido (a 1ª pesquisa
+        // já consumiu até 120 s do job): 60 s e uma rodada de aprofundamento.
         const researcher = createResearcherAgent({
           exa: new Exa(env.EXA_API_KEY),
           llm: getStageLlmModel("research"),
+          ...(options ? { limits: RESEARCH_RETRY_LIMITS } : {}),
         });
         return options ? researcher.run(payload, options) : researcher.run(payload);
       },
@@ -131,22 +167,23 @@ export async function POST(req: Request) {
               locale?: JudgeLocale;
             }) => {
               const { createJudgeAgent } = await import("@/lib/agents/judge");
-              return createJudgeAgent({
-                llm: getJudgeLlmModel(),
-                reasoning: judgeSettings.esforco,
-              }).run(input);
+              return runStageWithFallback("judge", (llm) =>
+                createJudgeAgent({ llm, reasoning: judgeSettings.esforco }).run(input),
+              );
             },
           }
         : {}),
       analyst: async (input: { research: unknown; payload: AgentPayload }) => {
         const { createAnalystAgent } = await import("@/lib/agents/analyst");
-        const { getStageLlmModel } = await import("@/lib/agents/llm");
-        return createAnalystAgent({ llm: getStageLlmModel("analyst") }).run(input as never);
+        return runStageWithFallback("analyst", (llm) =>
+          createAnalystAgent({ llm }).run(input as never),
+        );
       },
       writer: async (input: { analysis: unknown; payload: AgentPayload }) => {
         const { createWriterAgent } = await import("@/lib/agents/writer");
-        const { getStageLlmModel } = await import("@/lib/agents/llm");
-        return createWriterAgent({ llm: getStageLlmModel("writer") }).run(input as never);
+        return runStageWithFallback("writer", (llm) =>
+          createWriterAgent({ llm }).run(input as never),
+        );
       },
       commercial: async (input: { payload: AgentPayload; analysis: unknown; insights: unknown }) => {
         const { createCommercialAgent } = await import("@/lib/agents/commercial");

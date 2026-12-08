@@ -20,7 +20,7 @@ import type {
 
 // Teto do ciclo pesquisador→juiz inteiro: refações somadas podem estourar o
 // visibility timeout do worker mesmo quando cada etapa respeita seu próprio limite.
-export const RESEARCH_REVIEW_BUDGET_MS = 300_000;
+export const RESEARCH_REVIEW_BUDGET_MS = 200_000;
 
 export interface AgentOutput {
   research: MarketResearch;

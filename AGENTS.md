@@ -216,10 +216,10 @@ LLM_RESEARCH_MODEL=deepseek/deepseek-v4.1-flash
 LLM_ANALYST_MODEL=minimax/minimax-m4
 LLM_WRITER_MODEL=deepseek/deepseek-v4.1-flash
 
-# Agente juiz da pesquisa (server-only). Esforço padrão high; refações padrão 2.
+# Agente juiz da pesquisa (server-only). Esforço padrão high; refações padrão 1.
 LLM_JUDGE_MODEL=meta/muse-ember
 LLM_JUDGE_REASONING_EFFORT=high
-LLM_JUDGE_MAX_RETRIES=2
+LLM_JUDGE_MAX_RETRIES=1
 LLM_JUDGE_ENABLED=true
 ```
 

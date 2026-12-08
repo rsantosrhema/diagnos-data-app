@@ -21,10 +21,11 @@ const EnvSchema = z
     LLM_ANALYST_MODEL: optionalModel,
     LLM_WRITER_MODEL: optionalModel,
     LLM_JUDGE_MODEL: optionalModel,
+    LLM_FALLBACK_MODEL: optionalModel,
     LLM_JUDGE_REASONING_EFFORT: z
       .enum(["provider-default", "none", "minimal", "low", "medium", "high", "xhigh"])
       .default("high"),
-    LLM_JUDGE_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(2),
+    LLM_JUDGE_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(1),
     LLM_JUDGE_ENABLED: z
       .enum(["true", "false"])
       .default("true")
@@ -60,6 +61,7 @@ const ENV_KEYS = [
   "LLM_ANALYST_MODEL",
   "LLM_WRITER_MODEL",
   "LLM_JUDGE_MODEL",
+  "LLM_FALLBACK_MODEL",
   "LLM_JUDGE_REASONING_EFFORT",
   "LLM_JUDGE_MAX_RETRIES",
   "LLM_JUDGE_ENABLED",
