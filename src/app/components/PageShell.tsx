@@ -35,6 +35,18 @@ export function SiteFooter() {
           &copy; {new Date().getFullYear()} Rhema Data. Todos os direitos reservados.
         </p>
       </div>
+      <p className="mt-4 text-xs text-[#707077]">
+        Localidades: IBGE e{" "}
+        <a
+          href="https://github.com/dr5hn/countries-states-cities-database"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline"
+        >
+          Countries States Cities Database (dr5hn)
+        </a>
+        , ODbL 1.0
+      </p>
     </footer>
   );
 }

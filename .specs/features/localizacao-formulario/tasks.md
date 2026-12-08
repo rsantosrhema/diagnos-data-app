@@ -407,7 +407,7 @@ T18
 - Rodapé contém "ODbL 1.0" e link para `https://github.com/dr5hn/countries-states-cities-database` com `rel="noopener noreferrer"`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
