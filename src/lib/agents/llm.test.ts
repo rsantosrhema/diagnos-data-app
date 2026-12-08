@@ -50,6 +50,20 @@ describe("getJudgeLlmModel", () => {
 
     expect(providerMock).toHaveBeenCalledWith("x/modelo-forte");
   });
+
+  it("passa o ID do juiz ao provider mesmo com outras etapas definidas", () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_JUDGE_MODEL: "x/juiz",
+      LLM_ANALYST_MODEL: "minimax/minimax-m4",
+      LLM_WRITER_MODEL: "redator/modelo",
+    });
+
+    getJudgeLlmModel();
+
+    expect(providerMock).toHaveBeenCalledTimes(1);
+    expect(providerMock).toHaveBeenCalledWith("x/juiz");
+  });
 });
 
 describe("getJudgeSettings", () => {

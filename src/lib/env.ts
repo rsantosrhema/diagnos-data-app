@@ -6,11 +6,16 @@ const optionalModel = z.preprocess(
   z.string().trim().min(1).optional(),
 );
 
+const defaultModel = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().min(1).default("deepseek/deepseek-v4.1-flash"),
+);
+
 const EnvSchema = z
   .object({
     LLM_BASE_URL: z.string().url(),
     LLM_API_KEY: z.string().min(1),
-    LLM_MODEL: z.string().min(1).default("deepseek/deepseek-v4.1-flash"),
+    LLM_MODEL: defaultModel,
     LLM_PROFILE_MODEL: optionalModel,
     LLM_RESEARCH_MODEL: optionalModel,
     LLM_ANALYST_MODEL: optionalModel,

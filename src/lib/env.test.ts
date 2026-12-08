@@ -84,6 +84,15 @@ describe("EnvSchema — modelos de LLM por etapa", () => {
     expect(getEnv().LLM_MODEL).toBe("deepseek/deepseek-v4.1-flash");
   });
 
+  it("trata LLM_MODEL vazio como ausente e cai no default", () => {
+    for (const empty of ["", "   "]) {
+      resetEnvCacheForTests();
+      vi.unstubAllEnvs();
+      setEnv({ LLM_MODEL: empty });
+      expect(getEnv().LLM_MODEL).toBe("deepseek/deepseek-v4.1-flash");
+    }
+  });
+
   it("trata string vazia e só espaços como ausente nas variáveis de etapa", () => {
     for (const key of ["LLM_PROFILE_MODEL", "LLM_RESEARCH_MODEL", "LLM_ANALYST_MODEL", "LLM_WRITER_MODEL"]) {
       for (const empty of ["", "   "]) {
