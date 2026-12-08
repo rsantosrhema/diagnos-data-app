@@ -333,8 +333,11 @@ describe("createResearcherAgent", () => {
     );
 
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
-    expect(conc.query).toContain(`${"a".repeat(80)}...`);
-    expect(conc.query).toContain(`${"b".repeat(80)}...`);
+    expect(conc.query).toContain("a".repeat(80));
+    expect(conc.query).toContain("b".repeat(80));
+    expect(conc.query).not.toContain("a".repeat(81));
+    expect(conc.query).not.toContain("b".repeat(81));
+    expect(conc.query).not.toContain("...");
     expect(conc.query).not.toContain(cidadeLonga);
     expect(conc.query).not.toContain(estadoLongo);
   });

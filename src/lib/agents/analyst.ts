@@ -9,6 +9,7 @@ import { z } from "zod";
 import { loadSegmentSkill } from "./segment-skills";
 import { sanitizeUntrusted } from "./sanitize";
 import { generateValidatedJson } from "./llm-json";
+import type { GenerateTextFn } from "./llm-json";
 import { resolveResearchLocale } from "./research-locale";
 import { profileForMarket } from "./research-queries";
 import { companyNameTokens, normalizeForMatch } from "./identity";
@@ -136,10 +137,21 @@ export type GenerateObjectFn = (options: {
 export type AnalystDeps = {
   llm: LanguageModel;
   generateObject?: GenerateObjectFn;
+  generate?: GenerateTextFn;
+  /** Teto da tentativa primária (default 120 s); `null` desliga o teto (fallback). */
+  timeoutMs?: number | null;
   skillLoader?: typeof loadSegmentSkill;
 };
 
 const ANALYST_MAX_OUTPUT_TOKENS = 16_000;
+
+/**
+ * Com prompt grande e 16k tokens de saída, o minimax/minimax-m4 gasta o
+ * orçamento em reasoning_content e estoura o tempo. O teto vale só para a
+ * tentativa primária: 120 s cobrem a espera até o fallback sem deixar o job
+ * parado nas 3 tentativas (N1). A execução de fallback roda sem teto.
+ */
+export const ANALYST_PRIMARY_TIMEOUT_MS = 120_000;
 
 export function createAnalystAgent(deps: AnalystDeps) {
   const loadSkill = deps.skillLoader ?? loadSegmentSkill;
@@ -180,6 +192,10 @@ export function createAnalystAgent(deps: AnalystDeps) {
             prompt,
             schema: analystOutputSchema,
             maxOutputTokens: ANALYST_MAX_OUTPUT_TOKENS,
+            ...(deps.timeoutMs === null
+              ? {}
+              : { timeoutMs: deps.timeoutMs ?? ANALYST_PRIMARY_TIMEOUT_MS }),
+            ...(deps.generate !== undefined ? { generate: deps.generate } : {}),
           });
           return postProcessCompetitors(analysis, competitorCtx);
         } catch (err) {

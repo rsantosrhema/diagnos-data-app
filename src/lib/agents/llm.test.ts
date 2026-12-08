@@ -15,6 +15,10 @@ const { providerMock, getEnvMock, envState } = vi.hoisted(() => {
       LLM_WRITER_MODEL: undefined as string | undefined,
       LLM_JUDGE_MODEL: undefined as string | undefined,
       LLM_FALLBACK_MODEL: undefined as string | undefined,
+      LLM_PROFILE_REASONING_EFFORT: undefined as string | undefined,
+      LLM_RESEARCH_REASONING_EFFORT: undefined as string | undefined,
+      LLM_ANALYST_REASONING_EFFORT: undefined as string | undefined,
+      LLM_WRITER_REASONING_EFFORT: undefined as string | undefined,
       LLM_JUDGE_REASONING_EFFORT: "high",
       LLM_JUDGE_MAX_RETRIES: 2,
       LLM_JUDGE_ENABLED: true,
@@ -38,8 +42,11 @@ import {
   getLlmModel,
   getStageLlmModel,
   getStageModelId,
+  getStageReasoningEffort,
   isProviderUnavailableError,
+  runStageWithFallback,
 } from "./llm";
+import { LlmEmptyOutputError, LlmTimeoutError } from "./llm-json";
 
 describe("getJudgeLlmModel", () => {
   beforeEach(() => {
@@ -145,6 +152,56 @@ describe("getStageModelId", () => {
 
     expect(getStageModelId("analyst")).toBe("modelo-padrao");
     expect(getStageModelId("judge")).toBe("x/juiz");
+  });
+});
+
+describe("getStageReasoningEffort", () => {
+  it("lê o esforço de cada etapa da variável própria", () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_PROFILE_REASONING_EFFORT: "medium",
+      LLM_RESEARCH_REASONING_EFFORT: "low",
+      LLM_ANALYST_REASONING_EFFORT: "low",
+      LLM_WRITER_REASONING_EFFORT: "high",
+      LLM_JUDGE_REASONING_EFFORT: "xhigh",
+    });
+
+    expect(getStageReasoningEffort("profile")).toBe("medium");
+    expect(getStageReasoningEffort("research")).toBe("low");
+    expect(getStageReasoningEffort("analyst")).toBe("low");
+    expect(getStageReasoningEffort("writer")).toBe("high");
+    expect(getStageReasoningEffort("judge")).toBe("xhigh");
+  });
+
+  it("commercial nunca envia esforço", () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_ANALYST_REASONING_EFFORT: "low",
+      LLM_JUDGE_REASONING_EFFORT: "high",
+    });
+
+    expect(getStageReasoningEffort("commercial")).toBeUndefined();
+  });
+
+  it("vazio e provider-default significam não enviar", () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_PROFILE_REASONING_EFFORT: "",
+      LLM_RESEARCH_REASONING_EFFORT: "provider-default",
+      LLM_ANALYST_REASONING_EFFORT: "provider-default",
+    });
+
+    expect(getStageReasoningEffort("profile")).toBeUndefined();
+    expect(getStageReasoningEffort("research")).toBeUndefined();
+    expect(getStageReasoningEffort("analyst")).toBeUndefined();
+  });
+
+  it("sem variável na etapa não envia", () => {
+    getEnvMock.mockReturnValue({ ...envState });
+
+    for (const stage of ["profile", "research", "analyst", "writer"] as const) {
+      expect(getStageReasoningEffort(stage)).toBeUndefined();
+    }
   });
 });
 
@@ -300,6 +357,22 @@ describe("isProviderUnavailableError", () => {
     expect(isProviderUnavailableError(new Error("service unavailable"))).toBe(true);
   });
 
+  it("reconhece saída vazia do modelo como falha do provedor, mesmo aninhada na causa", () => {
+    expect(isProviderUnavailableError(new LlmEmptyOutputError("length"))).toBe(true);
+    expect(
+      isProviderUnavailableError(
+        new Error("analista falhou", { cause: new LlmEmptyOutputError("stop") }),
+      ),
+    ).toBe(true);
+  });
+
+  it("reconhece tempo esgotado do modelo como falha do provedor", () => {
+    expect(isProviderUnavailableError(new LlmTimeoutError(120_000))).toBe(true);
+    expect(
+      isProviderUnavailableError(new Error("etapa", { cause: new LlmTimeoutError(120_000) })),
+    ).toBe(true);
+  });
+
   it("não confunde erro de validação, resposta ruim ou ausência de erro com queda do provedor", () => {
     expect(isProviderUnavailableError(new Error("JSON inválido"))).toBe(false);
     expect(
@@ -307,5 +380,73 @@ describe("isProviderUnavailableError", () => {
     ).toBe(false);
     expect(isProviderUnavailableError(undefined)).toBe(false);
     expect(isProviderUnavailableError("texto")).toBe(false);
+  });
+});
+
+describe("runStageWithFallback", () => {
+  beforeEach(() => {
+    providerMock.mockClear();
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_ANALYST_MODEL: "minimax/minimax-m4",
+      LLM_FALLBACK_MODEL: "deepseek/deepseek-v4.1-flash",
+    });
+  });
+
+  it("marca a tentativa primária como fallback=false e a repetição como true", async () => {
+    const tentativas: { modelo: string; fallback: boolean }[] = [];
+    const indisponivel = Object.assign(new Error("temporarily unavailable"), {
+      statusCode: 503,
+    });
+
+    const resultado = await runStageWithFallback("analyst", async (llm, attempt) => {
+      tentativas.push({
+        modelo: (llm as { modelId: string }).modelId,
+        fallback: attempt.fallback,
+      });
+      if (!attempt.fallback) throw indisponivel;
+      return "ok";
+    });
+
+    expect(resultado).toBe("ok");
+    expect(tentativas).toEqual([
+      { modelo: "minimax/minimax-m4", fallback: false },
+      { modelo: "deepseek/deepseek-v4.1-flash", fallback: true },
+    ]);
+  });
+
+  it("não repete quando o erro não é do provedor", async () => {
+    const run = vi.fn().mockRejectedValue(new Error("JSON inválido"));
+
+    await expect(runStageWithFallback("analyst", run)).rejects.toThrow("JSON inválido");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("não repete quando o modelo de fallback é o mesmo da etapa", async () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_ANALYST_MODEL: "mesmo/modelo",
+      LLM_FALLBACK_MODEL: "mesmo/modelo",
+    });
+    const run = vi.fn().mockRejectedValue(Object.assign(new Error("boom"), { statusCode: 503 }));
+
+    await expect(runStageWithFallback("analyst", run)).rejects.toThrow("boom");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("loga apenas etapa e IDs de modelo ao acionar o fallback", async () => {
+    const spy = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      await runStageWithFallback("analyst", async (_llm, attempt) => {
+        if (attempt.fallback) return "ok";
+        throw Object.assign(new Error("temporarily unavailable"), { statusCode: 502 });
+      });
+
+      expect(spy).toHaveBeenCalledWith(
+        "[analysis-worker] fallback de modelo: analyst minimax/minimax-m4 -> deepseek/deepseek-v4.1-flash",
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

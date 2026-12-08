@@ -36,7 +36,7 @@ const agentMocks = vi.hoisted(() => {
   const getStageModelId = vi.fn((stage: string) => `mock-${stage}-id`);
   const getStageLlmModel = vi.fn((stage: string) => ({ modelId: `stage-${stage}-model` }));
   const getFallbackModelId = vi.fn(() => "mock-fallback-id");
-  const getFallbackLlmModel = vi.fn(() => ({ modelId: "fallback-model" }));
+  const getFallbackLlmModel = vi.fn((_stage?: string) => ({ modelId: "fallback-model" }));
   class Exa {
     constructor(public readonly apiKey: string) {}
     async search() {
@@ -153,6 +153,25 @@ vi.mock("@/lib/agents/llm", async (importOriginal) => {
     getStageLlmModel: agentMocks.getStageLlmModel,
     getFallbackModelId: agentMocks.getFallbackModelId,
     getFallbackLlmModel: agentMocks.getFallbackLlmModel,
+    // Chamadas internas do módulo real não passam pelos mocks acima; espelha
+    // runStageWithFallback sobre eles para observar os modelos escolhidos.
+    runStageWithFallback: async <T,>(
+      stage: Parameters<typeof actual.runStageWithFallback>[0],
+      run: (llm: never, attempt: { fallback: boolean }) => Promise<T>,
+    ): Promise<T> => {
+      const primaryId = agentMocks.getStageModelId(stage);
+      try {
+        return await run(agentMocks.getStageLlmModel(stage) as never, { fallback: false });
+      } catch (err) {
+        if (!actual.isProviderUnavailableError(err)) throw err;
+        const fallbackId = agentMocks.getFallbackModelId();
+        if (fallbackId === primaryId) throw err;
+        console.info(
+          `[analysis-worker] fallback de modelo: ${stage} ${primaryId} -> ${fallbackId}`,
+        );
+        return run(agentMocks.getFallbackLlmModel(stage) as never, { fallback: true });
+      }
+    },
   };
 });
 
@@ -541,8 +560,10 @@ describe("POST /api/analysis-worker", () => {
       expect(agentMocks.createAnalystAgent).toHaveBeenNthCalledWith(1, {
         llm: { modelId: "stage-analyst-model" },
       });
+      // A tentativa de fallback roda sem o teto de 120 s da primária.
       expect(agentMocks.createAnalystAgent).toHaveBeenNthCalledWith(2, {
         llm: { modelId: "fallback-model" },
+        timeoutMs: null,
       });
       expect(fallbackLine(infoSpy)).toBe(
         "[analysis-worker] fallback de modelo: analyst mock-analyst-id -> mock-fallback-id",

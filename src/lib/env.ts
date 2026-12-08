@@ -11,6 +11,19 @@ const defaultModel = z.preprocess(
   z.string().trim().min(1).default("deepseek/deepseek-v4.1-flash"),
 );
 
+const stageReasoningEffort = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.enum(["low", "medium", "high", "provider-default"]).optional(),
+);
+
+// Modelos de raciocínio gastam o orçamento de saída pensando; o analista
+// devolve content vazio com finish_reason=length sem esforço baixo (N1).
+// Vazio usa o default "low"; "provider-default" desliga o envio.
+const analystReasoningEffort = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.enum(["low", "medium", "high", "provider-default"]).default("low"),
+);
+
 const EnvSchema = z
   .object({
     LLM_BASE_URL: z.string().url(),
@@ -22,6 +35,11 @@ const EnvSchema = z
     LLM_WRITER_MODEL: optionalModel,
     LLM_JUDGE_MODEL: optionalModel,
     LLM_FALLBACK_MODEL: optionalModel,
+    // Esforço de raciocínio por etapa (vazio = não envia e usa o padrão do provedor).
+    LLM_PROFILE_REASONING_EFFORT: stageReasoningEffort,
+    LLM_RESEARCH_REASONING_EFFORT: stageReasoningEffort,
+    LLM_ANALYST_REASONING_EFFORT: analystReasoningEffort,
+    LLM_WRITER_REASONING_EFFORT: stageReasoningEffort,
     LLM_JUDGE_REASONING_EFFORT: z
       .enum(["provider-default", "none", "minimal", "low", "medium", "high", "xhigh"])
       .default("high"),
@@ -48,6 +66,7 @@ const AppSecretsSchema = z
 export type Env = z.infer<typeof EnvSchema>;
 export type AppSecrets = z.infer<typeof AppSecretsSchema>;
 export type JudgeReasoningEffort = Env["LLM_JUDGE_REASONING_EFFORT"];
+export type StageReasoningEffort = NonNullable<Env["LLM_ANALYST_REASONING_EFFORT"]>;
 
 let cached: Env | null = null;
 let cachedSecrets: AppSecrets | null = null;
@@ -62,6 +81,10 @@ const ENV_KEYS = [
   "LLM_WRITER_MODEL",
   "LLM_JUDGE_MODEL",
   "LLM_FALLBACK_MODEL",
+  "LLM_PROFILE_REASONING_EFFORT",
+  "LLM_RESEARCH_REASONING_EFFORT",
+  "LLM_ANALYST_REASONING_EFFORT",
+  "LLM_WRITER_REASONING_EFFORT",
   "LLM_JUDGE_REASONING_EFFORT",
   "LLM_JUDGE_MAX_RETRIES",
   "LLM_JUDGE_ENABLED",

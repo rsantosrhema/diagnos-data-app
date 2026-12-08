@@ -69,6 +69,98 @@ describe("EnvSchema do agente juiz", () => {
   });
 });
 
+describe("EnvSchema — esforço de raciocínio por etapa (N1)", () => {
+  beforeEach(() => {
+    resetEnvCacheForTests();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetEnvCacheForTests();
+  });
+
+  it("aplica o default low só no analista e deixa as demais etapas sem envio", () => {
+    setEnv();
+
+    const env = getEnv();
+
+    expect(env.LLM_ANALYST_REASONING_EFFORT).toBe("low");
+    expect(env.LLM_PROFILE_REASONING_EFFORT).toBeUndefined();
+    expect(env.LLM_RESEARCH_REASONING_EFFORT).toBeUndefined();
+    expect(env.LLM_WRITER_REASONING_EFFORT).toBeUndefined();
+  });
+
+  it("aceita low, medium e high nas etapas", () => {
+    for (const esforco of ["low", "medium", "high"] as const) {
+      resetEnvCacheForTests();
+      vi.unstubAllEnvs();
+      setEnv({
+        LLM_PROFILE_REASONING_EFFORT: esforco,
+        LLM_RESEARCH_REASONING_EFFORT: esforco,
+        LLM_ANALYST_REASONING_EFFORT: esforco,
+        LLM_WRITER_REASONING_EFFORT: esforco,
+      });
+
+      const env = getEnv();
+      expect(env.LLM_PROFILE_REASONING_EFFORT).toBe(esforco);
+      expect(env.LLM_RESEARCH_REASONING_EFFORT).toBe(esforco);
+      expect(env.LLM_ANALYST_REASONING_EFFORT).toBe(esforco);
+      expect(env.LLM_WRITER_REASONING_EFFORT).toBe(esforco);
+    }
+  });
+
+  it("aceita provider-default em todas as etapas, inclusive no analista", () => {
+    resetEnvCacheForTests();
+    vi.unstubAllEnvs();
+    setEnv({
+      LLM_PROFILE_REASONING_EFFORT: "provider-default",
+      LLM_ANALYST_REASONING_EFFORT: "provider-default",
+    });
+
+    const env = getEnv();
+    expect(env.LLM_PROFILE_REASONING_EFFORT).toBe("provider-default");
+    expect(env.LLM_ANALYST_REASONING_EFFORT).toBe("provider-default");
+  });
+
+  it("rejeita valores fora de low|medium|high", () => {
+    for (const invalido of ["xhigh", "none", "max", "alto"]) {
+      resetEnvCacheForTests();
+      vi.unstubAllEnvs();
+      setEnv({ LLM_ANALYST_REASONING_EFFORT: invalido });
+      expect(() => getEnv()).toThrow();
+    }
+  });
+
+  it("trata vazio e só espaços como não enviar; no analista volta ao default", () => {
+    for (const vazio of ["", "   "]) {
+      resetEnvCacheForTests();
+      vi.unstubAllEnvs();
+      setEnv({
+        LLM_PROFILE_REASONING_EFFORT: vazio,
+        LLM_RESEARCH_REASONING_EFFORT: vazio,
+        LLM_ANALYST_REASONING_EFFORT: vazio,
+        LLM_WRITER_REASONING_EFFORT: vazio,
+      });
+
+      const env = getEnv();
+      expect(env.LLM_PROFILE_REASONING_EFFORT).toBeUndefined();
+      expect(env.LLM_RESEARCH_REASONING_EFFORT).toBeUndefined();
+      expect(env.LLM_ANALYST_REASONING_EFFORT).toBe("low");
+      expect(env.LLM_WRITER_REASONING_EFFORT).toBeUndefined();
+    }
+  });
+
+  it("mantém o enum mais amplo do juiz", () => {
+    setEnv({ LLM_JUDGE_REASONING_EFFORT: "xhigh" });
+    expect(getEnv().LLM_JUDGE_REASONING_EFFORT).toBe("xhigh");
+
+    resetEnvCacheForTests();
+    vi.unstubAllEnvs();
+    setEnv({ LLM_JUDGE_REASONING_EFFORT: "provider-default" });
+    expect(getEnv().LLM_JUDGE_REASONING_EFFORT).toBe("provider-default");
+  });
+});
+
 describe("EnvSchema — modelos de LLM por etapa", () => {
   beforeEach(() => {
     resetEnvCacheForTests();
