@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { fetchCnpjData } from "./brasilapi";
+import { BRASILAPI_USER_AGENT, fetchCnpjData } from "./brasilapi";
 
 const CNPJ = "11222333000181";
 const CNPJ_ALFANUMERICO = "12ABC34501DE35";
@@ -41,7 +41,7 @@ function empresa(overrides: Record<string, unknown> = {}): Record<string, unknow
 }
 
 describe("fetchCnpjData — chamada HTTP", () => {
-  it("busca a URL exata da BrasilAPI com accept json e signal", async () => {
+  it("busca a URL exata da BrasilAPI com accept json, user-agent e signal", async () => {
     const { mock, fetchImpl } = fetchComResposta(empresa());
 
     await fetchCnpjData(CNPJ, { fetchImpl });
@@ -49,8 +49,15 @@ describe("fetchCnpjData — chamada HTTP", () => {
     expect(mock).toHaveBeenCalledTimes(1);
     const [url, init] = mock.mock.calls[0] ?? [];
     expect(url).toBe("https://brasilapi.com.br/api/cnpj/v1/11222333000181");
-    expect(init?.headers).toEqual({ accept: "application/json" });
+    expect(init?.headers).toEqual({
+      accept: "application/json",
+      "user-agent": "DiagnosDataApp/1.0 (+https://rhemadata.com.br)",
+    });
     expect(init?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("exporta o user-agent usado na chamada", () => {
+    expect(BRASILAPI_USER_AGENT).toBe("DiagnosDataApp/1.0 (+https://rhemadata.com.br)");
   });
 
   it("codifica o CNPJ antes de montar a URL", async () => {
@@ -233,7 +240,15 @@ describe("fetchCnpjData — mapeamento de status HTTP", () => {
     await expect(fetchCnpjData(CNPJ, { fetchImpl })).resolves.toEqual({ status: "invalido" });
   });
 
-  it.each([429, 500, 503])("%i vira indisponivel", async (status) => {
+  it("429 (rate limit) vira indisponivel", async () => {
+    const { fetchImpl } = fetchComResposta({ message: "rate limit" }, 429);
+
+    await expect(fetchCnpjData(CNPJ, { fetchImpl })).resolves.toEqual({
+      status: "indisponivel",
+    });
+  });
+
+  it.each([500, 503])("%i vira indisponivel", async (status) => {
     const { fetchImpl } = fetchComResposta({ message: "erro" }, status);
 
     await expect(fetchCnpjData(CNPJ, { fetchImpl })).resolves.toEqual({
