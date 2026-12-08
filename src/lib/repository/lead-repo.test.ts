@@ -354,6 +354,35 @@ describe("LeadRepository", () => {
     });
   });
 
+  describe("updateCompanyIdentifiers", () => {
+    it("grava apenas site e CNPJ corrigidos pelo gerente", async () => {
+      const { sb, from, update, updateEq } = mockSupabase({ error: null });
+      const repo = createLeadRepository(sb);
+
+      await repo.updateCompanyIdentifiers("lead-1", {
+        companySite: "https://a.com",
+        cnpj: null,
+      });
+
+      expect(from).toHaveBeenCalledWith("leads");
+      expect(update).toHaveBeenCalledWith({ company_site: "https://a.com", cnpj: null });
+      expect(updateEq).toHaveBeenCalledWith("id", "lead-1");
+      expect(update.mock.calls[0][0]).not.toHaveProperty("business_description");
+    });
+
+    it("propaga erro do update", async () => {
+      const { sb } = mockSupabase({ error: new Error("update failed") });
+      const repo = createLeadRepository(sb);
+
+      await expect(
+        repo.updateCompanyIdentifiers("lead-1", {
+          companySite: "https://a.com",
+          cnpj: "11222333000181",
+        }),
+      ).rejects.toThrow("update failed");
+    });
+  });
+
   describe("create com país", () => {
     it("insere pais informado e state nulo", async () => {
       const { sb, insert } = mockSupabase({ data: { id: "lead-new" }, error: null });

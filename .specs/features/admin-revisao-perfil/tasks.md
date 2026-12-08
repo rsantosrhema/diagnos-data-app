@@ -396,7 +396,7 @@ T15
 - `update({ company_site: "https://a.com", cnpj: null })` com `.eq("id", id)`; `business_description` não aparece no update; erro → lança.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

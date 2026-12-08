@@ -139,6 +139,20 @@ export function createLeadRepository(supabase: SupabaseClient) {
       if (error) throw error;
     },
 
+    async updateCompanyIdentifiers(
+      id: string,
+      info: { companySite: string; cnpj: string | null },
+    ): Promise<void> {
+      const { error } = await supabase
+        .from("leads")
+        .update({
+          company_site: info.companySite,
+          cnpj: info.cnpj,
+        })
+        .eq("id", id);
+      if (error) throw error;
+    },
+
     async findAll(): Promise<LeadRow[]> {
       const { data, error } = await supabase
         .from("leads")
