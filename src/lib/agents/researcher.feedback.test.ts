@@ -141,7 +141,7 @@ describe("researcher com feedback do juiz", () => {
     expect(conc.query).toBe("Corp LTDA concorrentes em Recife");
   });
 
-  it("não cria seção nova quando a key sugerida não existe no payload", async () => {
+  it("não usa a sugestão quando não há nome nem perfil e mantém a seção como erro (B3)", async () => {
     const research = await agent().run(
       makePayload({ empresa: { ...makePayload().empresa, nome: null } }),
       {
@@ -152,7 +152,13 @@ describe("researcher com feedback do juiz", () => {
     );
 
     expect(searchMock).toHaveBeenCalledTimes(3);
-    expect(research.sections.map((s) => s.key)).toEqual(["mercado", "uso_dados", "indicadores"]);
+    expect(research.sections.map((s) => s.key)).toEqual([
+      "mercado",
+      "uso_dados",
+      "indicadores",
+      "concorrentes",
+    ]);
+    expect(research.sections.find((s) => s.key === "concorrentes")?.status).toBe("erro");
     expect(searchMock.mock.calls.map((c) => c[0])).not.toContain("não deve ser chamada");
   });
 

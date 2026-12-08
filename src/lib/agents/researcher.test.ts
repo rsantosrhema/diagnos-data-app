@@ -166,7 +166,7 @@ describe("createResearcherAgent", () => {
     expect(research.sources).toEqual(["https://exemplo.com/ok"]);
   });
 
-  it("sem nome de empresa não monta seção concorrentes", async () => {
+  it("sem nome e sem perfil mantém a seção concorrentes com erro explicado (B3)", async () => {
     searchMock.mockResolvedValue({ results: [makeResult("A", "https://exemplo.com/a")] });
     const exa = { search: searchMock } as unknown as Pick<Exa, "search">;
     const agent = createResearcherAgent({ exa });
@@ -181,7 +181,11 @@ describe("createResearcherAgent", () => {
       "mercado",
       "uso_dados",
       "indicadores",
+      "concorrentes",
     ]);
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.status).toBe("erro");
+    expect(conc.error).toBeTruthy();
     expect(research.empresa.nome).toBeNull();
   });
 
@@ -201,11 +205,12 @@ describe("createResearcherAgent", () => {
     });
     const research = await agent.run(payload);
 
-    expect(research.sections).toHaveLength(3);
-    for (const section of research.sections) {
+    expect(research.sections).toHaveLength(4);
+    for (const section of research.sections.filter((s) => s.key !== "concorrentes")) {
       expect(section.status).toBe("ok");
       expect(section.results).toEqual([]);
     }
+    expect(research.sections.find((s) => s.key === "concorrentes")?.status).toBe("erro");
   });
 
   it("monta a query de concorrentes com cidade e UF (LOC-10)", async () => {
@@ -348,7 +353,7 @@ describe("createResearcherAgent", () => {
     );
   });
 
-  it("sem nome não monta concorrentes mesmo com cidade e estado", async () => {
+  it("sem nome e sem perfil mantém concorrentes como erro mesmo com cidade e estado (B3)", async () => {
     searchMock.mockResolvedValue({ results: [] });
     const exa = { search: searchMock } as unknown as Pick<Exa, "search">;
     const agent = createResearcherAgent({ exa });
@@ -362,7 +367,9 @@ describe("createResearcherAgent", () => {
       "mercado",
       "uso_dados",
       "indicadores",
+      "concorrentes",
     ]);
+    expect(research.sections.find((s) => s.key === "concorrentes")?.status).toBe("erro");
   });
 
   it("localização não altera as queries de segmento, faturamento e porte", async () => {
@@ -1278,6 +1285,45 @@ describe("createResearcherAgent — perfil confirmado com identidade fraca (B4)"
     expect(conc.query).toContain("representação comercial");
     expect(conc.query).not.toContain("Grupo Silva");
   });
+
+  it("B3: sem nome mas com perfil confirmado ainda cria a seção concorrentes com o modelo de negócio", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("insuficiente", { nome: null }));
+
+    expect(research.sections.map((s) => s.key)).toContain("concorrentes");
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toContain("representação comercial");
+    expect(conc.query).not.toContain("Grupo Silva");
+  });
+
+  it("B3: concorrentes rodam antes do planejador e sobrevivem ao prazo esgotado", async () => {
+    let current = 1_000;
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const generate = vi.fn(async () => {
+      current += 121_000;
+      return { text: JSON.stringify(PLANO_PADRAO), finishReason: "stop" };
+    });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      now: () => current,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("insuficiente"));
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.status).toBe("ok");
+    expect(conc.query).toContain("representação comercial");
+    expect(research.aprofundamento?.encerramento).toBe("tempo_esgotado");
+  });
 });
 
 describe("createResearcherAgent — deep research", () => {
@@ -2071,14 +2117,16 @@ describe("createResearcherAgent com país", () => {
     expect(conc.query).toBe("leading Indústria companies Toronto, Japan");
   });
 
-  it("não monta concorrentes sem nome de empresa (PAIS-21)", async () => {
+  it("sem nome e sem perfil mantém a seção concorrentes com erro (PAIS-21, B3)", async () => {
     const research = await runWith(payloadComPais("CA", { nome: null }));
 
     expect(research.sections.map((s) => s.key)).toEqual([
       "mercado",
       "uso_dados",
       "indicadores",
+      "concorrentes",
     ]);
+    expect(research.sections.find((s) => s.key === "concorrentes")?.status).toBe("erro");
   });
 
   it("envia userLocation em toda busca (PAIS-23)", async () => {

@@ -489,9 +489,6 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       const perfilCompetidores = perfil;
       const siteEmpresa = perfilCompetidores?.site ?? payload.empresa.site ?? null;
       const hostEmpresa = siteEmpresa ? siteHost(siteEmpresa) : null;
-      // `findSimilar` só roda com perfil e site; nesse caso addCompetitors
-      // consome 2 buscas e as rodadas não podem levar a última.
-      const reservaConcorrentes = perfilCompetidores && siteEmpresa ? 2 : 1;
       // findSimilar usa o site como semente: só vale quando o site teve
       // conteúdo lido (identidade fraca costuma vir de site vazio).
       const similarSite = siteContentRead(perfilCompetidores) ? siteEmpresa : null;
@@ -547,8 +544,19 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         }
       };
 
-      const addCompetitors = async (): Promise<void> => {
-        if (!payload.empresa.nome && !perfilCompetidores) return;
+      const buscarConcorrentes = async (): Promise<void> => {
+        if (!payload.empresa.nome && !perfilCompetidores) {
+          sections.push(
+            buildSection(
+              "concorrentes",
+              "",
+              "erro",
+              [],
+              "sem nome de empresa nem perfil confirmado",
+            ),
+          );
+          return;
+        }
 
         const sugestao = sugeridas.get("concorrentes");
         const sugestaoValida =
@@ -610,7 +618,29 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         }
       };
 
+      const addCompetitors = async (): Promise<void> => {
+        try {
+          await buscarConcorrentes();
+        } catch (err) {
+          if (!sections.some((section) => section.key === "concorrentes")) {
+            sections.push(buildSection("concorrentes", "", "erro", [], errorMessage(err)));
+          }
+        }
+      };
+
+      let concorrentesBuscados = false;
+      const ensureCompetitors = async (): Promise<void> => {
+        if (concorrentesBuscados) return;
+        concorrentesBuscados = true;
+        await addCompetitors();
+      };
+
       const finish = (aprofundamento?: Aprofundamento): MarketResearch => {
+        if (!sections.some((section) => section.key === "concorrentes")) {
+          sections.push(
+            buildSection("concorrentes", "", "erro", [], "busca de concorrentes não executada"),
+          );
+        }
         revealIdentityUrls();
         const achadosFontes = aprofundamento?.achados.flatMap((a) => a.fontes) ?? [];
         const research: MarketResearch = {
@@ -639,7 +669,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       };
 
       if (!deps.llm) {
-        await addCompetitors();
+        await ensureCompetitors();
         return finish();
       }
 
@@ -662,8 +692,13 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         idioma: locale.idioma,
       });
 
+      // Concorrentes com perfil confirmado não dependem do veredito de
+      // identidade (a query nasce do modelo de negócio): rodam antes do
+      // planejador para garantir prioridade no orçamento (B3).
+      if (perfil !== null) await ensureCompetitors();
+
       if (budget.expired() || !budget.takeLlm()) {
-        await addCompetitors();
+        await ensureCompetitors();
         return finish(encerramentoVazio("tempo_esgotado"));
       }
 
@@ -686,7 +721,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       try {
         plan = await withDeadline(planner.plan(plannerPrompt), budget.remainingMs());
       } catch (err) {
-        await addCompetitors();
+        await ensureCompetitors();
         return finish(
           encerramentoVazio(err instanceof ResearchDeadlineError ? "tempo_esgotado" : "falha_llm"),
         );
@@ -697,16 +732,19 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       }
       revealIdentityUrls();
 
+      // Sem perfil a query depende do veredito: roda logo após o planejador,
+      // ainda antes das buscas das rodadas de aprofundamento.
+      await ensureCompetitors();
+
       const perguntas1 = dropCompanyQuestions(
         sanitizePlannedQueries(plan.perguntas, limits.round1Queries),
         payload.empresa.nome,
         bloqueiaNome(),
-      ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches - reservaConcorrentes));
+      ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches));
 
-      const [, ...round1Outcomes] = await Promise.all([
-        addCompetitors(),
-        ...perguntas1.map((pergunta) => search(pergunta.query, roundOptions)),
-      ]);
+      const round1Outcomes = await Promise.all(
+        perguntas1.map((pergunta) => search(pergunta.query, roundOptions)),
+      );
 
       const consultas: ConsultaPesquisa[] = perguntas1.map((pergunta, index) =>
         toConsulta(1, pergunta, round1Outcomes[index]),
