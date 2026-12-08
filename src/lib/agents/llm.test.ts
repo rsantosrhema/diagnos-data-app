@@ -15,6 +15,10 @@ const { providerMock, getEnvMock, envState } = vi.hoisted(() => {
       LLM_WRITER_MODEL: undefined as string | undefined,
       LLM_JUDGE_MODEL: undefined as string | undefined,
       LLM_FALLBACK_MODEL: undefined as string | undefined,
+      LLM_PROFILE_REASONING_EFFORT: undefined as string | undefined,
+      LLM_RESEARCH_REASONING_EFFORT: undefined as string | undefined,
+      LLM_ANALYST_REASONING_EFFORT: undefined as string | undefined,
+      LLM_WRITER_REASONING_EFFORT: undefined as string | undefined,
       LLM_JUDGE_REASONING_EFFORT: "high",
       LLM_JUDGE_MAX_RETRIES: 2,
       LLM_JUDGE_ENABLED: true,
@@ -38,6 +42,7 @@ import {
   getLlmModel,
   getStageLlmModel,
   getStageModelId,
+  getStageReasoningEffort,
   isProviderUnavailableError,
 } from "./llm";
 
@@ -145,6 +150,54 @@ describe("getStageModelId", () => {
 
     expect(getStageModelId("analyst")).toBe("modelo-padrao");
     expect(getStageModelId("judge")).toBe("x/juiz");
+  });
+});
+
+describe("getStageReasoningEffort", () => {
+  it("lê o esforço de cada etapa da variável própria", () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_PROFILE_REASONING_EFFORT: "medium",
+      LLM_RESEARCH_REASONING_EFFORT: "low",
+      LLM_ANALYST_REASONING_EFFORT: "low",
+      LLM_WRITER_REASONING_EFFORT: "high",
+      LLM_JUDGE_REASONING_EFFORT: "xhigh",
+    });
+
+    expect(getStageReasoningEffort("profile")).toBe("medium");
+    expect(getStageReasoningEffort("research")).toBe("low");
+    expect(getStageReasoningEffort("analyst")).toBe("low");
+    expect(getStageReasoningEffort("writer")).toBe("high");
+    expect(getStageReasoningEffort("judge")).toBe("xhigh");
+  });
+
+  it("commercial nunca envia esforço", () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_ANALYST_REASONING_EFFORT: "low",
+      LLM_JUDGE_REASONING_EFFORT: "high",
+    });
+
+    expect(getStageReasoningEffort("commercial")).toBeUndefined();
+  });
+
+  it("vazio e provider-default significam não enviar", () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_PROFILE_REASONING_EFFORT: "",
+      LLM_RESEARCH_REASONING_EFFORT: "provider-default",
+    });
+
+    expect(getStageReasoningEffort("profile")).toBeUndefined();
+    expect(getStageReasoningEffort("research")).toBeUndefined();
+  });
+
+  it("sem variável na etapa não envia", () => {
+    getEnvMock.mockReturnValue({ ...envState });
+
+    for (const stage of ["profile", "research", "analyst", "writer"] as const) {
+      expect(getStageReasoningEffort(stage)).toBeUndefined();
+    }
   });
 });
 

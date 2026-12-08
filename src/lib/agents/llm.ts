@@ -1,9 +1,13 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { wrapLanguageModel } from "ai";
 import { getEnv } from "@/lib/env";
-import type { LanguageModel } from "ai";
-import type { Env, JudgeReasoningEffort } from "@/lib/env";
+import type { LanguageModel, LanguageModelMiddleware } from "ai";
+import type { Env, JudgeReasoningEffort, StageReasoningEffort } from "@/lib/env";
 
 export type LlmStage = "profile" | "research" | "analyst" | "writer" | "commercial" | "judge";
+
+/** Nome do provider OpenAI-compatible; é também a chave de `providerOptions`. */
+export const LLM_PROVIDER_NAME = "llm";
 
 const STAGE_ENV: Record<LlmStage, keyof Env | null> = {
   profile: "LLM_PROFILE_MODEL",
@@ -14,9 +18,18 @@ const STAGE_ENV: Record<LlmStage, keyof Env | null> = {
   commercial: null,
 };
 
+const STAGE_EFFORT_ENV: Record<LlmStage, keyof Env | null> = {
+  profile: "LLM_PROFILE_REASONING_EFFORT",
+  research: "LLM_RESEARCH_REASONING_EFFORT",
+  analyst: "LLM_ANALYST_REASONING_EFFORT",
+  writer: "LLM_WRITER_REASONING_EFFORT",
+  judge: "LLM_JUDGE_REASONING_EFFORT",
+  commercial: null,
+};
+
 function createProvider(env: ReturnType<typeof getEnv>) {
   return createOpenAICompatible({
-    name: "llm",
+    name: LLM_PROVIDER_NAME,
     apiKey: env.LLM_API_KEY,
     baseURL: env.LLM_BASE_URL,
     supportsStructuredOutputs: false,
@@ -30,8 +43,53 @@ export function getStageModelId(stage: LlmStage): string {
   return typeof value === "string" && value.length > 0 ? value : env.LLM_MODEL;
 }
 
+/**
+ * Esforço de raciocínio configurado para a etapa. `undefined` (e
+ * `provider-default`) significa não enviar `reasoning_effort` ao provedor.
+ * O juiz reaproveita `LLM_JUDGE_REASONING_EFFORT`; as demais etapas têm a
+ * própria variável e o analista usa `low` por padrão.
+ */
+export function getStageReasoningEffort(
+  stage: LlmStage,
+): StageReasoningEffort | JudgeReasoningEffort | undefined {
+  const key = STAGE_EFFORT_ENV[stage];
+  if (!key) return undefined;
+  const value = getEnv()[key];
+  if (typeof value !== "string" || value.length === 0) return undefined;
+  if (value === "provider-default") return undefined;
+  return value as StageReasoningEffort | JudgeReasoningEffort;
+}
+
+// O esforço viaja nas providerOptions da chamada (chave do provider "llm"),
+// que o @ai-sdk/openai-compatible mapeia para `reasoning_effort` no corpo.
+function withReasoningEffort(model: LanguageModel, stage: LlmStage): LanguageModel {
+  const effort = getStageReasoningEffort(stage);
+  if (!effort || typeof model === "string") return model;
+
+  const middleware: LanguageModelMiddleware = {
+    transformParams: async ({ params }) => {
+      const providerOptions = (params.providerOptions ?? {}) as Record<
+        string,
+        Record<string, unknown>
+      >;
+      return {
+        ...params,
+        providerOptions: {
+          ...providerOptions,
+          [LLM_PROVIDER_NAME]: {
+            ...providerOptions[LLM_PROVIDER_NAME],
+            reasoningEffort: effort,
+          },
+        },
+      };
+    },
+  };
+
+  return wrapLanguageModel({ model, middleware });
+}
+
 export function getStageLlmModel(stage: LlmStage): LanguageModel {
-  return createProvider(getEnv())(getStageModelId(stage));
+  return withReasoningEffort(createProvider(getEnv())(getStageModelId(stage)), stage);
 }
 
 export function getLlmModel(): LanguageModel {
@@ -48,8 +106,10 @@ export function getFallbackModelId(): string {
   return env.LLM_FALLBACK_MODEL ?? env.LLM_MODEL;
 }
 
-export function getFallbackLlmModel(): LanguageModel {
-  return createProvider(getEnv())(getFallbackModelId());
+/** Fallback da etapa mantém o mesmo esforço de raciocínio configurado nela. */
+export function getFallbackLlmModel(stage?: LlmStage): LanguageModel {
+  const model = createProvider(getEnv())(getFallbackModelId());
+  return stage ? withReasoningEffort(model, stage) : model;
 }
 
 const PROVIDER_UNAVAILABLE_MESSAGE =

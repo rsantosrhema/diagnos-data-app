@@ -78,7 +78,7 @@ async function runStageWithFallback<T>(
     console.info(
       `[analysis-worker] fallback de modelo: ${stage} ${primaryId} -> ${fallbackId}`,
     );
-    return run(getFallbackLlmModel());
+    return run(getFallbackLlmModel(stage));
   }
 }
 
