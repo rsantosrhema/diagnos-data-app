@@ -83,8 +83,8 @@ T18
 **Requirement**: LOC-18
 
 **Done when**:
-- [ ] `package.json`, `package-lock.json` e `next.config.js` alterados no mesmo commit; versões exatas (sem `^`)
-- [ ] `npm ls @countrystatecity/countries` mostra 3.0.1; `npm run build` verde
+- [x] `package.json`, `package-lock.json` e `next.config.js` alterados no mesmo commit; versões exatas (sem `^`) (`next.config.mjs` é o nome real do arquivo no repo)
+- [x] `npm ls @countrystatecity/countries` mostra 3.0.1; `npm run build` verde
 
 **Tests**: none
 **Gate**: build

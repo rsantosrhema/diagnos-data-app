@@ -38,6 +38,12 @@ const nextConfig = {
   experimental: {
     outputFileTracingIncludes: {
       "/api/analysis-worker": ["./docs/agents/**/*"],
+      // O dataset de localidades é lido do disco pelo pacote; sem isto o
+      // build standalone perde os arquivos de `dist/data`.
+      "/api/localidades": [
+        "./node_modules/@countrystatecity/countries/dist/data/**/*",
+        "./node_modules/@countrystatecity/countries/NOTICE*",
+      ],
     },
   },
   async headers() {
