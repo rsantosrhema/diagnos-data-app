@@ -354,7 +354,7 @@ T15
 - Clique no detalhe → mesma navegação.
 
 **Done when**:
-- [ ] Os dois arquivos alterados no mesmo commit; test cases passando
+- [x] Os dois arquivos alterados no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick

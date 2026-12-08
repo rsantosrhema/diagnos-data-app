@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   DiagnosticPortal,
@@ -12,7 +12,6 @@ import {
   getManagerPortal,
   createShareLink,
   revokeShareLink,
-  generateReport,
   downloadReportPdf,
   ApiError,
   type ManagerPortalResponse,
@@ -116,13 +115,13 @@ function toPortalData(data: ManagerPortalResponse): DiagnosticPortalData {
 export default function LeadPortalPage() {
   const params = useParams<{ leadId: string }>();
   const leadId = params?.leadId ?? "";
+  const router = useRouter();
 
   const [data, setData] = useState<ManagerPortalResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<PageError | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [shareBusy, setShareBusy] = useState(false);
-  const [reprocessBusy, setReprocessBusy] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [tick, setTick] = useState(0);
   const leadIdRef = useRef(leadId);
@@ -207,20 +206,8 @@ export default function LeadPortalPage() {
     }
   }
 
-  async function handleReprocess() {
-    setReprocessBusy(true);
-    try {
-      await generateReport(leadId);
-      pushToast("success", "Reprocessamento enfileirado — atualizando automaticamente");
-      await load();
-    } catch (err) {
-      pushToast(
-        "error",
-        err instanceof Error && err.message ? err.message : "Não foi possível reprocessar",
-      );
-    } finally {
-      setReprocessBusy(false);
-    }
+  function handleReprocess() {
+    router.push(`/admin/leads/${leadId}/perfil`);
   }
 
   async function handleDownloadPdf() {
@@ -255,13 +242,17 @@ export default function LeadPortalPage() {
         data={data ? toPortalData(data) : null}
         loading={loading}
         onReprocess={
-          data?.analysisStatus === "falha" && !reprocessBusy
-            ? handleReprocess
-            : undefined
+          data?.analysisStatus === "falha" ? handleReprocess : undefined
         }
         actions={
           data ? (
             <div className="flex shrink-0 items-center gap-3">
+              <button
+                onClick={handleReprocess}
+                className="rounded-full border border-rhema-lavender-light bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all duration-300 hover:border-rhema-primary hover:text-rhema-primary"
+              >
+                Gerar relatório
+              </button>
               <button
                 onClick={handleDownloadPdf}
                 disabled={pdfBusy}

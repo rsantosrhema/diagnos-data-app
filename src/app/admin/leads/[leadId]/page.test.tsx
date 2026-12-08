@@ -3,11 +3,13 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+const pushMock = vi.hoisted(() => vi.fn());
+
 vi.mock("@/lib/api/client", () => ({
   getManagerPortal: vi.fn(),
   createShareLink: vi.fn(),
   revokeShareLink: vi.fn(),
-  generateReport: vi.fn().mockResolvedValue({ ok: true, queued: true }),
+  generateReport: vi.fn(),
   downloadReportPdf: vi.fn(),
   ApiError: class ApiError extends Error {
     status: number;
@@ -20,7 +22,7 @@ vi.mock("@/lib/api/client", () => ({
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ leadId: "lead-1" }),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: pushMock }),
 }));
 
 vi.mock("../../../components/RhemaLogo", () => ({
@@ -162,15 +164,27 @@ describe("Página portal do gerente", () => {
     expect(screen.queryByRole("button", { name: "Reprocessar" })).toBeNull();
   });
 
-  it("falha mostra placeholder com botão Reprocessar que chama generateReport", async () => {
+  it("falha mostra placeholder com botão Reprocessar que leva à revisão do perfil", async () => {
     mockPortal(portalFixture({ analysisStatus: "falha", analysis: undefined, insights: undefined }));
     const { default: PortalPage } = await import("./page");
     render(<PortalPage />);
     await screen.findByText("Não foi possível concluir a análise");
     fireEvent.click(screen.getByRole("button", { name: "Reprocessar" }));
     await waitFor(() => {
-      expect(generateReport).toHaveBeenCalledWith("lead-1");
+      expect(pushMock).toHaveBeenCalledWith("/admin/leads/lead-1/perfil");
     });
+  });
+
+  it("Gerar relatório no detalhe navega para a revisão do perfil sem chamar o reprocess", async () => {
+    mockPortal(portalFixture());
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+    await screen.findByText("Estruturado");
+    fireEvent.click(screen.getByRole("button", { name: "Gerar relatório" }));
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/admin/leads/lead-1/perfil");
+    });
+    expect(generateReport).not.toHaveBeenCalled();
   });
 
   it("401 mostra estado oferecendo voltar ao /admin sem dados do lead", async () => {
