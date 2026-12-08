@@ -822,6 +822,77 @@ describe("createResearcherAgent — concorrentes por perfil (CONC/T3)", () => {
     });
   });
 
+  it("remove subdomínios do site do lead das duas seções", async () => {
+    const search = vi.fn((query: string) => {
+      if (query === PROFILE_COMPETITORS_QUERY) {
+        return Promise.resolve({
+          results: [
+            makeResult("Blog", "https://blog.empresa.com.br/post"),
+            makeResult("Loja", "https://loja.empresa.com.br"),
+            makeResult("Concorrente", "https://concorrente.com.br"),
+          ],
+        });
+      }
+      return Promise.resolve({ results: [] });
+    });
+    const findSimilar = vi.fn().mockResolvedValue({
+      results: [
+        makeResult("Blog", "https://blog.empresa.com.br/outro"),
+        makeResult("Similar", "https://similar.com.br"),
+      ],
+    });
+
+    const research = await buildAgentWith(search, findSimilar).run(comPerfil());
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    const sim = research.sections.find((s) => s.key === "concorrentes_similares")!;
+    expect(conc.results.map((r) => r.url)).toEqual(["https://concorrente.com.br"]);
+    expect(sim.results.map((r) => r.url)).toEqual(["https://similar.com.br"]);
+    for (const url of [
+      "https://blog.empresa.com.br/post",
+      "https://loja.empresa.com.br",
+      "https://blog.empresa.com.br/outro",
+    ]) {
+      expect(research.sources).not.toContain(url);
+    }
+  });
+
+  it("reserva 2 buscas para concorrentes e findSimilar não cai em orçamento esgotado", async () => {
+    const perguntas = Array.from({ length: 10 }, (_, i) => ({
+      tema: `Tema ${i}`,
+      pergunta: `Pergunta ${i}?`,
+      query: `query perfil ${i} 2026`,
+    }));
+    const search = vi.fn(() => Promise.resolve({ results: [] }));
+    const findSimilar = vi.fn(() => Promise.resolve({ results: [] }));
+
+    const exa = {
+      search,
+      findSimilar,
+    } as unknown as Pick<Exa, "search"> & Partial<Pick<Exa, "findSimilar">>;
+    const agent = createResearcherAgent({
+      exa,
+      llm: {} as never,
+      generate: makeGenerate({
+        plan: () => ({ ...PLANO_PADRAO, perguntas }),
+        gaps: () => ({ ...LACUNAS_PADRAO, novas_buscas: [] }),
+      }) as never,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      limits: { maxSearches: 14, round1Queries: 10 },
+      log: () => {},
+    });
+
+    const research = await agent.run(comPerfil());
+
+    const sim = research.sections.find((s) => s.key === "concorrentes_similares")!;
+    expect(sim.status).toBe("ok");
+    expect(findSimilar).toHaveBeenCalledTimes(1);
+    expect(search.mock.calls.length + findSimilar.mock.calls.length).toBe(14);
+    expect(
+      research.aprofundamento!.consultas.filter((c) => c.rodada === 1),
+    ).toHaveLength(14 - 3 - 2);
+  });
+
   it("com orçamento esgotado não chama findSimilar e registra a seção de erro", async () => {
     const search = vi.fn().mockResolvedValue({ results: [] });
     const findSimilar = vi.fn().mockResolvedValue({ results: [] });

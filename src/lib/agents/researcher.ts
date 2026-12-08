@@ -481,10 +481,17 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       const perfilCompetidores = perfil;
       const siteEmpresa = perfilCompetidores?.site ?? payload.empresa.site ?? null;
       const hostEmpresa = siteEmpresa ? siteHost(siteEmpresa) : null;
+      // `findSimilar` só roda com perfil e site; nesse caso addCompetitors
+      // consome 2 buscas e as rodadas não podem levar a última.
+      const reservaConcorrentes = perfilCompetidores && siteEmpresa ? 2 : 1;
 
       // A própria empresa nunca é concorrente: vale para as duas seções.
-      const isLeadHost = (url: string): boolean =>
-        hostEmpresa !== null && siteHost(url) === hostEmpresa;
+      // Subdomínios (blog., www.) do site do lead também são a própria empresa.
+      const isLeadHost = (url: string): boolean => {
+        if (hostEmpresa === null) return false;
+        const host = siteHost(url);
+        return host !== null && (host === hostEmpresa || host.endsWith(`.${hostEmpresa}`));
+      };
 
       const dropLeadHost = (results: ResearchResult[]): ResearchResult[] =>
         hostEmpresa === null ? results : results.filter((result) => !isLeadHost(result.url));
@@ -688,7 +695,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         sanitizePlannedQueries(plan.perguntas, limits.round1Queries),
         payload.empresa.nome,
         identidade.status,
-      ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches - 1));
+      ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches - reservaConcorrentes));
 
       const [, ...round1Outcomes] = await Promise.all([
         addCompetitors(),
