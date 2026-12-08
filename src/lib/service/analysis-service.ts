@@ -41,6 +41,17 @@ export class AnalysisServiceError extends Error {
  */
 export const ARSENAL_SKIP_AFTER_MS = 420_000;
 
+/**
+ * Orçamento do pesquisador nas refações pedidas pelo juiz. A primeira pesquisa
+ * já pode ter gasto 120 s do job; repetir esse teto em cada refação empurra o
+ * job para além do orçamento do Arsenal. A refação usa 60 s e uma única rodada
+ * de aprofundamento (sem novas buscas na segunda rodada).
+ */
+export const RESEARCH_RETRY_LIMITS = {
+  deadlineMs: 60_000,
+  round2Queries: 0,
+} as const;
+
 export interface SendReportEmailParams {
   to: string;
   subject: string;

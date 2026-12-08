@@ -109,16 +109,20 @@ vi.mock("@/lib/repository/analysis-queue-repo", () => ({
   }),
 }));
 
-vi.mock("@/lib/service/analysis-service", () => ({
-  createAnalysisService: (deps: unknown) => {
-    capturedDeps.value = deps;
-    return {
-      enqueue: vi.fn(),
-      processNext: mockProcessNext,
-      failStale: mockFailStale,
-    };
-  },
-}));
+vi.mock("@/lib/service/analysis-service", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/service/analysis-service")>();
+  return {
+    ...actual,
+    createAnalysisService: (deps: unknown) => {
+      capturedDeps.value = deps;
+      return {
+        enqueue: vi.fn(),
+        processNext: mockProcessNext,
+        failStale: mockFailStale,
+      };
+    },
+  };
+});
 
 vi.mock("@/lib/agents/llm", () => ({
   getJudgeSettings: mockGetJudgeSettings,
@@ -574,6 +578,28 @@ describe("POST /api/analysis-worker", () => {
       expect.objectContaining({ llm: expect.anything() }),
     );
     expect(agentMocks.run).toHaveBeenLastCalledWith({}, options);
+  });
+
+  it("a refação do juiz cria o pesquisador com orçamento reduzido (B5)", async () => {
+    agentMocks.createResearcherAgent.mockClear();
+    agentMocks.run.mockClear();
+
+    const { POST } = await import("./route");
+    await POST(makeRequest());
+
+    const deps = capturedDeps.value as {
+      orchestrator: { research: (payload: unknown, options?: unknown) => Promise<unknown> };
+    };
+
+    await deps.orchestrator.research({});
+    await deps.orchestrator.research({}, { feedback: { tentativa: 2 } });
+
+    const calls = agentMocks.createResearcherAgent.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[0]?.[0]).not.toHaveProperty("limits");
+    expect(calls[1]?.[0]).toMatchObject({
+      limits: { deadlineMs: 60_000, round2Queries: 0 },
+    });
   });
 
   describe("perfil do negócio no payload", () => {
