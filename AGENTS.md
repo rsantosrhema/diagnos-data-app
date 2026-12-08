@@ -12,11 +12,12 @@ This file is the **system prompt** for any code agent (OpenCode, Claude Code, Cu
 
 The product flow is:
 
-1. **Landing page** - the visitor fills the lead form (name, company, phone, email, role, país) and is redirected straight to the screener. Duplicate emails reuse the existing pending lead; a completed email is rejected (409).
-2. **Multi-step form** - the lead answers a contract-driven questionnaire (company profile + 10 DAMA-DMBOK2 dimensions + 1 commercial question + consent). Each dimension has 5 levels (1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado).
+1. **Landing page** - the visitor fills the lead form (name, company, phone, email, role, país com bandeira, estado/província e cidade pesquisáveis para ~250 países) and is redirected straight to the screener. Duplicate emails reuse the existing pending lead; a completed email is rejected (409). O rodapé exibe a atribuição das localidades (ODbL) e `/creditos` lista as fontes (IBGE, dr5hn/ODbL, flag-icons).
+2. **Multi-step form** - the lead answers a contract-driven questionnaire (company profile + 10 DAMA-DMBOK2 dimensions + 1 commercial question + consent). Na etapa de perfil o lead também descreve em uma frase o que vende e para quem (30–1500 caracteres), informa o site e, se a empresa for do Brasil, o CNPJ (numérico ou alfanumérico). Each dimension has 5 levels (1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado).
 3. **Deterministic scoring** - the answers are scored with a fixed formula (weighted aggregate), producing a score band and per-dimension levels. No LLM is involved in the screener.
-4. **Persistence** - the lead, the raw answers, and the computed diagnostic are stored in **Supabase**. No PDF is generated at this point.
-5. **On-demand report** - the **commercial manager**, via the admin panel (`/admin`), clicks "Gerar relatório" for a lead; the analysis pipeline (agents + PDF + email via Resend) runs in the background worker.
+4. **Persistence** - the lead (incluindo frase, site, CNPJ e estado/subdivisão), the raw answers, and the computed diagnostic are stored in **Supabase**. No PDF is generated at this point.
+5. **Business profile (enrichment)** - before any report, the manager reviews a structured profile of the business (`/admin/leads/{leadId}/perfil`). It is generated from the lead's frase/site/CNPJ (BrasilAPI for CNPJ, Exa `getContents` for the site, one LLM call via `getStageLlmModel("profile")`) with a verified `identidade` (status, confiança, justificativa, alertas). O gerente edita, corrige site/CNPJ do lead, regera e confirma; lead legado (sem frase, site e CNPJ) fica `origem: legado`/`insuficiente` e pode ser preenchido à mão ou gerado sem perfil. O perfil confirmado é congelado em `business_profiles.perfil_confirmado` e anexado ao `AgentPayload` em memória pelo worker — nunca em `assessment_responses`.
+6. **On-demand report** - the **commercial manager**, via the admin panel (`/admin`), clicks "Gerar relatório", which opens the profile review; only a confirmed profile (or an explicit "Gerar sem perfil") lets `generateReport` enqueue the job. The analysis pipeline (researcher + judge + analyst + writer + Arsenal comercial + PDF + email via Resend) runs in the background worker.
 
 The questionnaire content is data-driven: it lives in `docs/snapshot-maturidade-dados.json` and is typed/loaded via a Zod-validated contract in `src/lib/screener/contract.ts`. Changing questions, weights, or score bands is a data change, not a redeploy.
 
@@ -62,30 +63,38 @@ diagnos-data-app/
 ├── src/                          # Next.js application
 │   ├── app/
 │   │   ├── page.tsx              # Landing / lead registration (redirects to /diagnostico)
+│   │   ├── creditos/             # Página de créditos e licenças (IBGE, dr5hn/ODbL, flag-icons)
 │   │   ├── diagnostico/          # Multi-step screener form
 │   │   │   ├── page.tsx
 │   │   │   └── page.test.tsx
-│   │   ├── admin/                # Manager panel (lead list + report generation)
+│   │   ├── admin/                # Manager panel (lead list, profile review, report generation)
+│   │   │   └── leads/[leadId]/perfil/  # Revisão do perfil do negócio antes do relatório
 │   │   └── api/
 │   │       ├── leads/            # (internal) create lead
+│   │       ├── localidades/      # (internal) subdivisões e cidades de qualquer país
 │   │       ├── screener/         # (internal) screener submission
 │   │       ├── analysis-worker/  # (internal) analysis queue worker (agents + PDF + email)
-│   │       ├── public-proxy/     # proxy routes (screener, leads)
-│   │       ├── admin/            # admin internal routes (analysis, scoring-config)
-│   │       └── admin-proxy/      # admin proxy routes
-│   ├── components/               # shared React components (logo, wave divider)
+│   │       ├── public-proxy/     # proxy routes (screener, leads, localidades)
+│   │       ├── admin/            # admin internal routes (analysis, scoring-config, business-profile)
+│   │       └── admin-proxy/      # admin proxy routes (inclui business-profile)
+│   ├── components/               # shared React components (logo, wave divider, admin editor)
 │   ├── lib/
-│   │   ├── agents/               # LLM agents (research, analyst, writer); commercial*.ts = Arsenal Comercial
-│   │   ├── api/                  # typed client functions (submitLead, submitScreener, ...)
+│   │   ├── agents/               # LLM agents (profile, research, analyst, writer, judge); commercial*.ts = Arsenal
+│   │   ├── api/                  # typed client functions (submitLead, submitScreener, business profile, localidades)
 │   │   ├── auth/                 # internal-key verification, proxy, manager guard
+│   │   ├── business-profile/     # schema Zod do perfil e montagem da entrada dos agentes
 │   │   ├── dto/                  # safe response shapes
 │   │   ├── email/                # Resend email sending (report)
-│   │   ├── http/                 # client IP helpers
+│   │   ├── geo/                  # lista de ~250 países (dados gerados + bandeiras)
+│   │   ├── http/                 # client IP helpers, dispatch do worker
+│   │   ├── integrations/         # BrasilAPI (CNPJ) e conteúdo do site via Exa
+│   │   ├── localidades/          # UFs brasileiras (IBGE é consultado pelo service)
 │   │   ├── report/               # concrete PDF generator (@react-pdf/renderer)
-│   │   ├── repository/           # Supabase data access (lead, assessment, insights, queue)
+│   │   ├── repository/           # Supabase data access (lead, assessment, insights, queue, business profile)
 │   │   ├── schemas/              # Zod schemas (boundaries)
 │   │   ├── screener/             # contract type; scoring; agent payload builder
-│   │   ├── service/              # business logic (lead, screen, admin, analysis)
+│   │   ├── service/              # business logic (lead, screen, admin, analysis, business profile, localidades)
+│   │   ├── validation/           # validadores puros de CNPJ e site
 │   │   └── supabase/             # server/client Supabase clients
 │   └── middleware.ts             # rate limiting for public-proxy endpoints
 ├── supabase/                     # SQL migrations + validation scripts
@@ -108,35 +117,43 @@ The screener is the heart of the system. It is fully deterministic and lives und
 
 ### 4.2 Public entry (`src/app/diagnostico/page.tsx`)
 
-- Multi-step wizard: info (company profile) → dimensions (10) → commercial (1) → consent.
-- Lead identity (name/email/company/leadId) is hydrated from `sessionStorage` (`diagnos_lead`, written by the landing form via `src/lib/lead-storage.ts`); answers are persisted to `localStorage` as draft (anti-abandonment).
+- Multi-step wizard: info (company profile + frase do negócio, site e CNPJ) → dimensions (10) → commercial (1) → consent.
+- Lead identity (name/email/company/leadId/país) is hydrated from `sessionStorage` (`diagnos_lead`, written by the landing form via `src/lib/lead-storage.ts`); answers — including frase, site e CNPJ — are persisted to `localStorage` as draft (anti-abandonment).
 - On submit it calls `submitScreener` (`src/lib/api/client.ts`) which POSTs to `/api/public-proxy/screener`.
 
 ### 4.3 Submission pipeline (`src/app/api/screener/route.ts` + `src/lib/service/screen-service.ts`)
 
 ```
 client → /api/public-proxy/screener → (injects x-internal-api-key) → /api/screener
-  → validate body (screenerSubmissionSchema, Zod)
+  → validate body (screenerSubmissionSchema, Zod: businessDescription 30–1500, companySite normalizado, cnpj opcional)
   → screenService.submitScreener:
       1. honeypot check   (website filled → silently ok)
       2. resolve lead (by leadId from sessionStorage, fallback by email)
       3. block resubmission (existing assessment → 409)
-      4. compute scores (src/lib/screener/scoring.ts)
-      5. build agent payload (src/lib/screener/agent-payload.ts)   [consumed later by analysis agents]
-      6. persist assessment response + diagnostic (Supabase), lead → status `concluido`
+      4. enforce CNPJ: obrigatório para lead BR; 400 se lead não-BR enviar CNPJ
+      5. compute scores (src/lib/screener/scoring.ts)
+      6. build agent payload (src/lib/screener/agent-payload.ts)   [consumed later by analysis agents]
+         empresa ganha descricao_negocio, site, cnpj e estado_nome (código em `estado`)
+      7. persist business fields (leads.business_description/company_site/cnpj), assessment response
+         + diagnostic (Supabase), lead → status `concluido`
       → { ok: true }   (no PDF, no email — report is generated on demand)
 ```
 
-### 4.4 Report generation (on demand, manager-driven)
+### 4.4 Report generation (on demand, manager-driven, in two steps)
 
-- Manager logs into `/admin` (Supabase Auth) and clicks "Gerar relatório" on a lead row.
-- `POST /api/admin-proxy/analysis/reprocess` → `/api/admin/analysis/reprocess` → `adminService.generateReport` validates the lead (status `concluido`/`analisado`/`falha`/`analise_pendente` + has diagnostic) and enqueues a job in the pgmq queue `analysis_jobs`.
-- The worker (`/api/analysis-worker`, triggered by Vercel cron every 5 min with `CRON_SECRET`) pops the job, runs the agent pipeline (`src/lib/agents/`: researcher via Exa, judge (rubrica `docs/agents/skills/juiz-mercado.md`, até `LLM_JUDGE_MAX_RETRIES` refações), analyst + writer via LLM), persists to `market_insights` (including `research_review`), generates the enriched PDF (`src/lib/report/report-generator.ts`) and emails it to the manager (`src/lib/email/send-report.ts`, Resend). The researcher uses `resolveResearchLocale` (`src/lib/agents/research-locale.ts`) to search in the lead company's predominant language and country; the report itself remains in Brazilian Portuguese (pt-BR).
-- The researcher runs the deep-research methodology from `docs/agents/skills/deep-research.md` (with an embedded fallback methodology when the file is unavailable).
-- Identity is confirmed before any fact is attributed: company name + segment + location, recorded as `identidade.status` (`confirmada` / `provavel` / `nao_encontrada`); the corporate e-mail domain is a weak signal only and never becomes a search term.
-- Fixed limits per researcher execution: at most **14 Exa searches**, **3 LLM calls** and **120 s**. Hitting a limit degrades safely (`encerramento`: `completo`, `orcamento_esgotado`, `tempo_esgotado`, `falha_llm`) without failing the pipeline.
-- Findings reach the analyst with sources filtered against the URLs actually returned by Exa.
-- After the writer, the worker also runs the commercial agent (`src/lib/agents/commercial.ts`, skill SPIN + catalog) and persists the result in `market_insights.arsenal`; the PDF carries 3 extra Arsenal Comercial pages after the diagnostic ones. If the commercial agent fails, the report still goes out without the Arsenal pages.
+- Manager logs into `/admin` (Supabase Auth). "Gerar relatório" (na lista ou no detalhe do lead) navega para `/admin/leads/{leadId}/perfil` e **não** enfileira o pipeline.
+- **Passo 1 — perfil do negócio** (`src/lib/service/business-profile-service.ts`; rotas internas `/api/admin/business-profile/*`, proxies `/api/admin-proxy/business-profile/*`):
+  - Abrir a página sem perfil dispara uma geração síncrona com orçamento de 60 s: BrasilAPI para o CNPJ (6 s; `qsa` é descartado), Exa `getContents` do site (15 s; persiste só título e contagem) e exatamente uma chamada de LLM `getStageLlmModel("profile")`.
+  - Regras determinísticas limitam o que o LLM sugere: `identidade.status` (`confirmada`/`provavel`/`divergente`/`insuficiente`), `confirmada` exige ≥ 2 fontes coerentes, UF/município divergentes ou situação cadastral ≠ ATIVA viram alerta e teto `provavel`; lead sem frase, site e CNPJ fica `origem: legado` com identidade `insuficiente` (sem chamadas externas).
+  - O gerente edita todos os campos (`PUT .../[leadId]`), corrige site/CNPJ do lead (`PUT .../[leadId]/inputs`, inclusive em lead legado) e regera (`generate` com `regenerate: true`, que descarta edições). Geração concorrente responde 409.
+  - `POST .../confirm` grava `perfil_confirmado` (editado ?? gerado), autoria, `modelo_negocio`/`pais`/`uf`/`municipio`, registra o log `perfil_confirmado` e chama `adminService.generateReport`.
+- `adminService.generateReport` recusa com 409 ("Confirme o perfil do negócio antes de gerar o relatório") qualquer lead sem perfil `confirmado` — inclusive quando chamado por `/api/admin/analysis/reprocess`. `sem_perfil = true` só existe quando o gerente escolhe "Gerar sem perfil". Com o perfil confirmado, valida status/diagnóstico e enfileira o job na pgmq `analysis_jobs`.
+- The worker (`/api/analysis-worker`, triggered by Vercel cron every 5 min with `CRON_SECRET`) loga os IDs de modelo por etapa (`research`, `analyst`, `writer`, `commercial`, `judge`), anexa o perfil confirmado ao `AgentPayload.perfil_negocio` (só quando `status = confirmado` e `sem_perfil = false`; caso contrário segue no caminho legado), roda o pipeline (`src/lib/agents/`: researcher via Exa, judge (rubrica `docs/agents/skills/juiz-mercado.md`, até `LLM_JUDGE_MAX_RETRIES` refações), analyst + writer via LLM), persiste em `market_insights` (incluindo `research_review`), gera o PDF enriquecido (`src/lib/report/report-generator.ts`) e envia por email ao gerente (`src/lib/email/send-report.ts`, Resend). The researcher uses `resolveResearchLocale` (`src/lib/agents/research-locale.ts`) para buscar no idioma predominante e país da empresa do lead; o relatório permanece em pt-BR.
+- O pesquisador roda a metodologia de deep research de `docs/agents/skills/deep-research.md` (com fallback embutido). Com perfil `confirmada`/`provavel`, a identidade vem do perfil (`origem: "perfil"`) e as buscas de identidade/domínio não rodam; a baseline são exatamente 3 buscas sobre o mercado do cliente (`mercado`, `uso_dados`, `indicadores`, montadas de `modelo_negocio_detalhe`, `clientes_alvo` e até 2 `palavras_chave_mercado`), nunca faturamento/porte. Concorrentes por perfil usam `concorrentesPerfil` + `findSimilar` quando o cliente Exa oferece.
+- Limites fixos por execução do pesquisador: no máximo **14 buscas Exa**, **3 chamadas de LLM** e **120 s**. Estourar um limite degrada com segurança (`encerramento`: `completo`, `orcamento_esgotado`, `tempo_esgotado`, `falha_llm`) sem derrubar o pipeline.
+- Achados chegam ao analista com fontes filtradas contra as URLs realmente devolvidas pelo Exa.
+- O analista separa `contexto_concorrentes` (concorrentes diretos: mesmo modelo de negócio e público) de `referencias_mercado` (líderes/similares de outro porte, região ou modelo adjacente), removendo o próprio lead das duas listas; PDF e portal mostram os dois grupos ("Concorrentes diretos" e "Referências de mercado").
+- Depois do redator, o worker roda o agente comercial (`src/lib/agents/commercial.ts`, skill SPIN + catálogo) e persiste em `market_insights.arsenal`; o PDF leva 3 páginas extras de Arsenal Comercial após o diagnóstico. Se o agente comercial falhar, o relatório sai sem as páginas do Arsenal.
 
 ---
 
@@ -191,12 +208,33 @@ INTERNAL_API_KEY=
 # Vercel Cron secret sent by the scheduler to /api/analysis-worker.
 CRON_SECRET=
 
+# Pipeline de agentes: um modelo por etapa (Command Code; mesmo LLM_BASE_URL/LLM_API_KEY).
+# Vazia ou ausente cai em LLM_MODEL (default deepseek/deepseek-v4.1-flash).
+LLM_MODEL=deepseek/deepseek-v4.1-flash
+LLM_PROFILE_MODEL=deepseek/deepseek-v4.1-flash
+LLM_RESEARCH_MODEL=deepseek/deepseek-v4.1-flash
+LLM_ANALYST_MODEL=minimax/minimax-m4
+LLM_WRITER_MODEL=deepseek/deepseek-v4.1-flash
+
 # Agente juiz da pesquisa (server-only). Esforço padrão high; refações padrão 2.
-LLM_JUDGE_MODEL=
+LLM_JUDGE_MODEL=meta/muse-ember
 LLM_JUDGE_REASONING_EFFORT=high
 LLM_JUDGE_MAX_RETRIES=2
 LLM_JUDGE_ENABLED=true
 ```
+
+Modelo por etapa (`src/lib/agents/llm.ts`: `getStageModelId(stage)` / `getStageLlmModel(stage)`):
+
+| Etapa (`stage`) | Variável | Default | Recomendado |
+| --- | --- | --- | --- |
+| `profile` | `LLM_PROFILE_MODEL` | `LLM_MODEL` | `deepseek/deepseek-v4.1-flash` |
+| `research` | `LLM_RESEARCH_MODEL` | `LLM_MODEL` | `deepseek/deepseek-v4.1-flash` |
+| `analyst` | `LLM_ANALYST_MODEL` | `LLM_MODEL` | `minimax/minimax-m4` |
+| `writer` | `LLM_WRITER_MODEL` | `LLM_MODEL` | `deepseek/deepseek-v4.1-flash` |
+| `judge` | `LLM_JUDGE_MODEL` | `LLM_MODEL` | `meta/muse-ember` |
+| `commercial` | — (usa `LLM_MODEL`) | `deepseek/deepseek-v4.1-flash` | `deepseek/deepseek-v4.1-flash` |
+
+String vazia conta como ausente. O worker loga `research=… analyst=… writer=… commercial=… judge=…` no início de cada execução; a geração do perfil grava o modelo usado em `business_profiles.modelo`.
 
 `NEXT_PUBLIC_*` vars are bundled into client JS — NEVER put secrets there.
 

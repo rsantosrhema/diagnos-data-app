@@ -244,7 +244,7 @@ T8
 - `Object.keys(QUERY_TEMPLATES.pt)` não contém `faturamento` nem `porte`.
 
 **Done when**:
-- [ ] `grep -rn "\.faturamento(\|\.porte(" src` vazio; test cases passando
+- [x] `grep -rn "\.faturamento(\|\.porte(" src` vazio; test cases passando
 
 **Tests**: unit
 **Gate**: quick

@@ -442,7 +442,7 @@ T15
 **Requirement**: PERF-21
 
 **Done when**:
-- [ ] Texto descreve: campos novos no formulário, perfil, revisão, concorrentes diretos × referências, modelos por etapa, localização
+- [x] Texto descreve: campos novos no formulário, perfil, revisão, concorrentes diretos × referências, modelos por etapa, localização
 
 **Tests**: none
 **Gate**: build
