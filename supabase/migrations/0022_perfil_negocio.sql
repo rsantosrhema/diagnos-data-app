@@ -17,3 +17,16 @@ alter table public.leads add constraint leads_company_site_len_check
 alter table public.leads drop constraint if exists leads_cnpj_format_check;
 alter table public.leads add constraint leads_cnpj_format_check
   check (cnpj is null or cnpj ~ '^[0-9A-Z]{12}[0-9]{2}$');
+
+-- 2. Subdivisão de qualquer país (localizacao-formulario)
+-- leads_state_uf_check (0018) restringia state às 27 UFs e impediria a
+-- subdivisão de qualquer país; o check de formato abaixo a substitui.
+alter table public.leads drop constraint if exists leads_state_uf_check;
+alter table public.leads add column if not exists state_name text;
+alter table public.leads drop constraint if exists leads_state_name_len_check;
+alter table public.leads add constraint leads_state_name_len_check
+  check (state_name is null or char_length(state_name) <= 120);
+alter table public.leads drop constraint if exists leads_state_only_br_check;
+alter table public.leads drop constraint if exists leads_state_format_check;
+alter table public.leads add constraint leads_state_format_check
+  check (state is null or state ~ '^[A-Z0-9]{1,10}$');

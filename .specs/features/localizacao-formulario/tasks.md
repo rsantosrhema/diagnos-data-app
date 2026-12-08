@@ -195,7 +195,7 @@ T18
 **Requirement**: LOC-20, LOC-23
 
 **Done when**:
-- [ ] Bloco escrito literalmente; leads BR existentes continuam válidos (UF casa o padrão)
+- [x] Bloco escrito literalmente; leads BR existentes continuam válidos (UF casa o padrão)
 
 **Tests**: none
 **Gate**: build
