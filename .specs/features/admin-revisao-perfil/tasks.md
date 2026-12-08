@@ -192,7 +192,7 @@ T15
 - Erro inesperado → 500 `{ error: "Erro interno" }` sem stack.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
