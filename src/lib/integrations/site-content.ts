@@ -24,7 +24,8 @@ const MAX_TITLE_CHARS = 200;
 const SEPARATOR = "\n---\n";
 // SSRF: o Exa faz o crawl, mas nunca aceitamos apontar para host interno ou
 // porta não padrão — o site do lead é sempre um domínio público (https).
-const INTERNAL_HOST_SUFFIXES = /\.(lan|corp|home|local|internal|localhost)$/i;
+// .local/.internal/localhost já são recusados por normalizeCompanySite.
+const INTERNAL_HOST_SUFFIXES = /\.(lan|corp|home)$/i;
 
 function hasNonStandardPort(input: string): boolean {
   try {

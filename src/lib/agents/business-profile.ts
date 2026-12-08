@@ -1,3 +1,5 @@
+import "server-only";
+
 import { z } from "zod";
 import type { LanguageModel } from "ai";
 import {
