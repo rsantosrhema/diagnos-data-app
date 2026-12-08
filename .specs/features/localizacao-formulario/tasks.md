@@ -429,7 +429,7 @@ T18
 - Rodapé tem link `href="/creditos"`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
@@ -496,7 +496,7 @@ T18
 - BR → rótulo com a UF, igual ao atual.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
