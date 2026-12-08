@@ -15,12 +15,6 @@ export function isQueryLanguage(value: string): value is QueryLanguage {
 }
 
 export interface QueryTemplate {
-  /** @deprecated Só lê pesquisas antigas; o pesquisador usa `mercado` desde MERC/T5. */
-  segmento(segmento: string | null, pais: string): string;
-  /** @deprecated Só lê pesquisas antigas; o pesquisador não busca faixas de faturamento desde MERC/T5. */
-  faturamento(faturamento: string | null, pais: string): string;
-  /** @deprecated Só lê pesquisas antigas; o pesquisador não busca faixas de porte desde MERC/T5. */
-  porte(funcionarios: string | null, pais: string): string;
   concorrentes(input: { nome: string; cidade: string | null; pais: string }): string;
   empresasLideres(input: { segmento: string | null; cidade: string | null; pais: string }): string;
   concorrentesPerfil(input: {
@@ -33,10 +27,6 @@ export interface QueryTemplate {
   mercado(assunto: string, pais: string, ano: number): string;
   usoDados(assunto: string, termos: string | null): string;
   indicadores(assunto: string, publico: string | null): string;
-}
-
-function withPais(phrase: string, pais: string): string {
-  return `${phrase} — ${pais}`;
 }
 
 function local(cidade: string | null, pais: string): string {
@@ -55,25 +45,6 @@ function competitors(
 
 export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
   pt: {
-    segmento: (segmento, pais) =>
-      withPais(
-        `Problemas de maturidade de dados no segmento ${segmento ?? "de mercado"}`,
-        pais,
-      ),
-    faturamento: (faturamento, pais) =>
-      withPais(
-        faturamento
-          ? `Desafios de gestão de dados para empresas com faturamento ${faturamento}`
-          : "Desafios de gestão de dados para empresas por faixa de faturamento",
-        pais,
-      ),
-    porte: (funcionarios, pais) =>
-      withPais(
-        funcionarios
-          ? `Problemas de dados em empresas de ${funcionarios} funcionários`
-          : "Problemas de dados em empresas por porte de funcionários",
-        pais,
-      ),
     concorrentes: ({ nome, cidade, pais }) =>
       competitors(nome, cidade, pais, "concorrentes"),
     empresasLideres: ({ segmento, cidade, pais }) =>
@@ -88,22 +59,6 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
       `principais indicadores (KPIs) de desempenho em ${assunto}${publico ? ` para ${publico}` : ""}`,
   },
   en: {
-    segmento: (segmento, pais) =>
-      withPais(`Data maturity challenges in the ${segmento ?? "market"} segment`, pais),
-    faturamento: (faturamento, pais) =>
-      withPais(
-        faturamento
-          ? `Data management challenges for companies with revenue ${faturamento}`
-          : "Data management challenges for companies by revenue range",
-        pais,
-      ),
-    porte: (funcionarios, pais) =>
-      withPais(
-        funcionarios
-          ? `Data problems in companies with ${funcionarios} employees`
-          : "Data problems in companies by employee headcount",
-        pais,
-      ),
     concorrentes: ({ nome, cidade, pais }) =>
       competitors(nome, cidade, pais, "competitors"),
     empresasLideres: ({ segmento, cidade, pais }) =>
@@ -118,22 +73,6 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
       `key performance indicators (KPIs) for ${assunto}${publico ? ` serving ${publico}` : ""}`,
   },
   es: {
-    segmento: (segmento, pais) =>
-      withPais(`Desafíos de madurez de datos en el segmento ${segmento ?? "de mercado"}`, pais),
-    faturamento: (faturamento, pais) =>
-      withPais(
-        faturamento
-          ? `Desafíos de gestión de datos para empresas con facturación ${faturamento}`
-          : "Desafíos de gestión de datos para empresas por rango de facturación",
-        pais,
-      ),
-    porte: (funcionarios, pais) =>
-      withPais(
-        funcionarios
-          ? `Problemas de datos en empresas de ${funcionarios} empleados`
-          : "Problemas de datos en empresas por número de empleados",
-        pais,
-      ),
     concorrentes: ({ nome, cidade, pais }) =>
       competitors(nome, cidade, pais, "competidores"),
     empresasLideres: ({ segmento, cidade, pais }) =>
@@ -148,22 +87,6 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
       `principales indicadores (KPIs) de desempeño en ${assunto}${publico ? ` para ${publico}` : ""}`,
   },
   fr: {
-    segmento: (segmento, pais) =>
-      withPais(`Défis de maturité des données dans le secteur ${segmento ?? "du marché"}`, pais),
-    faturamento: (faturamento, pais) =>
-      withPais(
-        faturamento
-          ? `Défis de gestion des données pour les entreprises avec un chiffre d'affaires de ${faturamento}`
-          : "Défis de gestion des données pour les entreprises par tranche de chiffre d'affaires",
-        pais,
-      ),
-    porte: (funcionarios, pais) =>
-      withPais(
-        funcionarios
-          ? `Problèmes de données dans les entreprises de ${funcionarios} employés`
-          : "Problèmes de données dans les entreprises par nombre d'employés",
-        pais,
-      ),
     concorrentes: ({ nome, cidade, pais }) =>
       competitors(nome, cidade, pais, "concurrents"),
     empresasLideres: ({ segmento, cidade, pais }) =>
@@ -178,22 +101,6 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
       `principaux indicateurs (KPI) de performance en ${assunto}${publico ? ` pour ${publico}` : ""}`,
   },
   de: {
-    segmento: (segmento, pais) =>
-      withPais(`Herausforderungen der Datenreife in der Branche ${segmento ?? "des Marktes"}`, pais),
-    faturamento: (faturamento, pais) =>
-      withPais(
-        faturamento
-          ? `Herausforderungen im Datenmanagement für Unternehmen mit Umsatz ${faturamento}`
-          : "Herausforderungen im Datenmanagement für Unternehmen nach Umsatzklasse",
-        pais,
-      ),
-    porte: (funcionarios, pais) =>
-      withPais(
-        funcionarios
-          ? `Datenprobleme in Unternehmen mit ${funcionarios} Mitarbeitern`
-          : "Datenprobleme in Unternehmen nach Mitarbeiterzahl",
-        pais,
-      ),
     concorrentes: ({ nome, cidade, pais }) =>
       competitors(nome, cidade, pais, "Wettbewerber"),
     empresasLideres: ({ segmento, cidade, pais }) =>
@@ -208,22 +115,6 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
       `wichtigste Leistungsindikatoren (KPIs) in ${assunto}${publico ? ` für ${publico}` : ""}`,
   },
   it: {
-    segmento: (segmento, pais) =>
-      withPais(`Sfide di maturità dei dati nel settore ${segmento ?? "di mercato"}`, pais),
-    faturamento: (faturamento, pais) =>
-      withPais(
-        faturamento
-          ? `Sfide di gestione dei dati per aziende con fatturato ${faturamento}`
-          : "Sfide di gestione dei dati per aziende per fascia di fatturato",
-        pais,
-      ),
-    porte: (funcionarios, pais) =>
-      withPais(
-        funcionarios
-          ? `Problemi di dati in aziende con ${funcionarios} dipendenti`
-          : "Problemi di dati in aziende per numero di dipendenti",
-        pais,
-      ),
     concorrentes: ({ nome, cidade, pais }) =>
       competitors(nome, cidade, pais, "concorrenti"),
     empresasLideres: ({ segmento, cidade, pais }) =>
@@ -238,22 +129,6 @@ export const QUERY_TEMPLATES: Readonly<Record<QueryLanguage, QueryTemplate>> = {
       `principali indicatori (KPI) di performance in ${assunto}${publico ? ` per ${publico}` : ""}`,
   },
   nl: {
-    segmento: (segmento, pais) =>
-      withPais(`Uitdagingen in datavolwassenheid in de sector ${segmento ?? "van de markt"}`, pais),
-    faturamento: (faturamento, pais) =>
-      withPais(
-        faturamento
-          ? `Uitdagingen in databeheer voor bedrijven met een omzet van ${faturamento}`
-          : "Uitdagingen in databeheer voor bedrijven per omzetklasse",
-        pais,
-      ),
-    porte: (funcionarios, pais) =>
-      withPais(
-        funcionarios
-          ? `Dataproblemen bij bedrijven met ${funcionarios} medewerkers`
-          : "Dataproblemen bij bedrijven naar aantal medewerkers",
-        pais,
-      ),
     concorrentes: ({ nome, cidade, pais }) =>
       competitors(nome, cidade, pais, "concurrenten"),
     empresasLideres: ({ segmento, cidade, pais }) =>
