@@ -225,7 +225,7 @@ T9
 - Chave desconhecida `site` → erro (strict).
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

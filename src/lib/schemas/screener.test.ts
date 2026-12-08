@@ -6,6 +6,11 @@ import { computeScores } from "@/lib/screener/scoring";
 
 const DIMS = SCREENER_CONTRACT.dimensoes;
 
+const VALID_DESCRIPTION =
+  "Vendemos software de gestão de dados para indústrias do interior de SP.";
+const VALID_SITE = "https://www.empresa.com.br";
+const VALID_CNPJ = "11222333000181";
+
 function validSubmission() {
   return {
     name: "João Silva",
@@ -21,6 +26,9 @@ function validSubmission() {
     },
     answers: DIMS.map((d) => ({ dimensionId: d.id, nivel: 3 })),
     commercialAnswer: "Até R$ 50 mil",
+    businessDescription: VALID_DESCRIPTION,
+    companySite: VALID_SITE,
+    cnpj: VALID_CNPJ,
   };
 }
 
@@ -116,6 +124,9 @@ describe("screenerSubmissionSchema", () => {
       profile: submission.profile,
       answers: submission.answers,
       commercialAnswer: submission.commercialAnswer,
+      businessDescription: submission.businessDescription,
+      companySite: submission.companySite,
+      cnpj: submission.cnpj,
     });
     expect(result.success).toBe(true);
   });
@@ -137,6 +148,160 @@ describe("screenerSubmissionSchema", () => {
     if (result.success) {
       expect(result.data.email).toBe("JOAO@CORP.COM");
     }
+  });
+});
+
+describe("screenerSubmissionSchema — campos do negócio", () => {
+  function errorsOf(input: Record<string, unknown>): Record<string, string[]> {
+    const result = screenerSubmissionSchema.safeParse(input);
+    if (result.success) return {};
+    return result.error.flatten().fieldErrors as Record<string, string[]>;
+  }
+
+  it("bloqueia frase com 29 caracteres e aceita 30 (FORM-02)", () => {
+    const short = errorsOf({
+      ...validSubmission(),
+      businessDescription: "a".repeat(29),
+    });
+    expect(short.businessDescription).toEqual(["Descreva em pelo menos 30 caracteres"]);
+
+    const exact = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      businessDescription: "a".repeat(30),
+    });
+    expect(exact.success).toBe(true);
+  });
+
+  it("aceita 1500 caracteres e rejeita 1501 (FORM-03)", () => {
+    const exact = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      businessDescription: "a".repeat(1500),
+    });
+    expect(exact.success).toBe(true);
+
+    const over = errorsOf({
+      ...validSubmission(),
+      businessDescription: "a".repeat(1501),
+    });
+    expect(over.businessDescription).toEqual(["Use no máximo 1500 caracteres"]);
+  });
+
+  it("exige businessDescription", () => {
+    const submission = validSubmission();
+    const errors = errorsOf({ ...submission, businessDescription: undefined });
+    expect(errors.businessDescription?.length).toBeGreaterThan(0);
+  });
+
+  it("sanitiza <> da frase antes de devolver (FORM-17)", () => {
+    const result = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      businessDescription: "<b>Vendemos</b> software de gestão de dados para indústrias.",
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.businessDescription).not.toMatch(/[<>]/);
+    expect(result.data.businessDescription).toBe(
+      "bVendemos/b software de gestão de dados para indústrias.",
+    );
+  });
+
+  it("normaliza companySite sem esquema para https (FORM-04, FORM-17)", () => {
+    const result = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      companySite: "empresa.com.br",
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.companySite).toBe("https://empresa.com.br");
+  });
+
+  it("normaliza companySite com esquema, maiúsculas e barra final (FORM-17)", () => {
+    const result = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      companySite: "  HTTPS://WWW.Empresa.com.br/  ",
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.companySite).toBe("https://www.empresa.com.br");
+  });
+
+  it("rejeita site inválido com a mensagem do formulário (FORM-04)", () => {
+    for (const companySite of ["localhost", "http://192.168.0.1", "intranet", ""]) {
+      const errors = errorsOf({ ...validSubmission(), companySite });
+      expect(errors.companySite?.length).toBeGreaterThan(0);
+    }
+    const errors = errorsOf({ ...validSubmission(), companySite: "localhost" });
+    expect(errors.companySite).toContain(
+      "Informe um site válido (ex.: www.suaempresa.com.br)",
+    );
+  });
+
+  it("exige companySite", () => {
+    expect(
+      errorsOf({ ...validSubmission(), companySite: undefined }).companySite?.length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("normaliza CNPJ com máscara para 14 caracteres (FORM-17)", () => {
+    const result = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      cnpj: "11.222.333/0001-81",
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.cnpj).toBe("11222333000181");
+  });
+
+  it("aceita CNPJ alfanumérico", () => {
+    const result = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      cnpj: "12.ABC.345/01DE-35",
+    });
+    expect(result.success).toBe(true);
+    if (!result.success) return;
+    expect(result.data.cnpj).toBe("12ABC34501DE35");
+  });
+
+  it("rejeita CNPJ com DV errado em issues.cnpj (FORM-10)", () => {
+    const errors = errorsOf({ ...validSubmission(), cnpj: "11222333000182" });
+    expect(errors.cnpj).toEqual(["Informe um CNPJ válido"]);
+  });
+
+  it("deixa cnpj undefined quando ausente ou vazio (FORM-06)", () => {
+    const absent = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      cnpj: undefined,
+    });
+    expect(absent.success).toBe(true);
+    if (absent.success) expect(absent.data.cnpj).toBeUndefined();
+
+    const empty = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      cnpj: "",
+    });
+    expect(empty.success).toBe(true);
+    if (empty.success) expect(empty.data.cnpj).toBeUndefined();
+  });
+
+  it("rejeita chave desconhecida (strict)", () => {
+    const result = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      site: "https://x.com.br",
+    });
+    expect(result.success).toBe(false);
+    if (result.success) return;
+    const unknown = result.error.issues.filter(
+      (issue) => issue.code === "unrecognized_keys",
+    );
+    expect(unknown).toHaveLength(1);
+  });
+
+  it("mantém website como honeypot aceito", () => {
+    const result = screenerSubmissionSchema.safeParse({
+      ...validSubmission(),
+      website: "",
+    });
+    expect(result.success).toBe(true);
   });
 });
 

@@ -40,6 +40,9 @@ function validSubmission(overrides: Partial<ScreenerSubmission> = {}): ScreenerS
     },
     answers: DIMS.map((d) => ({ dimensionId: d.id, nivel: 3 })),
     commercialAnswer: "Até R$ 50 mil",
+    businessDescription: "Vendemos software de gestão de dados para indústrias.",
+    companySite: "https://empresa.com.br",
+    cnpj: "11222333000181",
     ...overrides,
   };
 }

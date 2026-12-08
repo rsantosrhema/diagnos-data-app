@@ -1,5 +1,10 @@
 import { z } from "zod";
 import { sanitizeText } from "./lead";
+import { isValidCnpj, normalizeCnpj } from "@/lib/validation/cnpj";
+import { normalizeCompanySite } from "@/lib/validation/site-url";
+
+const SITE_ERROR = "Informe um site válido (ex.: www.suaempresa.com.br)";
+const CNPJ_ERROR = "Informe um CNPJ válido";
 
 // --- Submission payload ---
 
@@ -42,6 +47,37 @@ export const screenerSubmissionSchema = z
         size: z.string().max(100).optional(),
       })
       .optional(),
+    businessDescription: z
+      .string()
+      .trim()
+      .min(30, "Descreva em pelo menos 30 caracteres")
+      .max(1500, "Use no máximo 1500 caracteres")
+      .transform(sanitizeText),
+    companySite: z
+      .string()
+      .trim()
+      .min(1, "Informe o site da empresa")
+      .max(300)
+      .superRefine((value, ctx) => {
+        if (!normalizeCompanySite(value).ok) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: SITE_ERROR });
+        }
+      })
+      .transform((value) => {
+        const normalized = normalizeCompanySite(value);
+        return normalized.ok ? normalized.url : value;
+      }),
+    cnpj: z
+      .string()
+      .trim()
+      .max(32)
+      .optional()
+      .superRefine((value, ctx) => {
+        if (value !== undefined && value !== "" && !isValidCnpj(value)) {
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message: CNPJ_ERROR });
+        }
+      })
+      .transform((value) => (value ? normalizeCnpj(value) : undefined)),
     website: z.string().optional(), // honeypot
   })
   .strict();
