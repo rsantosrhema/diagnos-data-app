@@ -18,6 +18,13 @@ export const agentPayloadSchema = z
       pais: z.string().nullable().optional(),
       idioma: z.string().nullable().optional(),
       dominio_email: z.string().max(253).nullable().optional(),
+      descricao_negocio: z.string().max(1500).nullable().optional(),
+      site: z.string().max(300).nullable().optional(),
+      cnpj: z
+        .string()
+        .regex(/^[0-9A-Z]{12}[0-9]{2}$/)
+        .nullable()
+        .optional(),
     }),
     contexto: z.record(z.string(), z.string()),
     perfil_empresa: z.record(z.string(), z.string()),

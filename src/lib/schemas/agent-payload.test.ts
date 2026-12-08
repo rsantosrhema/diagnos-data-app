@@ -165,4 +165,69 @@ describe("agentPayloadSchema", () => {
       expect(result.success).toBe(false);
     });
   });
+
+  describe("campos do negócio (FORM-14)", () => {
+    it("aceita o payload atual sem os campos do negócio", () => {
+      const result = agentPayloadSchema.safeParse(validPayload);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.empresa.descricao_negocio).toBeUndefined();
+        expect(result.data.empresa.site).toBeUndefined();
+        expect(result.data.empresa.cnpj).toBeUndefined();
+      }
+    });
+
+    it("aceita e preserva descricao_negocio, site e cnpj", () => {
+      const parsed = parseValido(
+        payloadComLocalizacao({
+          descricao_negocio: "Vendemos alimentos para supermercados",
+          site: "https://empresa.com.br",
+          cnpj: "12ABC34501DE35",
+        }),
+      );
+      expect(parsed.empresa.descricao_negocio).toBe("Vendemos alimentos para supermercados");
+      expect(parsed.empresa.site).toBe("https://empresa.com.br");
+      expect(parsed.empresa.cnpj).toBe("12ABC34501DE35");
+    });
+
+    it("aceita descricao_negocio com 1500 caracteres e recusa 1501", () => {
+      expect(
+        agentPayloadSchema.safeParse(
+          payloadComLocalizacao({ descricao_negocio: "a".repeat(1500) }),
+        ).success,
+      ).toBe(true);
+      expect(
+        agentPayloadSchema.safeParse(
+          payloadComLocalizacao({ descricao_negocio: "a".repeat(1501) }),
+        ).success,
+      ).toBe(false);
+    });
+
+    it("aceita site com 300 caracteres e recusa 301", () => {
+      expect(
+        agentPayloadSchema.safeParse(payloadComLocalizacao({ site: "a".repeat(300) })).success,
+      ).toBe(true);
+      expect(
+        agentPayloadSchema.safeParse(payloadComLocalizacao({ site: "a".repeat(301) })).success,
+      ).toBe(false);
+    });
+
+    it("recusa cnpj fora do formato de 14 caracteres", () => {
+      expect(
+        agentPayloadSchema.safeParse(payloadComLocalizacao({ cnpj: "123" })).success,
+      ).toBe(false);
+      expect(
+        agentPayloadSchema.safeParse(payloadComLocalizacao({ cnpj: "12abc34501de35" })).success,
+      ).toBe(false);
+    });
+
+    it("aceita os três campos nulos", () => {
+      const parsed = parseValido(
+        payloadComLocalizacao({ descricao_negocio: null, site: null, cnpj: null }),
+      );
+      expect(parsed.empresa.descricao_negocio).toBeNull();
+      expect(parsed.empresa.site).toBeNull();
+      expect(parsed.empresa.cnpj).toBeNull();
+    });
+  });
 });

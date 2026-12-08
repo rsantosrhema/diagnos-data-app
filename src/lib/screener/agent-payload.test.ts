@@ -228,4 +228,41 @@ describe("buildAgentPayload", () => {
       ).toBeNull();
     });
   });
+
+  describe("campos do negócio (FORM-14)", () => {
+    it("grava descricao_negocio, site e cnpj recebidos em business", () => {
+      const payload = buildAgentPayload(
+        makeInput({
+          business: {
+            descricao: "Vendemos alimentos para supermercados",
+            site: "https://empresa.com.br",
+            cnpj: "11222333000181",
+          },
+        }),
+      );
+      expect(payload.empresa.descricao_negocio).toBe("Vendemos alimentos para supermercados");
+      expect(payload.empresa.site).toBe("https://empresa.com.br");
+      expect(payload.empresa.cnpj).toBe("11222333000181");
+    });
+
+    it("grava os três campos como null sem business", () => {
+      const payload = buildAgentPayload(makeInput());
+      expect(payload.empresa.descricao_negocio).toBeNull();
+      expect(payload.empresa.site).toBeNull();
+      expect(payload.empresa.cnpj).toBeNull();
+    });
+
+    it("valida o payload com os campos do negócio", () => {
+      const payload = buildAgentPayload(
+        makeInput({
+          business: {
+            descricao: "Vendemos alimentos para supermercados",
+            site: "https://empresa.com.br",
+            cnpj: "11222333000181",
+          },
+        }),
+      );
+      expect(agentPayloadSchema.safeParse(payload).success).toBe(true);
+    });
+  });
 });

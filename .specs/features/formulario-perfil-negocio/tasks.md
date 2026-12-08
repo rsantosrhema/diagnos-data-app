@@ -155,8 +155,8 @@ T9
 - `cnpj: "123"` → falha de schema.
 
 **Done when**:
-- [ ] Schema em `src/lib/schemas/agent-payload.ts` e tipo/builder em `src/lib/screener/agent-payload.ts` alterados juntos (mesmo commit)
-- [ ] Test cases passando
+- [x] Schema em `src/lib/schemas/agent-payload.ts` e tipo/builder em `src/lib/screener/agent-payload.ts` alterados juntos (mesmo commit)
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
