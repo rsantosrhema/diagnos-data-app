@@ -132,10 +132,30 @@ function knownSegment(segmento: string | null): string | null {
   return sanitizeQueryPart(segmento);
 }
 
+function estadoLabel(
+  payload: AgentPayload,
+  locale: ResearchLocale,
+): string | null {
+  if (locale.isBrasil) return payload.empresa.estado ?? null;
+  return payload.empresa.estado_nome ?? payload.empresa.estado ?? null;
+}
+
+function cidadeLabel(
+  payload: AgentPayload,
+  locale: ResearchLocale,
+): string | null {
+  const partes = [
+    sanitizeQueryPart(payload.empresa.cidade),
+    sanitizeQueryPart(estadoLabel(payload, locale)),
+  ].filter((parte): parte is string => Boolean(parte));
+
+  return partes.length > 0 ? partes.join(", ") : null;
+}
+
 function locationLabel(payload: AgentPayload, locale: ResearchLocale): string {
   const partes = [
     sanitizeQueryPart(payload.empresa.cidade),
-    sanitizeQueryPart(payload.empresa.estado),
+    sanitizeQueryPart(estadoLabel(payload, locale)),
     locale.paisNomeBusca,
   ].filter((parte): parte is string => Boolean(parte));
 
@@ -154,7 +174,7 @@ export function buildIdentityQuery(
     `"${nome}"`,
     segmento && segmento !== "Outro" ? sanitizeQueryPart(segmento) : null,
     sanitizeQueryPart(payload.empresa.cidade),
-    sanitizeQueryPart(payload.empresa.estado),
+    sanitizeQueryPart(estadoLabel(payload, locale)),
     locale.paisNomeBusca,
   ].filter((parte): parte is string => Boolean(parte));
 
@@ -171,7 +191,7 @@ export function buildCompetitorsQuery(
   if (!locale.isBrasil) {
     const template = QUERY_TEMPLATES[locale.idiomaBusca];
     const pais = sanitizeQueryPart(locale.paisNomeBusca) ?? locale.paisNomeBusca;
-    const cidade = sanitizeQueryPart(payload.empresa.cidade);
+    const cidade = cidadeLabel(payload, locale);
     if (status === "nao_encontrada" || !nome) {
       return template.empresasLideres({
         segmento: knownSegment(payload.empresa.segmento),
@@ -429,6 +449,8 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         segmento: payload.empresa.segmento,
         cidade: payload.empresa.cidade ?? null,
         estado: payload.empresa.estado ?? null,
+        estadoNome: payload.empresa.estado_nome ?? null,
+        pais: locale.pais,
         dominioEmail: dominio,
         dominioUso,
       };

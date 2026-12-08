@@ -49,7 +49,11 @@ const BR_REGIONAL_MARKET_COMPETITORS_QUERY =
   "principais empresas de Indústria em São Paulo, SP, Brasil — leading Indústria companies in São Paulo, SP, Brasil";
 
 function makePayloadComLocalizacao(
-  localizacao: { cidade?: string | null; estado?: string | null },
+  localizacao: {
+    cidade?: string | null;
+    estado?: string | null;
+    estado_nome?: string | null;
+  },
   empresaOverrides: Partial<AgentPayload["empresa"]> = {},
 ): AgentPayload {
   return makePayload({
@@ -1972,6 +1976,45 @@ describe("createResearcherAgent com país", () => {
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
     expect(conc.query).toBe("leading Indústria companies Toronto, Canada");
     expect(conc.query).not.toMatch(/[\n\r\u0000-\u001F]/);
+  });
+
+  it("usa o nome do estado fora do Brasil no rótulo e na identidade (LOC-26)", async () => {
+    const research = await runWith(
+      makePayload({
+        empresa: {
+          ...makePayload().empresa,
+          nome: "Acme",
+          segmento: "Indústria",
+          cidade: "La Plata",
+          estado: "B",
+          estado_nome: "Buenos Aires",
+          pais: "AR",
+        },
+      }),
+    );
+
+    const identidade = searchMock.mock.calls.find(
+      ([, options]) => (options as { category?: string }).category === "company",
+    )![0] as string;
+    expect(identidade).toBe('"Acme" Indústria La Plata Buenos Aires Argentina');
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toBe(
+      "principales empresas de Indústria La Plata, Buenos Aires, Argentina",
+    );
+  });
+
+  it("no Brasil continua usando a UF no rótulo (LOC-26)", async () => {
+    const research = await runWith(
+      makePayloadComLocalizacao(
+        { cidade: "São Paulo", estado: "SP", estado_nome: "São Paulo" },
+      ),
+    );
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toBe(
+      "principais empresas de Indústria em São Paulo, SP, Brasil — leading Indústria companies in São Paulo, SP, Brasil",
+    );
   });
 });
 
