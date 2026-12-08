@@ -1,14 +1,15 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageShell, Toolbar, SiteFooter, Icon } from "./components/PageShell";
-import { submitLead, getMunicipios, type LeadInput } from "@/lib/api/client";
+import { submitLead, type LeadInput } from "@/lib/api/client";
+import { getCities, getSubdivisions, type Subdivision } from "@/lib/api/localidades-client";
 import { CARGOS } from "@/lib/screener/contract";
-import { ESTADOS } from "@/lib/localidades/estados";
 import { LEAD_STORAGE_KEY, type StoredLead } from "@/lib/lead-storage";
 import CountrySelect from "./components/CountrySelect";
+import SearchableCombobox from "./components/SearchableCombobox";
 import type { PaisCode } from "@/lib/geo/countries";
 
 type LeadForm = LeadInput & { city: string; state: string };
@@ -23,6 +24,7 @@ const INITIAL_FORM: LeadForm = {
   pais: "BR",
   city: "",
   state: "",
+  stateName: "",
 };
 
 export default function HomePage() {
@@ -31,58 +33,123 @@ export default function HomePage() {
   const [errors, setErrors] = useState<Partial<Record<keyof LeadForm, string>>>({});
   const [status, setStatus] = useState<"idle" | "submitting" | "error">("idle");
   const [serverError, setServerError] = useState("");
-  const [municipios, setMunicipios] = useState<string[]>([]);
-  const [loadingMunicipios, setLoadingMunicipios] = useState(false);
+  const [subdivisoes, setSubdivisoes] = useState<Subdivision[]>([]);
+  const [loadingEstado, setLoadingEstado] = useState(true);
+  const [estadoFallback, setEstadoFallback] = useState(false);
+  const [cidades, setCidades] = useState<string[]>([]);
+  const [loadingCidades, setLoadingCidades] = useState(false);
   const [cityFallback, setCityFallback] = useState(false);
+  const [cityManual, setCityManual] = useState(false);
+  const latestStateRequest = useRef(0);
   const latestCityRequest = useRef(0);
 
-  async function handleStateChange(uf: string) {
-    setForm((prev) => ({ ...prev, state: uf, city: "" }));
-    setErrors((prev) => ({ ...prev, state: undefined, city: undefined }));
-    setMunicipios([]);
-    setCityFallback(false);
+  useEffect(() => {
+    const requestId = latestStateRequest.current + 1;
+    latestStateRequest.current = requestId;
+    setLoadingEstado(true);
+    setSubdivisoes([]);
+    setEstadoFallback(false);
 
-    if (!uf) {
-      setLoadingMunicipios(false);
-      return;
-    }
+    getSubdivisions(form.pais)
+      .then((lista) => {
+        if (latestStateRequest.current !== requestId) return;
+        setSubdivisoes(lista);
+        setEstadoFallback(lista.length === 0);
+      })
+      .catch(() => {
+        if (latestStateRequest.current !== requestId) return;
+        setSubdivisoes([]);
+        setEstadoFallback(true);
+      })
+      .finally(() => {
+        if (latestStateRequest.current === requestId) setLoadingEstado(false);
+      });
 
+    return () => {
+      latestStateRequest.current += 1;
+    };
+  }, [form.pais]);
+
+  async function loadCities(pais: string, estado: string) {
     const requestId = latestCityRequest.current + 1;
     latestCityRequest.current = requestId;
-    setLoadingMunicipios(true);
+    setLoadingCidades(true);
+    setCidades([]);
+    setCityFallback(false);
 
     try {
-      const cidades = await getMunicipios(uf);
+      const lista = await getCities(pais, estado);
       if (latestCityRequest.current !== requestId) return;
-      if (cidades.length === 0) {
-        setMunicipios([]);
+      if (lista.length === 0) {
         setCityFallback(true);
         return;
       }
-      setMunicipios(cidades);
-      setCityFallback(false);
+      setCidades(lista);
     } catch {
       if (latestCityRequest.current !== requestId) return;
-      setMunicipios([]);
+      setCidades([]);
       setCityFallback(true);
     } finally {
-      if (latestCityRequest.current === requestId) setLoadingMunicipios(false);
+      if (latestCityRequest.current === requestId) setLoadingCidades(false);
     }
+  }
+
+  function handleStateChange(codigo: string) {
+    const subdivisao = subdivisoes.find((item) => item.codigo === codigo);
+    latestCityRequest.current += 1;
+    setForm((prev) => ({
+      ...prev,
+      state: codigo,
+      stateName: subdivisao?.nome ?? "",
+      city: "",
+    }));
+    setErrors((prev) => ({ ...prev, state: undefined, city: undefined }));
+    setCidades([]);
+    setCityFallback(false);
+    setCityManual(false);
+    setLoadingCidades(false);
+
+    if (codigo) void loadCities(form.pais, codigo);
   }
 
   function handleCountryChange(code: PaisCode) {
     if (code === form.pais) return;
-    setForm((prev) => ({ ...prev, pais: code, state: "", city: "" }));
+    latestCityRequest.current += 1;
+    setForm((prev) => ({
+      ...prev,
+      pais: code,
+      state: "",
+      stateName: "",
+      city: "",
+    }));
     setErrors((prev) => ({
       ...prev,
       pais: undefined,
       state: undefined,
       city: undefined,
     }));
-    setMunicipios([]);
+    setSubdivisoes([]);
+    setEstadoFallback(false);
+    setLoadingEstado(true);
+    setCidades([]);
     setCityFallback(false);
-    setLoadingMunicipios(false);
+    setCityManual(false);
+    setLoadingCidades(false);
   }
+
+  function handleCityManual() {
+    latestCityRequest.current += 1;
+    setCityManual(true);
+    setCityFallback(false);
+    setCidades([]);
+    setLoadingCidades(false);
+    setForm((prev) => ({ ...prev, city: "" }));
+    setErrors((prev) => ({ ...prev, city: undefined }));
+  }
+
+  const estadoListaVazia = !loadingEstado && subdivisoes.length === 0;
+  const mostrarEstado = !estadoListaVazia;
+  const cidadeTexto = cityManual || cityFallback || estadoListaVazia;
 
   function validate(): boolean {
     const e: Partial<Record<keyof LeadForm, string>> = {};
@@ -91,7 +158,7 @@ export default function HomePage() {
     if (form.company.trim().length < 2) e.company = "Informe sua empresa";
     if (form.phone.trim().length < 8) e.phone = "Informe um telefone válido";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Informe um email válido";
-    if (form.pais === "BR" && !form.state) e.state = "Informe o estado";
+    if (!estadoListaVazia && !form.state) e.state = "Informe o estado";
     if (form.city.trim().length < 2) e.city = "Informe a cidade";
     if (!form.role) e.role = "Selecione seu cargo";
     setErrors(e);
@@ -103,13 +170,17 @@ export default function HomePage() {
     setServerError("");
     if (!validate()) return;
 
+    const stateName = subdivisoes.find((item) => item.codigo === form.state)?.nome;
+
     setStatus("submitting");
     try {
       const result = await submitLead({
         ...form,
         pais: form.pais,
         city: form.city.trim(),
-        state: form.pais === "BR" ? form.state : undefined,
+        state: form.state || undefined,
+        stateName: stateName || undefined,
+        cityManual: cityManual || undefined,
       });
       try {
         const lead: StoredLead = {
@@ -121,6 +192,7 @@ export default function HomePage() {
           pais: form.pais,
           city: form.city.trim(),
           state: form.state,
+          stateName: stateName ?? "",
         };
         sessionStorage.setItem(LEAD_STORAGE_KEY, JSON.stringify(lead));
       } catch {
@@ -213,55 +285,69 @@ export default function HomePage() {
               autoComplete="off"
             />
             {fields.map(renderField)}
-            <CountrySelect
-              id="pais"
-              value={form.pais as PaisCode | ""}
-              onChange={handleCountryChange}
-              error={errors.pais}
-            />
-            {form.pais === "BR" && (
-              <div>
-                <label htmlFor="state" className="rd-label">Estado</label>
-                <select
+            <div
+              className="grid grid-cols-1 gap-4 md:grid-cols-2"
+              data-testid="localizacao-pais-estado"
+            >
+              <CountrySelect
+                id="pais"
+                value={form.pais as PaisCode | ""}
+                onChange={handleCountryChange}
+                error={errors.pais}
+              />
+              {mostrarEstado && (
+                <SearchableCombobox
                   id="state"
-                  className={`rd-input ${errors.state ? "error" : ""}`}
+                  label="Estado / província"
+                  options={subdivisoes.map((subdivisao) => ({
+                    value: subdivisao.codigo,
+                    label: subdivisao.nome,
+                    hint: subdivisao.codigo,
+                  }))}
                   value={form.state}
-                  onChange={(e) => handleStateChange(e.target.value)}
-                >
-                  <option value="" disabled>Selecione o estado</option>
-                  {ESTADOS.map((estado) => (
-                    <option key={estado.sigla} value={estado.sigla}>
-                      {estado.sigla} — {estado.nome}
-                    </option>
-                  ))}
-                </select>
-                {errors.state && <p className="mt-1 text-xs text-[#b23a34]">{errors.state}</p>}
-              </div>
-            )}
-            <div>
-              <label htmlFor="city" className="rd-label">Cidade</label>
-              {form.pais !== "BR" || cityFallback ? (
-                <input
-                  id="city"
-                  type="text"
-                  className={`rd-input ${errors.city ? "error" : ""}`}
-                  placeholder={form.pais === "BR" ? "Sua cidade" : "Cidade da empresa"}
-                  value={form.city}
-                  onChange={(e) => update("city", e.target.value)}
+                  onChange={handleStateChange}
+                  placeholder="Selecione o estado"
+                  loading={loadingEstado}
+                  disabled={loadingEstado}
+                  error={errors.state}
+                  emptyText="Nenhum estado encontrado"
                 />
+              )}
+            </div>
+            <div>
+              {cidadeTexto ? (
+                <>
+                  <label htmlFor="city" className="rd-label">Cidade</label>
+                  <input
+                    id="city"
+                    type="text"
+                    className={`rd-input ${errors.city ? "error" : ""}`}
+                    placeholder={form.pais === "BR" ? "Sua cidade" : "Cidade da empresa"}
+                    value={form.city}
+                    onChange={(e) => update("city", e.target.value)}
+                  />
+                </>
               ) : (
-                <select
+                <SearchableCombobox
                   id="city"
-                  className={`rd-input ${errors.city ? "error" : ""}`}
+                  label="Cidade"
+                  options={cidades.map((nome) => ({ value: nome, label: nome }))}
                   value={form.city}
-                  disabled={!form.state || loadingMunicipios}
-                  onChange={(e) => update("city", e.target.value)}
+                  onChange={(nome) => update("city", nome)}
+                  placeholder="Selecione sua cidade"
+                  loading={loadingCidades}
+                  disabled={!form.state || loadingCidades}
+                  emptyText="Nenhuma cidade encontrada"
+                />
+              )}
+              {form.pais !== "BR" && !cityManual && !cityFallback && !estadoListaVazia && (
+                <button
+                  type="button"
+                  className="mt-1 text-xs text-[#4a2c7d] underline"
+                  onClick={handleCityManual}
                 >
-                  <option value="" disabled>Selecione sua cidade</option>
-                  {municipios.map((nome) => (
-                    <option key={nome} value={nome}>{nome}</option>
-                  ))}
-                </select>
+                  Minha cidade não está na lista
+                </button>
               )}
               {errors.city && <p className="mt-1 text-xs text-[#b23a34]">{errors.city}</p>}
             </div>

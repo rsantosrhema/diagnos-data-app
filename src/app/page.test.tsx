@@ -7,7 +7,6 @@ const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
 vi.mock("@/lib/api/client", () => ({
   submitLead: vi.fn(),
-  getMunicipios: vi.fn(),
   ApiError: class ApiError extends Error {
     status: number;
     constructor(message: string, status: number) {
@@ -16,6 +15,11 @@ vi.mock("@/lib/api/client", () => ({
       this.status = status;
     }
   },
+}));
+
+vi.mock("@/lib/api/localidades-client", () => ({
+  getSubdivisions: vi.fn(),
+  getCities: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -27,9 +31,24 @@ vi.mock("next/link", () => ({
     React.createElement("a", { href }, children),
 }));
 
-const MUNICIPIOS_POR_UF: Record<string, string[]> = {
-  SP: ["São Paulo", "Campinas", "Santos", "São José do Rio Preto"],
-  RJ: ["Rio de Janeiro", "Niterói", "Campos dos Goytacazes"],
+type Subdivision = { codigo: string; nome: string };
+
+const SUBDIVISOES: Record<string, Subdivision[]> = {
+  BR: [
+    { codigo: "SP", nome: "São Paulo" },
+    { codigo: "RJ", nome: "Rio de Janeiro" },
+  ],
+  AR: [
+    { codigo: "B", nome: "Buenos Aires" },
+    { codigo: "C", nome: "Cidade Autônoma de Buenos Aires" },
+  ],
+  CA: [],
+};
+
+const CIDADES: Record<string, string[]> = {
+  "BR:SP": ["São Paulo", "Campinas", "Santos", "São José do Rio Preto"],
+  "BR:RJ": ["Rio de Janeiro", "Niterói", "Campos dos Goytacazes"],
+  "AR:B": ["La Plata", "Bahía Blanca"],
 };
 
 let HomePage: React.ComponentType;
@@ -39,8 +58,15 @@ beforeEach(async () => {
   sessionStorage.clear();
 
   const api = await import("@/lib/api/client");
-  vi.mocked(api.getMunicipios).mockImplementation(async (uf: string) => MUNICIPIOS_POR_UF[uf] ?? []);
   vi.mocked(api.submitLead).mockResolvedValue({ ok: true, leadId: "lead-123" });
+
+  const localidades = await import("@/lib/api/localidades-client");
+  vi.mocked(localidades.getSubdivisions).mockImplementation(async (pais: string) =>
+    SUBDIVISOES[pais] ?? [],
+  );
+  vi.mocked(localidades.getCities).mockImplementation(async (pais: string, estado: string) =>
+    CIDADES[`${pais}:${estado}`] ?? [],
+  );
 
   const mod = await import("./page");
   HomePage = mod.default;
@@ -55,7 +81,15 @@ function getSelect(label: string): HTMLSelectElement {
 }
 
 function getPaisInput(): HTMLInputElement {
-  return screen.getByLabelText("País") as HTMLInputElement;
+  return document.getElementById("pais") as HTMLInputElement;
+}
+
+function getEstadoInput(): HTMLInputElement {
+  return document.getElementById("state") as HTMLInputElement;
+}
+
+function getCityInput(): HTMLInputElement {
+  return document.getElementById("city") as HTMLInputElement;
 }
 
 function chooseCountry(texto: string, nome: string) {
@@ -65,12 +99,18 @@ function chooseCountry(texto: string, nome: string) {
   fireEvent.click(screen.getByRole("option", { name: nome }));
 }
 
-function chooseState(uf: string) {
-  fireEvent.change(getSelect("Estado"), { target: { value: uf } });
+async function chooseState(codigo: string, nome: string) {
+  const estado = getEstadoInput();
+  fireEvent.focus(estado);
+  fireEvent.change(estado, { target: { value: codigo } });
+  fireEvent.click(screen.getByRole("option", { name: `${codigo} — ${nome}` }));
 }
 
 function chooseCity(nome: string) {
-  fireEvent.change(getSelect("Cidade"), { target: { value: nome } });
+  const cidade = getCityInput();
+  fireEvent.focus(cidade);
+  fireEvent.change(cidade, { target: { value: nome } });
+  fireEvent.click(screen.getByRole("option", { name: nome }));
 }
 
 function fillBaseForm() {
@@ -97,63 +137,71 @@ function deferred<T>() {
 }
 
 describe("HomePage - localização do lead", () => {
-  it("renderiza o select de Estado com as 27 UFs e a Cidade desabilitada", () => {
+  it("renderiza Estado como combobox e Cidade desabilitada antes do estado", async () => {
     renderPage();
 
-    const estado = getSelect("Estado");
-    const opcoes = Array.from(estado.querySelectorAll("option"));
-    expect(opcoes).toHaveLength(28);
-    expect(opcoes[0].disabled).toBe(true);
-    expect(opcoes[0].textContent).toBe("Selecione o estado");
-    expect(opcoes.some((o) => o.textContent === "SP — São Paulo")).toBe(true);
-    expect(opcoes.some((o) => o.textContent === "RJ — Rio de Janeiro")).toBe(true);
+    const estado = await screen.findByLabelText("Estado / província");
+    expect(estado.tagName).toBe("INPUT");
+    expect(estado.getAttribute("role")).toBe("combobox");
 
-    const cidade = getSelect("Cidade");
-    expect(cidade.tagName).toBe("SELECT");
+    fireEvent.focus(estado);
+    expect(screen.getByRole("option", { name: "SP — São Paulo" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "RJ — Rio de Janeiro" })).toBeTruthy();
+
+    const cidade = getCityInput();
+    expect(cidade.tagName).toBe("INPUT");
     expect(cidade.disabled).toBe(true);
-    expect(within(cidade).getByText("Selecione sua cidade")).toBeTruthy();
   });
 
-  it("carrega os municípios ao escolher SP, habilita a Cidade e preserva os acentos", async () => {
-    const api = await import("@/lib/api/client");
+  it("carrega as cidades ao escolher SP, habilita a Cidade e preserva os acentos", async () => {
+    const localidades = await import("@/lib/api/localidades-client");
     renderPage();
 
-    chooseState("SP");
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
 
-    await waitFor(() => expect(api.getMunicipios).toHaveBeenCalledWith("SP"));
-    await waitFor(() => expect(getSelect("Cidade").disabled).toBe(false));
-    expect(await screen.findByRole("option", { name: "São José do Rio Preto" })).toBeTruthy();
-    expect(getSelect("Cidade").value).toBe("");
+    await waitFor(() => expect(localidades.getCities).toHaveBeenCalledWith("BR", "SP"));
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
+
+    fireEvent.focus(getCityInput());
+    expect(screen.getByRole("option", { name: "São José do Rio Preto" })).toBeTruthy();
+    expect(getCityInput().value).toBe("");
   });
 
-  it("ao trocar a UF limpa a cidade escolhida e busca os municípios da nova UF", async () => {
-    const api = await import("@/lib/api/client");
+  it("ao trocar o estado limpa a cidade escolhida e busca as cidades do novo estado", async () => {
+    const localidades = await import("@/lib/api/localidades-client");
     renderPage();
 
-    chooseState("SP");
-    await screen.findByRole("option", { name: "Campinas" });
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
     chooseCity("Campinas");
-    expect(getSelect("Cidade").value).toBe("Campinas");
+    expect(getCityInput().value).toBe("Campinas");
 
-    chooseState("RJ");
+    await chooseState("RJ", "Rio de Janeiro");
 
-    expect(getSelect("Cidade").value).toBe("");
-    await waitFor(() => expect(api.getMunicipios).toHaveBeenCalledWith("RJ"));
-    expect(await screen.findByRole("option", { name: "Niterói" })).toBeTruthy();
+    expect(getCityInput().value).toBe("");
+    await waitFor(() => expect(localidades.getCities).toHaveBeenCalledWith("BR", "RJ"));
+    fireEvent.focus(getCityInput());
+    expect(screen.getByRole("option", { name: "Niterói" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Campinas" })).toBeNull();
   });
 
   it("vira campo de texto livre obrigatório quando a API de localidades falha", async () => {
     const api = await import("@/lib/api/client");
-    vi.mocked(api.getMunicipios).mockRejectedValue(new api.ApiError("Falha na localidade", 502));
+    const localidades = await import("@/lib/api/localidades-client");
+    vi.mocked(localidades.getCities).mockRejectedValue(
+      new api.ApiError("Falha na localidade", 502),
+    );
     renderPage();
 
+    await screen.findByLabelText("Estado / província");
     fillBaseForm();
-    chooseState("SP");
+    await chooseState("SP", "São Paulo");
 
-    await waitFor(() => expect(screen.getByLabelText("Cidade").tagName).toBe("INPUT"));
-    const cidade = screen.getByLabelText("Cidade");
-    expect((cidade as HTMLInputElement).type).toBe("text");
+    await waitFor(() => expect(getCityInput().tagName).toBe("INPUT"));
+    const cidade = screen.getByLabelText("Cidade") as HTMLInputElement;
+    expect(cidade.type).toBe("text");
 
     fireEvent.change(cidade, { target: { value: "Santos" } });
     submitForm();
@@ -166,16 +214,18 @@ describe("HomePage - localização do lead", () => {
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/diagnostico"));
   });
 
-  it("vira campo de texto livre obrigatório quando a lista de municípios vem vazia", async () => {
+  it("vira campo de texto livre obrigatório quando a lista de cidades vem vazia", async () => {
     const api = await import("@/lib/api/client");
-    vi.mocked(api.getMunicipios).mockResolvedValue([]);
+    const localidades = await import("@/lib/api/localidades-client");
+    vi.mocked(localidades.getCities).mockResolvedValue([]);
     renderPage();
 
-    chooseState("SP");
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
 
-    await waitFor(() => expect(screen.getByLabelText("Cidade").tagName).toBe("INPUT"));
-    const cidade = screen.getByLabelText("Cidade");
-    expect((cidade as HTMLInputElement).type).toBe("text");
+    await waitFor(() => expect(getCityInput().tagName).toBe("INPUT"));
+    const cidade = screen.getByLabelText("Cidade") as HTMLInputElement;
+    expect(cidade.type).toBe("text");
 
     fireEvent.change(cidade, { target: { value: "Santos" } });
     fillBaseForm();
@@ -192,6 +242,7 @@ describe("HomePage - localização do lead", () => {
     const api = await import("@/lib/api/client");
     renderPage();
 
+    await screen.findByLabelText("Estado / província");
     fillBaseForm();
     submitForm();
 
@@ -201,13 +252,14 @@ describe("HomePage - localização do lead", () => {
     expect(pushMock).not.toHaveBeenCalled();
   });
 
-  it("envia cidade e estado no cadastro e navega para o diagnóstico", async () => {
+  it("envia cidade, estado e nome do estado no cadastro e navega para o diagnóstico", async () => {
     const api = await import("@/lib/api/client");
     renderPage();
 
+    await screen.findByLabelText("Estado / província");
     fillBaseForm();
-    chooseState("SP");
-    await screen.findByRole("option", { name: "São José do Rio Preto" });
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
     chooseCity("São José do Rio Preto");
     submitForm();
 
@@ -217,18 +269,20 @@ describe("HomePage - localização do lead", () => {
           name: "João Silva",
           city: "São José do Rio Preto",
           state: "SP",
+          stateName: "São Paulo",
         }),
       ),
     );
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/diagnostico"));
   });
 
-  it("grava cidade e estado no lead da sessão após o envio", async () => {
+  it("grava cidade, estado e nome do estado no lead da sessão após o envio", async () => {
     renderPage();
 
+    await screen.findByLabelText("Estado / província");
     fillBaseForm();
-    chooseState("SP");
-    await screen.findByRole("option", { name: "Campinas" });
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
     chooseCity("Campinas");
     submitForm();
 
@@ -237,89 +291,96 @@ describe("HomePage - localização do lead", () => {
         leadId?: string;
         city?: string;
         state?: string;
+        stateName?: string;
       };
       expect(stored.leadId).toBe("lead-123");
       expect(stored.city).toBe("Campinas");
       expect(stored.state).toBe("SP");
+      expect(stored.stateName).toBe("São Paulo");
     });
   });
 
-  it("ignora a resposta atrasada de uma UF anterior", async () => {
-    const api = await import("@/lib/api/client");
+  it("ignora a resposta atrasada de um estado anterior", async () => {
+    const localidades = await import("@/lib/api/localidades-client");
     const spRequest = deferred<string[]>();
     const rjRequest = deferred<string[]>();
-    vi.mocked(api.getMunicipios).mockReset();
-    vi.mocked(api.getMunicipios)
+    vi.mocked(localidades.getCities).mockReset();
+    vi.mocked(localidades.getCities)
       .mockImplementationOnce(() => spRequest.promise)
       .mockImplementationOnce(() => rjRequest.promise);
     renderPage();
 
-    chooseState("SP");
-    await waitFor(() => expect(api.getMunicipios).toHaveBeenCalledWith("SP"));
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(localidades.getCities).toHaveBeenCalledWith("BR", "SP"));
 
-    chooseState("RJ");
-    await waitFor(() => expect(api.getMunicipios).toHaveBeenCalledWith("RJ"));
+    await chooseState("RJ", "Rio de Janeiro");
+    await waitFor(() => expect(localidades.getCities).toHaveBeenCalledWith("BR", "RJ"));
 
     rjRequest.resolve(["Rio de Janeiro", "Niterói"]);
-    expect(await screen.findByRole("option", { name: "Niterói" })).toBeTruthy();
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
+    fireEvent.focus(getCityInput());
+    expect(screen.getByRole("option", { name: "Niterói" })).toBeTruthy();
 
     spRequest.resolve(["São Paulo", "Campinas"]);
-    await waitFor(() => expect(api.getMunicipios).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(localidades.getCities).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole("option", { name: "Campinas" })).toBeNull();
     expect(screen.queryByRole("option", { name: "São Paulo" })).toBeNull();
   });
 
-  it("rejeição atrasada de uma UF anterior não ativa o texto livre nem sobrescreve a UF atual", async () => {
-    const api = await import("@/lib/api/client");
+  it("rejeição atrasada de um estado anterior não ativa o texto livre nem sobrescreve o atual", async () => {
+    const localidades = await import("@/lib/api/localidades-client");
     const spRequest = deferred<string[]>();
     const rjRequest = deferred<string[]>();
-    vi.mocked(api.getMunicipios).mockReset();
-    vi.mocked(api.getMunicipios)
+    vi.mocked(localidades.getCities).mockReset();
+    vi.mocked(localidades.getCities)
       .mockImplementationOnce(() => spRequest.promise)
       .mockImplementationOnce(() => rjRequest.promise);
     renderPage();
 
-    chooseState("SP");
-    await waitFor(() => expect(api.getMunicipios).toHaveBeenCalledWith("SP"));
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(localidades.getCities).toHaveBeenCalledWith("BR", "SP"));
 
-    chooseState("RJ");
-    await waitFor(() => expect(api.getMunicipios).toHaveBeenCalledWith("RJ"));
+    await chooseState("RJ", "Rio de Janeiro");
+    await waitFor(() => expect(localidades.getCities).toHaveBeenCalledWith("BR", "RJ"));
 
     rjRequest.resolve(["Rio de Janeiro", "Niterói"]);
-    expect(await screen.findByRole("option", { name: "Niterói" })).toBeTruthy();
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
 
     await act(async () => {
-      spRequest.reject(new Error("timeout da UF anterior"));
+      spRequest.reject(new Error("timeout do estado anterior"));
       await Promise.resolve();
     });
 
-    expect(screen.getByLabelText("Cidade").tagName).toBe("SELECT");
+    expect(getCityInput().tagName).toBe("INPUT");
+    fireEvent.focus(getCityInput());
     expect(screen.getByRole("option", { name: "Niterói" })).toBeTruthy();
     expect(screen.queryByRole("option", { name: "Campinas" })).toBeNull();
   });
 });
 
 describe("HomePage - país do lead", () => {
-  it("mostra País com Brasil selecionado e Estado/Cidade como hoje", () => {
+  it("mostra País com Brasil selecionado, Estado e Cidade como comboboxes", async () => {
     renderPage();
 
     expect(getPaisInput().value).toBe("Brasil");
-    const estado = getSelect("Estado");
-    expect(estado.querySelectorAll("option")).toHaveLength(28);
-    expect(getSelect("Cidade").tagName).toBe("SELECT");
+    expect(await screen.findByLabelText("Estado / província")).toBeTruthy();
+    expect(getCityInput().tagName).toBe("INPUT");
   });
 
-  it("escolher Canadá esconde o Estado e transforma a Cidade em texto livre vazio", async () => {
+  it("escolher Canadá sem subdivisões esconde o Estado e transforma a Cidade em texto livre vazio", async () => {
     renderPage();
 
-    chooseState("SP");
-    await screen.findByRole("option", { name: "Campinas" });
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
     chooseCity("Campinas");
 
     chooseCountry("cana", "Canadá");
 
     expect(getPaisInput().value).toBe("Canadá");
-    expect(screen.queryByLabelText("Estado")).toBeNull();
+    await waitFor(() => expect(screen.queryByLabelText("Estado / província")).toBeNull());
     const cidade = screen.getByLabelText("Cidade") as HTMLInputElement;
     expect(cidade.tagName).toBe("INPUT");
     expect(cidade.value).toBe("");
@@ -329,37 +390,42 @@ describe("HomePage - país do lead", () => {
   it("voltar para Brasil mostra o Estado de novo com a Cidade vazia", async () => {
     renderPage();
 
+    await screen.findByLabelText("Estado / província");
     chooseCountry("cana", "Canadá");
+    await waitFor(() => expect(screen.queryByLabelText("Estado / província")).toBeNull());
     fireEvent.change(screen.getByLabelText("Cidade"), { target: { value: "Toronto" } });
 
     chooseCountry("bras", "Brasil");
 
     expect(getPaisInput().value).toBe("Brasil");
-    expect(getSelect("Estado").value).toBe("");
-    expect(getSelect("Cidade").value).toBe("");
+    await screen.findByLabelText("Estado / província");
+    expect(getEstadoInput().value).toBe("");
+    expect(getCityInput().value).toBe("");
   });
 
   it("recolher o mesmo país mantém Estado e Cidade preenchidos", async () => {
     renderPage();
 
-    chooseState("SP");
-    await screen.findByRole("option", { name: "Campinas" });
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
     chooseCity("Campinas");
 
     chooseCountry("bras", "Brasil");
 
     expect(getPaisInput().value).toBe("Brasil");
-    expect(getSelect("Estado").value).toBe("SP");
-    expect(getSelect("Cidade").value).toBe("Campinas");
-    expect(screen.getByRole("option", { name: "Campinas" })).toBeTruthy();
+    expect(getEstadoInput().value).toBe("SP — São Paulo");
+    expect(getCityInput().value).toBe("Campinas");
   });
 
   it("enviar Canadá sem cidade mostra erro e não chama o servidor", async () => {
     const api = await import("@/lib/api/client");
     renderPage();
 
+    await screen.findByLabelText("Estado / província");
     fillBaseForm();
     chooseCountry("cana", "Canadá");
+    await waitFor(() => expect(screen.queryByLabelText("Estado / província")).toBeNull());
     submitForm();
 
     expect(await screen.findByText("Informe a cidade")).toBeTruthy();
@@ -371,8 +437,10 @@ describe("HomePage - país do lead", () => {
     const api = await import("@/lib/api/client");
     renderPage();
 
+    await screen.findByLabelText("Estado / província");
     fillBaseForm();
     chooseCountry("cana", "Canadá");
+    await waitFor(() => expect(screen.queryByLabelText("Estado / província")).toBeNull());
     fireEvent.change(screen.getByLabelText("Cidade"), { target: { value: "Toronto" } });
     submitForm();
 
@@ -395,9 +463,10 @@ describe("HomePage - país do lead", () => {
     const api = await import("@/lib/api/client");
     renderPage();
 
+    await screen.findByLabelText("Estado / província");
     fillBaseForm();
-    chooseState("SP");
-    await screen.findByRole("option", { name: "Campinas" });
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
     chooseCity("Campinas");
     submitForm();
 
@@ -409,3 +478,105 @@ describe("HomePage - país do lead", () => {
   });
 });
 
+describe("HomePage - leads de fora do Brasil (LOC-03..10, LOC-28)", () => {
+  it("escolhe país, estado e cidade da lista e envia state, stateName e cidade canônica", async () => {
+    const api = await import("@/lib/api/client");
+    const localidades = await import("@/lib/api/localidades-client");
+    renderPage();
+
+    await screen.findByLabelText("Estado / província");
+    fillBaseForm();
+    chooseCountry("arge", "Argentina");
+    await waitFor(() => expect(localidades.getSubdivisions).toHaveBeenCalledWith("AR"));
+    await screen.findByLabelText("Estado / província");
+    await chooseState("B", "Buenos Aires");
+    await waitFor(() => expect(localidades.getCities).toHaveBeenCalledWith("AR", "B"));
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
+    chooseCity("La Plata");
+    submitForm();
+
+    await waitFor(() =>
+      expect(api.submitLead).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pais: "AR",
+          state: "B",
+          stateName: "Buenos Aires",
+          city: "La Plata",
+        }),
+      ),
+    );
+
+    const stored = JSON.parse(sessionStorage.getItem("diagnos_lead") ?? "{}") as {
+      state?: string;
+      stateName?: string;
+    };
+    expect(stored.state).toBe("B");
+    expect(stored.stateName).toBe("Buenos Aires");
+  });
+
+  it("trocar o país limpa o estado e a cidade", async () => {
+    renderPage();
+
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
+    chooseCity("Campinas");
+
+    chooseCountry("arge", "Argentina");
+
+    expect(getEstadoInput().value).toBe("");
+    expect(getCityInput().value).toBe("");
+  });
+
+  it("oferece cidade em texto livre com cityManual fora do Brasil", async () => {
+    const api = await import("@/lib/api/client");
+    renderPage();
+
+    await screen.findByLabelText("Estado / província");
+    fillBaseForm();
+    chooseCountry("arge", "Argentina");
+    await screen.findByLabelText("Estado / província");
+    await chooseState("B", "Buenos Aires");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
+
+    fireEvent.click(screen.getByText("Minha cidade não está na lista"));
+
+    const cidade = screen.getByLabelText("Cidade") as HTMLInputElement;
+    expect(cidade.tagName).toBe("INPUT");
+    fireEvent.change(cidade, { target: { value: "Atlantis" } });
+    submitForm();
+
+    await waitFor(() =>
+      expect(api.submitLead).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pais: "AR",
+          state: "B",
+          city: "Atlantis",
+          cityManual: true,
+        }),
+      ),
+    );
+  });
+
+  it("não mostra o link de cidade manual para o Brasil", async () => {
+    renderPage();
+
+    await screen.findByLabelText("Estado / província");
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
+
+    expect(screen.queryByText("Minha cidade não está na lista")).toBeNull();
+  });
+
+  it("mantém País e Estado no mesmo grid md:grid-cols-2 e a Cidade fora dele", async () => {
+    renderPage();
+
+    await screen.findByLabelText("Estado / província");
+
+    const grid = screen.getByTestId("localizacao-pais-estado");
+    expect(grid.className).toContain("md:grid-cols-2");
+    expect(within(grid).getByLabelText("País")).toBeTruthy();
+    expect(within(grid).getByLabelText("Estado / província")).toBeTruthy();
+    expect(grid.contains(screen.getByLabelText("Cidade"))).toBe(false);
+  });
+});

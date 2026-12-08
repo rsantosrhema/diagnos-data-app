@@ -386,7 +386,7 @@ T18
 - `sessionStorage` recebe `state` e `stateName`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
