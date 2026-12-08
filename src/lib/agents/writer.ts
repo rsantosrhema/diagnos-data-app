@@ -1,6 +1,7 @@
 import { insightsBriefSchema, type InsightsBrief, type MarketAnalysis } from "./types";
 import { sanitizeUntrusted } from "./sanitize";
 import { generateValidatedJson } from "./llm-json";
+import { usableProfile } from "./research-queries";
 import { normalizeInsights, type InsightPriority } from "./normalize-insights";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { LanguageModel } from "ai";
@@ -149,7 +150,7 @@ const WRITER_OUTPUT_SCHEMA_HINT = JSON.stringify(
 );
 
 function buildPerfilSection(payload: AgentPayload): string[] {
-  const perfil = payload.perfil_negocio;
+  const perfil = usableProfile(payload);
   if (!perfil) return [];
 
   const dados = perfil.perfil;

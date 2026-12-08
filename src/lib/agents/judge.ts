@@ -7,6 +7,7 @@ import { computeJudgeDecision } from "./judge-rubric";
 import { loadJudgeSkill } from "./judge-skill";
 import { sanitizeUntrusted } from "./sanitize";
 import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
+import { usableProfile } from "./research-queries";
 import {
   judgeLlmOutputSchema,
   type AgentPayload,
@@ -75,7 +76,8 @@ function sanitizeValue(value: string | null | undefined, max: number): string {
 }
 
 function buildEmpresaBlock(payload: AgentPayload, locale?: JudgeLocale): string[] {
-  const { empresa, perfil_negocio: perfil } = payload;
+  const { empresa } = payload;
+  const perfil = usableProfile(payload);
   const { paisNome, idiomaNome } = locale ?? resolveResearchLocale(payload);
 
   const perfilLines = perfil

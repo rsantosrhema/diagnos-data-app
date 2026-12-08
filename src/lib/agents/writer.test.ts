@@ -293,3 +293,15 @@ describe("redator — concorrentes diretos e referências (CONC-13)", () => {
     expect(semNada).not.toContain("### Referências de mercado");
   });
 });
+
+describe("redator — perfil não utilizável (review da lane K)", () => {
+  it("perfil com identidade divergente não entra no prompt", async () => {
+    const perfil = makeAgentProfile();
+    perfil.identidade.status = "divergente";
+
+    const prompt = await captureWriterPrompt({ ...makePayload(), perfil_negocio: perfil });
+
+    expect(prompt).not.toContain("### Perfil do negócio");
+    expect(prompt).not.toContain("<perfil_negocio>");
+  });
+});

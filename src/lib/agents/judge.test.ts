@@ -365,3 +365,25 @@ describe("juiz — perfil do negócio (MERC-14)", () => {
     expect(prompt).not.toContain("- Site:");
   });
 });
+
+describe("juiz — perfil não utilizável (review da lane K)", () => {
+  it("perfil com identidade insuficiente mantém porte e faturamento", async () => {
+    const perfil = makeEmpresaProfile();
+    perfil.identidade.status = "insuficiente";
+    const generate = vi.fn().mockResolvedValue({
+      text: JSON.stringify(makeOutput()),
+      finishReason: "stop",
+    });
+
+    await judgeWith(generate).run({
+      research: makeResearch(),
+      payload: { ...makePayload(), perfil_negocio: perfil },
+      tentativa: 1,
+    });
+
+    const prompt = String(generate.mock.calls[0][0].prompt);
+    expect(prompt).toContain("- Porte: 51 a 200");
+    expect(prompt).toContain("- Faturamento: R$ 5 a 50 milhões");
+    expect(prompt).not.toContain("- O que vende:");
+  });
+});

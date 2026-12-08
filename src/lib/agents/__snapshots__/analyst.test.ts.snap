@@ -179,6 +179,6 @@ REGRA: \`contexto_concorrentes\` lista apenas concorrentes diretos: mesmo modelo
 REGRA: \`referencias_mercado\` lista empresas líderes ou similares de outro porte, região ou modelo adjacente, usadas como referência.
 REGRA: copie cada URL apenas das seções \`concorrentes\` e \`concorrentes_similares\`; nunca invente URL.
 REGRA: nunca inclua a própria empresa em \`contexto_concorrentes\` nem em \`referencias_mercado\`.
-REGRA: em \`contexto_concorrentes\`, priorize quem vende a mesma coisa para o mesmo público na mesma UF/estado do lead; quando o concorrente for de outra região, diga isso em \`contexto\`.
+REGRA: em \`contexto_concorrentes\`, priorize quem vende a mesma coisa para o mesmo público na mesma região/estado do lead; quando o concorrente for de outra região, diga isso em \`contexto\`.
 REGRA: \`impacto_negocio\`, \`recomendacao_curta\`, \`diferencial\` e \`oportunidade_principal\` devem ter no máximo 300 caracteres; \`posicionamento_setor\` no máximo 500."
 `;

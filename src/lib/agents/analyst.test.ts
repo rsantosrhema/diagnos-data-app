@@ -777,7 +777,9 @@ describe("analista — concorrentes diretos e referências (CONC-08..12)", () =>
     expect(prompt).toContain("empresas líderes ou similares");
     expect(prompt).toContain("`concorrentes` e `concorrentes_similares`");
     expect(prompt).toContain("nunca inclua a própria empresa");
-    expect(prompt).toContain("priorize quem vende a mesma coisa para o mesmo público na mesma UF/estado");
+    expect(prompt).toContain(
+      "priorize quem vende a mesma coisa para o mesmo público na mesma região/estado do lead",
+    );
   });
 
   it("remove o próprio lead quando a url é do domínio do site", async () => {
@@ -933,5 +935,157 @@ describe("analista — estado do lead fora do Brasil (LOC-27)", () => {
 
     expect(lineWith(prompt, "REGRA: priorize concorrentes")).toBe(FOREIGN_REGIONAL_RULE);
     expect(prompt).not.toContain("mesma cidade/estado/país");
+  });
+});
+
+describe("review da lane K — dedup, própria empresa e regra regional", () => {
+  function concorrente(nome: string, url?: string) {
+    return {
+      nome,
+      contexto: `${nome} atua no mesmo mercado`,
+      ...(url ? { url } : {}),
+    };
+  }
+
+  async function runAnalyst(payload: AgentPayload, object: unknown): Promise<MarketAnalysis> {
+    const agent = createAnalystAgent({
+      llm: { modelId: "x", doGenerate: vi.fn() } as never,
+      generateObject: vi.fn().mockResolvedValue({ object }),
+      skillLoader: vi.fn(() => "skill"),
+    });
+
+    return agent.run({ research: makeResearch(), payload });
+  }
+
+  it("deduplica por host + path e não colapsa páginas diferentes do mesmo host", async () => {
+    const analysis = await runAnalyst(makePayload(), {
+      ...ANALYSIS_OUTPUT,
+      contexto_concorrentes: [
+        concorrente("Concorrente A", "https://www.linkedin.com/company/a"),
+        concorrente("Concorrente B", "https://www.linkedin.com/company/b"),
+        concorrente("Concorrente A repetido", "https://linkedin.com/company/a/"),
+      ],
+      referencias_mercado: [concorrente("Concorrente C", "https://www.linkedin.com/company/c")],
+    });
+
+    expect(analysis.contexto_concorrentes.map((c) => c.nome)).toEqual([
+      "Concorrente A",
+      "Concorrente B",
+    ]);
+    expect(analysis.referencias_mercado?.map((c) => c.nome)).toEqual(["Concorrente C"]);
+  });
+
+  it("considera a mesma url quando só o host muda de caixa ou ganha www e barra final", async () => {
+    const analysis = await runAnalyst(makePayload(), {
+      ...ANALYSIS_OUTPUT,
+      contexto_concorrentes: [
+        concorrente("Concorrente A", "https://WWW.Exemplo.com.br/sobre/"),
+        concorrente("Concorrente A eco", "https://exemplo.com.br/sobre"),
+      ],
+    });
+
+    expect(analysis.contexto_concorrentes.map((c) => c.nome)).toEqual(["Concorrente A"]);
+  });
+
+  it("remove 'Grupo Silva' quando o lead é 'Grupo Silva Ltda' (sufixo societário)", async () => {
+    const base = makePayload();
+    const analysis = await runAnalyst(
+      { ...base, empresa: { ...base.empresa, nome: "Grupo Silva Ltda" } },
+      {
+        ...ANALYSIS_OUTPUT,
+        contexto_concorrentes: [
+          concorrente("Grupo Silva", "https://grupo-silva.com"),
+          concorrente("Concorrente Real", "https://concorrente-real.com"),
+        ],
+      },
+    );
+
+    expect(analysis.contexto_concorrentes.map((c) => c.nome)).toEqual(["Concorrente Real"]);
+  });
+
+  it("compara nomes sem sufixos como SA, ME, EPP e Eireli", async () => {
+    const entrada: MarketAnalysis = {
+      resumo: "resumo",
+      dores: [],
+      contexto_concorrentes: [
+        concorrente("Grupo Silva S.A."),
+        concorrente("Grupo Silva ME"),
+        concorrente("Grupo Silva EPP"),
+        concorrente("Grupo Silva Eireli"),
+        concorrente("Silva Distribuição Ltda"),
+      ],
+    };
+
+    const saida = postProcessCompetitors(entrada, {
+      siteHost: null,
+      nomes: ["grupo silva ltda"],
+    });
+
+    expect(saida.contexto_concorrentes.map((c) => c.nome)).toEqual(["Silva Distribuição Ltda"]);
+  });
+
+  it("regra regional usa texto neutro e não cita UF para lead de fora do Brasil", async () => {
+    const base = makePayload();
+    const ar: AgentPayload = {
+      ...base,
+      empresa: {
+        ...base.empresa,
+        cidade: "La Plata",
+        estado: "B",
+        estado_nome: "Buenos Aires",
+        pais: "AR",
+        idioma: "es",
+      },
+    };
+
+    const arPrompt = await (async () => {
+      const generateObjectMock = vi.fn().mockResolvedValue({ object: ANALYSIS_OUTPUT });
+      const agent = createAnalystAgent({
+        llm: { modelId: "x", doGenerate: vi.fn() } as never,
+        generateObject: generateObjectMock,
+        skillLoader: vi.fn(() => "skill"),
+      });
+      await agent.run({ research: makeResearch(), payload: ar });
+      return String(generateObjectMock.mock.calls[0][0].prompt);
+    })();
+
+    const brPrompt = await (async () => {
+      const generateObjectMock = vi.fn().mockResolvedValue({ object: ANALYSIS_OUTPUT });
+      const agent = createAnalystAgent({
+        llm: { modelId: "x", doGenerate: vi.fn() } as never,
+        generateObject: generateObjectMock,
+        skillLoader: vi.fn(() => "skill"),
+      });
+      const br = { ...base, empresa: { ...base.empresa, cidade: "São Paulo", estado: "SP" } };
+      await agent.run({ research: makeResearch(), payload: br });
+      return String(generateObjectMock.mock.calls[0][0].prompt);
+    })();
+
+    for (const prompt of [arPrompt, brPrompt]) {
+      expect(prompt).toContain("na mesma região/estado do lead");
+      expect(prompt).not.toContain("mesma UF/estado");
+    }
+    expect(arPrompt).toContain("mesma cidade/estado/país");
+  });
+
+  it("perfil com identidade divergente é tratado como ausente nos prompts", async () => {
+    const perfil = makeAgentProfile();
+    perfil.identidade.status = "divergente";
+
+    const generateObjectMock = vi.fn().mockResolvedValue({ object: ANALYSIS_OUTPUT });
+    const agent = createAnalystAgent({
+      llm: { modelId: "x", doGenerate: vi.fn() } as never,
+      generateObject: generateObjectMock,
+      skillLoader: vi.fn(() => "skill"),
+    });
+
+    await agent.run({
+      research: makeResearch(),
+      payload: { ...makePayload(), perfil_negocio: perfil },
+    });
+
+    const prompt = String(generateObjectMock.mock.calls[0][0].prompt);
+    expect(prompt).not.toContain("<perfil_negocio>");
+    expect(prompt).not.toContain("Relacione cada dor ao modelo de negócio");
   });
 });

@@ -10,8 +10,9 @@ import { loadSegmentSkill } from "./segment-skills";
 import { sanitizeUntrusted } from "./sanitize";
 import { generateValidatedJson } from "./llm-json";
 import { resolveResearchLocale } from "./research-locale";
-import { normalizeForMatch } from "./identity";
-import { siteHost } from "@/lib/validation/site-url";
+import { usableProfile } from "./research-queries";
+import { companyNameTokens, normalizeForMatch } from "./identity";
+import { normalizeCompanySite, siteHost } from "@/lib/validation/site-url";
 import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { LanguageModel } from "ai";
@@ -238,10 +239,24 @@ const analystOutputSchema = marketAnalysisSchema.extend({
 function competitorKeys(item: CompetitorContext): string[] {
   const chaves = [`nome:${normalizeForMatch(item.nome)}`];
   if (item.url) {
-    const host = siteHost(item.url);
-    chaves.push(`url:${host ?? item.url.trim().toLowerCase()}`);
+    // Dedup por host + path: linkedin.com/company/a e /company/b são páginas distintas.
+    const normalizada = normalizeCompanySite(item.url);
+    if (normalizada.ok) {
+      const { hostname, pathname } = new URL(normalizada.url);
+      const host = hostname.replace(/^www\./, "");
+      const path = pathname.replace(/\/+$/, "");
+      chaves.push(`url:${host}${path}`);
+    } else {
+      chaves.push(`url:${item.url.trim().toLowerCase()}`);
+    }
   }
   return chaves;
+}
+
+// Chave do nome sem sufixo societário: "Grupo Silva Ltda" e "Grupo Silva" são a mesma empresa.
+function companyNameKey(nome: string): string {
+  const tokens = companyNameTokens(nome);
+  return tokens.length > 0 ? tokens.join(" ") : normalizeForMatch(nome);
 }
 
 export function postProcessCompetitors(
@@ -249,7 +264,7 @@ export function postProcessCompetitors(
   ctx: { siteHost: string | null; nomes: string[] },
 ): MarketAnalysis {
   const nomes = new Set(
-    ctx.nomes.map((nome) => normalizeForMatch(nome)).filter((nome) => nome.length > 0),
+    ctx.nomes.map((nome) => companyNameKey(nome)).filter((nome) => nome.length > 0),
   );
 
   const ehPropriaEmpresa = (item: CompetitorContext): boolean => {
@@ -257,7 +272,7 @@ export function postProcessCompetitors(
       const host = siteHost(item.url);
       if (host && host === ctx.siteHost) return true;
     }
-    return nomes.has(normalizeForMatch(item.nome));
+    return nomes.has(companyNameKey(item.nome));
   };
 
   const diretos: CompetitorContext[] = [];
@@ -350,6 +365,7 @@ function buildAnalystPrompt(
   skill: string,
   review?: ResearchReview,
 ): string {
+  const perfil = usableProfile(payload);
   const scores = payload.respostas
     .map(
       (r) =>
@@ -383,11 +399,11 @@ function buildAnalystPrompt(
     "REGRA: `referencias_mercado` lista empresas líderes ou similares de outro porte, região ou modelo adjacente, usadas como referência.",
     "REGRA: copie cada URL apenas das seções `concorrentes` e `concorrentes_similares`; nunca invente URL.",
     "REGRA: nunca inclua a própria empresa em `contexto_concorrentes` nem em `referencias_mercado`.",
-    "REGRA: em `contexto_concorrentes`, priorize quem vende a mesma coisa para o mesmo público na mesma UF/estado do lead; quando o concorrente for de outra região, diga isso em `contexto`.",
+    "REGRA: em `contexto_concorrentes`, priorize quem vende a mesma coisa para o mesmo público na mesma região/estado do lead; quando o concorrente for de outra região, diga isso em `contexto`.",
     "REGRA: `impacto_negocio`, `recomendacao_curta`, `diferencial` e `oportunidade_principal` devem ter no máximo 300 caracteres; `posicionamento_setor` no máximo 500.",
   ];
 
-  if (payload.perfil_negocio) {
+  if (perfil) {
     instrucoes.push(
       "REGRA: Relacione cada dor ao modelo de negócio e ao público do perfil em <perfil_negocio>; ancore `impacto_negocio` no que o perfil declara vender e para quem.",
     );
@@ -436,8 +452,8 @@ function buildAnalystPrompt(
 
   const blocosExtras: string[] = [];
 
-  if (payload.perfil_negocio) {
-    blocosExtras.push(...buildPerfilNegocioBlock(payload.perfil_negocio));
+  if (perfil) {
+    blocosExtras.push(...buildPerfilNegocioBlock(perfil));
   }
 
   if (identidade) {
