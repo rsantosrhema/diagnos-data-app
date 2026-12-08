@@ -135,3 +135,7 @@ A busca de concorrentes hoje é "categoria + cidade" (`principais concorrentes d
 
 - [ ] Smoke "Grupo Silva": nenhum concorrente direto é consultoria de dados nem supermercado; o domínio do lead não aparece.
 - [ ] PDF com 2 blocos distintos e mesma contagem de páginas.
+
+## Revisão pós-smoke (2026-12-08)
+
+AD-028 (concorrentes pelo perfil confirmado mesmo com identidade fraca; `findSimilar` só com conteúdo do site lido) e AD-030 (seção `concorrentes` sempre presente, antes do aprofundamento, herdada entre tentativas).

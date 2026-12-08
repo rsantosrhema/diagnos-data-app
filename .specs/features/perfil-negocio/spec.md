@@ -183,3 +183,7 @@ A identidade da empresa hoje é decidida por casamento lexical em `identity.ts` 
 - [ ] Smoke real com o caso "Grupo Silva" (frase real, site e CNPJ do lead): perfil `holding_grupo` ou `distribuicao_atacado`, nunca `software_saas`; identidade `confirmada` ou `provavel`.
 - [ ] Geração típica em < 30 s; teto de 60 s respeitado em teste.
 - [ ] Nenhuma ocorrência de `qsa`/nome de sócio em `business_profiles`, logs ou prompts (teste + grep no smoke).
+
+## Revisão pós-smoke (2026-12-08)
+
+AD-028 (perfil confirmado é autoridade do modelo de negócio mesmo com identidade fraca; identidade web rebaixada), AD-032 (fallback de modelo), AD-033 (esforço de raciocínio por etapa), AD-034 (BrasilAPI com user-agent). Evidência: `evidence/smoke-real.md` (Smoke #1 e #2).

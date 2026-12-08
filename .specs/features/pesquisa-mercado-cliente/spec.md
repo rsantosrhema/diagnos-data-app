@@ -129,3 +129,7 @@ As três buscas de baseline do pesquisador são genéricas: "problemas de maturi
 
 - [ ] Smoke "Grupo Silva": `research.sections` só com `mercado`, `uso_dados`, `indicadores`, `concorrentes`, `concorrentes_similares`; as queries citam o modelo de negócio do perfil.
 - [ ] Juiz aprova (score ≥ 70) o caso "Grupo Silva" com perfil confirmado em pelo menos 2 de 3 execuções.
+
+## Revisão pós-smoke (2026-12-08)
+
+AD-028 (`profileForMarket` ancora mercado/uso_dados/indicadores mesmo com identidade fraca; nome da empresa nunca entra nas queries com identidade fraca, inclusive sugestões do juiz) e corte de queries em fronteira de palavra, sem reticências.

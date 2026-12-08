@@ -87,3 +87,7 @@ Todo o pipeline usa um único modelo (`LLM_MODEL`, hoje `deepseek/deepseek-v4-fl
 ## Success Criteria
 
 - [ ] No smoke, o log do worker mostra `analyst=minimax/minimax-m4` com a env configurada e `analyst=deepseek/deepseek-v4.1-flash` sem ela.
+
+## Revisão pós-smoke (2026-12-08)
+
+AD-031 (`LLM_JUDGE_MAX_RETRIES` default 1, refação 60 s, ciclo 200 s), AD-032 (`LLM_FALLBACK_MODEL`) e AD-033 (`LLM_<ETAPA>_REASONING_EFFORT`, analista default `low`, teto de 120 s na tentativa primária). IDs verificados na Command Code: `deepseek/deepseek-v4.1-flash`, `minimax/minimax-m4`, `meta/muse-ember`.

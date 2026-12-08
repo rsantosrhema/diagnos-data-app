@@ -164,3 +164,7 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 - [ ] Lead AR (Buenos Aires / La Plata) e lead US (California / San Diego) concluem o cadastro escolhendo das listas; `leads.state`/`state_name` preenchidos.
 - [ ] Lead BR continua igual (UF + município IBGE).
 - [ ] `npm run build` standalone com a rota `/api/localidades` respondendo subdivisões dos EUA.
+
+## Revisão pós-smoke (2026-12-08)
+
+AD-034: `@countrystatecity/countries` em `serverComponentsExternalPackages` (sem isso US/AR devolviam 0 estados no app compilado). Evidência no Smoke #2.
