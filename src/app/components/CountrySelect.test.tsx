@@ -97,12 +97,13 @@ describe("CountrySelect", () => {
 
   it("navega com setas e seleciona com Enter", () => {
     const { input, onChange } = renderSelect();
+    const segundaOpcao = COUNTRIES[1];
 
     fireEvent.focus(input);
     fireEvent.keyDown(input, { key: "ArrowDown" });
     fireEvent.keyDown(input, { key: "Enter" });
 
-    expect(onChange).toHaveBeenCalledWith("ZA");
+    expect(onChange).toHaveBeenCalledWith(segundaOpcao.code);
 
     fireEvent.focus(input);
     fireEvent.keyDown(input, { key: "ArrowUp" });
@@ -177,6 +178,25 @@ describe("CountrySelect", () => {
 
     expect(input.value).toBe("Canadá");
     expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
+  it("mostra a bandeira SVG em cada opção (LOC-01)", () => {
+    const { input } = renderSelect();
+
+    fireEvent.focus(input);
+
+    const brasil = screen.getByRole("option", { name: "Brasil" });
+    const bandeira = brasil.querySelector("img");
+    expect(bandeira?.getAttribute("src")).toBe("/flags/4x3/br.svg");
+    expect(bandeira?.getAttribute("alt")).toBe("");
+  });
+
+  it("mostra a bandeira do país selecionado (LOC-01)", () => {
+    renderSelect({ value: "CA" });
+
+    const bandeira = document.querySelector('img[src="/flags/4x3/ca.svg"]');
+    expect(bandeira).toBeTruthy();
+    expect(bandeira?.getAttribute("alt")).toBe("");
   });
 
   it("exibe o erro e marca o campo como inválido", () => {

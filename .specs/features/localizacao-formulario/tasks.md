@@ -358,7 +358,7 @@ T18
 - Opção "Brasil" contém `img[src="/flags/4x3/br.svg"]` com `alt=""`; valor selecionado mostra a bandeira.
 
 **Done when**:
-- [ ] Test cases passando; testes atuais do componente verdes
+- [x] Test cases passando; testes atuais do componente verdes
 
 **Tests**: unit
 **Gate**: quick
