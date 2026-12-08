@@ -111,7 +111,7 @@ T9
 - `siteHost("https://www.empresa.com.br/x")` → `"empresa.com.br"`; `siteHost("lixo")` → `null`.
 
 **Done when**:
-- [ ] Test cases passando; gate quick verde
+- [x] Test cases passando; gate quick verde
 
 **Tests**: unit
 **Gate**: quick
