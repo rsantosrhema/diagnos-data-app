@@ -1,5 +1,10 @@
 import { describe, it, expect } from "vitest";
-import { buildMarketQueries, sanitizeQueryPart, usableProfile } from "./research-queries";
+import {
+  buildMarketQueries,
+  buildProfileCompetitorsQuery,
+  sanitizeQueryPart,
+  usableProfile,
+} from "./research-queries";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { AgentBusinessProfile, BusinessProfile } from "@/lib/business-profile/schema";
 import type { ResearchLocale } from "./research-locale";
@@ -286,6 +291,127 @@ describe("buildMarketQueries", () => {
     for (const { query } of queries) {
       expect(query).not.toContain('"');
       expect(query).not.toContain("\n");
+    }
+  });
+});
+
+describe("buildProfileCompetitorsQuery", () => {
+  it("monta a query PT pelo modelo de negócio com o código do estado", () => {
+    expect(
+      buildProfileCompetitorsQuery(
+        makePayload({ perfil_negocio: perfilNegocio() }),
+        LOCALE_BR,
+      ),
+    ).toBe(
+      "distribuidoras atacadistas que vendem alimentos e bebidas para supermercados e mercearias em SP, Brasil",
+    );
+  });
+
+  it("usa o nome do estado quando existe", () => {
+    const query = buildProfileCompetitorsQuery(
+      makePayload({
+        empresa: { ...makePayload().empresa, estado_nome: "São Paulo" },
+        perfil_negocio: perfilNegocio(),
+      }),
+      LOCALE_BR,
+    );
+
+    expect(query).toMatch(/em São Paulo, Brasil$/);
+  });
+
+  it("escreve em espanhol fora do Brasil com o nome da subdivisão", () => {
+    const query = buildProfileCompetitorsQuery(
+      makePayload({
+        empresa: {
+          ...makePayload().empresa,
+          estado: "B",
+          estado_nome: "Buenos Aires",
+        },
+        perfil_negocio: perfilNegocio(),
+      }),
+      LOCALE_AR,
+    );
+
+    expect(query).toContain("Buenos Aires, Argentina");
+    expect(query).toContain("que venden alimentos y bebidas");
+  });
+
+  it("devolve null sem perfil utilizável", () => {
+    expect(buildProfileCompetitorsQuery(makePayload(), LOCALE_BR)).toBeNull();
+    expect(
+      buildProfileCompetitorsQuery(
+        makePayload({
+          perfil_negocio: perfilNegocio({
+            identidade: { ...perfilNegocio().identidade, status: "divergente" },
+          }),
+        }),
+        LOCALE_BR,
+      ),
+    ).toBeNull();
+  });
+
+  it("usa só um item quando o_que_vende tem um item", () => {
+    const query = buildProfileCompetitorsQuery(
+      makePayload({ perfil_negocio: perfilNegocio({}, { o_que_vende: ["alimentos"] }) }),
+      LOCALE_BR,
+    );
+
+    expect(query).toContain("vendem alimentos para");
+    expect(query).not.toContain(" e bebidas");
+  });
+
+  it("remove aspas e quebra de linha e corta em 200 caracteres", () => {
+    const query = buildProfileCompetitorsQuery(
+      makePayload({
+        perfil_negocio: perfilNegocio(
+          {},
+          {
+            tipos_concorrente: ['distribuidoras "atacadistas"'],
+            clientes_alvo: "supermercados\nde bairro",
+            modelo_negocio_detalhe: "x",
+          },
+        ),
+      }),
+      LOCALE_BR,
+    );
+
+    expect(query).not.toBeNull();
+    expect(query).not.toContain('"');
+    expect(query).not.toContain("\n");
+    expect(query!.length).toBeLessThanOrEqual(200);
+    expect(query).toMatch(/[\p{L}\p{N})]$/u);
+
+    const longo = buildProfileCompetitorsQuery(
+      makePayload({
+        perfil_negocio: perfilNegocio(
+          {},
+          {
+            tipos_concorrente: ["distribuidoras atacadistas de alimentos secos e bebidas"],
+            clientes_alvo: "supermercados e mercearias independentes de bairro",
+            o_que_vende: ["alimentos secos", "bebidas"],
+          },
+        ),
+      }),
+      LOCALE_BR,
+    );
+    expect(longo!.length).toBeLessThanOrEqual(200);
+    expect(longo).not.toMatch(/\s$/);
+  });
+
+  it("produz string não vazia e diferente do PT nos 7 idiomas", () => {
+    const input = {
+      tipo: "distribuidoras atacadistas",
+      oferta: ["alimentos", "bebidas"],
+      publico: "supermercados",
+      regiao: "SP",
+      pais: "Brasil",
+    };
+    const pt = QUERY_TEMPLATES.pt.concorrentesPerfil(input);
+
+    for (const idioma of QUERY_LANGUAGES) {
+      const query = QUERY_TEMPLATES[idioma].concorrentesPerfil(input);
+      expect(query.length).toBeGreaterThan(0);
+      if (idioma !== "pt") expect(query).not.toBe(pt);
     }
   });
 });

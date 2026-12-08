@@ -70,3 +70,35 @@ export function buildMarketQueries(
     { key: "indicadores", query: clampQuery(template.indicadores(assunto, publico)) },
   ];
 }
+
+export function buildProfileCompetitorsQuery(
+  payload: AgentPayload,
+  locale: ResearchLocale,
+): string | null {
+  const perfil = usableProfile(payload);
+  if (!perfil) return null;
+
+  const dados = perfil.perfil;
+  const tipo = sanitizeQueryPart(dados.tipos_concorrente[0], 120);
+  const publico = sanitizeQueryPart(dados.clientes_alvo, 80);
+  if (!tipo || !publico) return null;
+
+  const oferta = dados.o_que_vende
+    .slice(0, 2)
+    .map((item) => sanitizeQueryPart(item, 60))
+    .filter((item): item is string => Boolean(item));
+  const regiao =
+    sanitizeQueryPart(payload.empresa.estado_nome ?? null, 80) ??
+    sanitizeQueryPart(payload.empresa.estado ?? null, 20);
+
+  const template = QUERY_TEMPLATES[locale.idiomaBusca];
+  return clampQuery(
+    template.concorrentesPerfil({
+      tipo,
+      oferta: oferta.length > 0 ? oferta : [tipo],
+      publico,
+      regiao,
+      pais: paisDeBusca(locale),
+    }),
+  );
+}

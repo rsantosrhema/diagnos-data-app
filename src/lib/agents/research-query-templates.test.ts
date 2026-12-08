@@ -197,3 +197,35 @@ describe("templates de mercado", () => {
     }
   });
 });
+
+describe("templates de concorrentes por perfil", () => {
+  const INPUT = {
+    tipo: "distribuidoras atacadistas",
+    oferta: ["alimentos", "bebidas"],
+    publico: "supermercados",
+    regiao: "Buenos Aires",
+    pais: "Argentina",
+  };
+
+  it("monta a query PT com região e país", () => {
+    expect(QUERY_TEMPLATES.pt.concorrentesPerfil(INPUT)).toBe(
+      "distribuidoras atacadistas que vendem alimentos e bebidas para supermercados em Buenos Aires, Argentina",
+    );
+  });
+
+  it("monta nos 7 idiomas com a região e o país", () => {
+    for (const idioma of QUERY_LANGUAGES) {
+      const query = QUERY_TEMPLATES[idioma].concorrentesPerfil(INPUT);
+      expect(query.startsWith(INPUT.tipo)).toBe(true);
+      expect(query).toContain("Buenos Aires, Argentina");
+    }
+  });
+
+  it("omite a região quando nula", () => {
+    for (const idioma of QUERY_LANGUAGES) {
+      const query = QUERY_TEMPLATES[idioma].concorrentesPerfil({ ...INPUT, regiao: null });
+      expect(query).toContain("Argentina");
+      expect(query).not.toContain("Buenos Aires");
+    }
+  });
+});
