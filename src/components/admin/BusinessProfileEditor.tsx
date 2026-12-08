@@ -180,13 +180,33 @@ export function BusinessProfileEditor({
   const [draft, setDraft] = useState<Draft>(() => toDraft(value, segmento));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const lastEmitted = useRef<string>(JSON.stringify(value));
+  const segmentoRef = useRef<string | null>(segmento);
+  const draftRef = useRef<Draft>(draft);
+  draftRef.current = draft;
 
   useEffect(() => {
     const incoming = JSON.stringify(value);
-    if (incoming === lastEmitted.current) return;
-    lastEmitted.current = incoming;
-    setDraft(toDraft(value, segmento));
-    setErrors({});
+    const previousSegmento = segmentoRef.current;
+    const segmentoChanged = previousSegmento !== segmento;
+    segmentoRef.current = segmento;
+
+    if (incoming !== lastEmitted.current) {
+      lastEmitted.current = incoming;
+      setDraft(toDraft(value, segmento));
+      setErrors({});
+      return;
+    }
+
+    // O segmento chega do portal depois do primeiro render em leads legados:
+    // aplica o prefill apenas se o rascunho ainda estiver intocado.
+    if (
+      segmentoChanged &&
+      value === null &&
+      JSON.stringify(draftRef.current) === JSON.stringify(emptyDraft(previousSegmento))
+    ) {
+      setDraft(emptyDraft(segmento));
+      setErrors({});
+    }
   }, [value, segmento]);
 
   const emit = useCallback(

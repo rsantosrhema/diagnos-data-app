@@ -107,6 +107,20 @@ describe("BusinessProfileEditor", () => {
     expect(modelo.value).toBe("varejo_fisico");
   });
 
+  it("aplica o segmento que chega depois do primeiro render no rascunho vazio", () => {
+    const onChange = vi.fn();
+    const props = { value: null, segmento: null, disabled: false, onChange };
+    const { rerender } = render(<BusinessProfileEditor {...props} />);
+
+    expect((screen.getByLabelText("Modelo de negócio") as HTMLSelectElement).value).toBe("outro");
+
+    rerender(<BusinessProfileEditor {...props} segmento="Varejo" />);
+
+    expect((screen.getByLabelText("Modelo de negócio") as HTMLSelectElement).value).toBe(
+      "varejo_fisico",
+    );
+  });
+
   it("respeita o estado disabled em todos os controles", () => {
     renderEditor({ disabled: true });
 

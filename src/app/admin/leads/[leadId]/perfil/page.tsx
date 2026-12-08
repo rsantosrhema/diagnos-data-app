@@ -219,6 +219,7 @@ export default function BusinessProfileReviewPage() {
   const [perfil, setPerfil] = useState<BusinessProfile | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pais, setPais] = useState<string | null>(null);
+  const [segmento, setSegmento] = useState<string | null>(null);
   const [pageError, setPageError] = useState<PageError | null>(null);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
@@ -323,7 +324,10 @@ export default function BusinessProfileReviewPage() {
     let active = true;
     getManagerPortal(leadId)
       .then((portal) => {
-        if (active) setPais(portal.lead.pais ?? null);
+        if (active) {
+          setPais(portal.lead.pais ?? null);
+          setSegmento(portal.segmento ?? null);
+        }
       })
       .catch(() => {});
     return () => {
@@ -704,7 +708,7 @@ export default function BusinessProfileReviewPage() {
               <div className="mt-5">
                 <BusinessProfileEditor
                   value={perfil}
-                  segmento={null}
+                  segmento={segmento}
                   disabled={actionsDisabled}
                   onChange={handleProfileChange}
                 />

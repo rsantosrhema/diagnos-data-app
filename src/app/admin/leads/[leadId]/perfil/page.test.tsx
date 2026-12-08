@@ -222,12 +222,21 @@ describe("Página de revisão do perfil", () => {
       }),
     });
     vi.mocked(confirmBusinessProfile).mockResolvedValue({ ok: true, queued: true });
+    vi.mocked(getManagerPortal).mockResolvedValue({
+      lead: { id: "lead-1", name: "João Silva", company: "Corp LTDA", pais: "BR" },
+      segmento: "Varejo",
+    } as never);
     vi.spyOn(window, "confirm").mockReturnValue(true);
 
     const { default: ReviewPage } = await import("./page");
     render(<ReviewPage />);
 
     await screen.findByText("Este lead não informou frase, site nem CNPJ");
+    await waitFor(() =>
+      expect((screen.getByLabelText("Modelo de negócio") as HTMLSelectElement).value).toBe(
+        "varejo_fisico",
+      ),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Gerar sem perfil" }));
 
     await waitFor(() =>

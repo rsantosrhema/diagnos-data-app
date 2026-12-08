@@ -62,6 +62,7 @@ export const SHARE_TOKEN_TTL_DAYS = 90;
 const GENERIC_NOT_FOUND = "Link inválido ou expirado";
 
 type FullPortalState = PortalDTO & { email: string; phone: string };
+type InternalPortalState = FullPortalState & { segmento: string | null };
 export type PublicPortalDTO = Omit<FullPortalState, "email" | "phone">;
 
 export function createPortalService(deps: {
@@ -92,7 +93,7 @@ export function createPortalService(deps: {
     return timingSafeEqual(computedBuf, storedBuf);
   }
 
-  function assembleFull(leadId: string): Promise<FullPortalState> {
+  function assembleFull(leadId: string): Promise<InternalPortalState> {
     return loadAndBuild(leadRepo, assessmentRepo, marketInsightsRepo, leadId);
   }
 
@@ -121,7 +122,7 @@ export function createPortalService(deps: {
         throw new PortalServiceError(GENERIC_NOT_FOUND, 404);
       }
       assertTokenValid(row);
-      const full = await assembleFull(row.lead_id);
+      const { segmento: _segmento, ...full } = await assembleFull(row.lead_id);
       return { ...stripPii(full), insights: stripNextSteps(full.insights), sources: [] };
     },
 
@@ -151,7 +152,7 @@ async function loadAndBuild(
   assessmentRepo: AssessmentRepository,
   insightsRepo: MarketInsightsRepository,
   leadId: string,
-): Promise<FullPortalState> {
+): Promise<InternalPortalState> {
   const lead = await step("leadRepo.findById", leadId, () =>
     leadRepo.findById(leadId),
   );
@@ -200,7 +201,7 @@ async function loadAndBuild(
     sources: analysisState.sources,
     commercialAnswer: payload.resposta_comercial.resposta,
   };
-  return { ...dto, email: lead.email, phone: lead.phone };
+  return { ...dto, email: lead.email, phone: lead.phone, segmento: payload.empresa.segmento ?? null };
 }
 
 function validateAgentPayload(candidate: unknown, leadId: string): AgentPayload {

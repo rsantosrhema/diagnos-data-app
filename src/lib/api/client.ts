@@ -195,6 +195,7 @@ export interface ManagerPortalResponse {
     pais?: string | null;
   };
   email: string;
+  segmento?: string | null;
   score: { valor: number; faixa: string; descricao: string };
   dimensions: {
     id: string;
