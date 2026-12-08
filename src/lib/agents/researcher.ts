@@ -38,6 +38,11 @@ import { loadDeepResearchSkill } from "./research-skill";
 import { loadSegmentSkill } from "./segment-skills";
 import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
 import {
+  buildProfileCompetitorsQuery,
+  usableProfile,
+} from "./research-queries";
+import { siteHost } from "@/lib/validation/site-url";
+import {
   createResearchPlanner,
   sanitizePlannedQueries,
   type GenerateFn,
@@ -64,8 +69,18 @@ type SearchOutcome =
   | { ok: true; results: ExaResult[] }
   | { ok: false; error: string };
 
+type SimilarFn = (
+  url: string,
+  options: {
+    numResults: number;
+    excludeSourceDomain: boolean;
+    category: "company";
+    contents: { highlights: true };
+  },
+) => Promise<{ results?: ExaResult[] | null }>;
+
 export type ResearcherDeps = {
-  exa: Pick<Exa, "search">;
+  exa: Pick<Exa, "search"> & Partial<Pick<Exa, "findSimilar">>;
   llm?: LanguageModel;
   generate?: GenerateFn;
   resolveLocale?: (payload: AgentPayload) => ResearchLocale;
@@ -479,32 +494,122 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         for (const candidate of candidates) seenUrls.add(candidate.url);
       };
 
+      const perfilCompetidores = usableProfile(payload);
+      const siteEmpresa = perfilCompetidores?.site ?? payload.empresa.site ?? null;
+      const hostEmpresa = siteEmpresa ? siteHost(siteEmpresa) : null;
+
+      // A própria empresa nunca é concorrente: vale para as duas seções.
+      const isLeadHost = (url: string): boolean =>
+        hostEmpresa !== null && siteHost(url) === hostEmpresa;
+
+      const dropLeadHost = (results: ResearchResult[]): ResearchResult[] =>
+        hostEmpresa === null ? results : results.filter((result) => !isLeadHost(result.url));
+
+      const companyOptions: RegularSearchOptions = {
+        type: "auto",
+        category: "company",
+        numResults: 8,
+        userLocation: locale.pais,
+        ...(hostEmpresa ? { excludeDomains: [hostEmpresa] } : {}),
+        contents: { highlights: true },
+      };
+
+      const similar = async (site: string): Promise<SearchOutcome> => {
+        const findSimilar = deps.exa.findSimilar as SimilarFn | undefined;
+        if (!findSimilar) return { ok: false, error: "findSimilar indisponível" };
+        if (!budget.takeSearch()) {
+          return { ok: false, error: "orçamento de buscas esgotado" };
+        }
+        try {
+          const response = await withDeadline(
+            findSimilar.call(deps.exa, site, {
+              numResults: 8,
+              excludeSourceDomain: true,
+              category: "company",
+              contents: { highlights: true },
+            }),
+            budget.remainingMs(),
+          );
+          const results = (response.results ?? []) as ExaResult[];
+          return {
+            ok: true,
+            results: results.filter(
+              (result) => !descartar.has(result.url) && !isLeadHost(result.url),
+            ),
+          };
+        } catch (err) {
+          if (err instanceof ResearchDeadlineError) {
+            return { ok: false, error: "tempo esgotado" };
+          }
+          return { ok: false, error: errorMessage(err) };
+        }
+      };
+
       const addCompetitors = async (): Promise<void> => {
-        if (!payload.empresa.nome) return;
+        if (!payload.empresa.nome && !perfilCompetidores) return;
 
         const sugestao = sugeridas.get("concorrentes");
-        const competitorsQuery =
-          sugestao &&
+        const sugestaoValida =
+          sugestao !== undefined &&
           !(
             identidade.status === "nao_encontrada" &&
             carriesCompanyName(sugestao, payload.empresa.nome)
-          )
+          );
+
+        const competitorsQuery = perfilCompetidores
+          ? sugestaoValida
+            ? sugestao
+            : buildProfileCompetitorsQuery(payload, locale) ??
+              buildCompetitorsQuery(payload, locale, identidade.status)
+          : sugestaoValida
             ? sugestao
             : buildCompetitorsQuery(payload, locale, identidade.status);
+
+        const similarSite = perfilCompetidores ? siteEmpresa : null;
+
         if (budget.expired()) {
           sections.push(
             buildSection("concorrentes", competitorsQuery, "erro", [], "tempo esgotado"),
           );
+          if (similarSite) {
+            sections.push(
+              buildSection("concorrentes_similares", similarSite, "erro", [], "tempo esgotado"),
+            );
+          }
           return;
         }
 
-        const outcome = await search(competitorsQuery, baseOptions);
+        const [outcome, similarOutcome] = await Promise.all([
+          search(competitorsQuery, perfilCompetidores ? companyOptions : baseOptions),
+          similarSite ? similar(similarSite) : Promise.resolve(null),
+        ]);
+
         if (outcome.ok) {
-          const mapped = outcome.results.map(mapResult);
+          const mapped = dropLeadHost(outcome.results.map(mapResult));
           for (const result of mapped) seenUrls.add(result.url);
           sections.push(buildSection("concorrentes", competitorsQuery, "ok", mapped));
         } else {
           sections.push(buildSection("concorrentes", competitorsQuery, "erro", [], outcome.error));
+        }
+
+        if (similarSite) {
+          if (similarOutcome?.ok) {
+            const mapped = dropLeadHost(similarOutcome.results.map(mapResult));
+            for (const result of mapped) seenUrls.add(result.url);
+            sections.push(
+              buildSection("concorrentes_similares", similarSite, "ok", mapped),
+            );
+          } else {
+            sections.push(
+              buildSection(
+                "concorrentes_similares",
+                similarSite,
+                "erro",
+                [],
+                similarOutcome?.error ?? "findSimilar indisponível",
+              ),
+            );
+          }
         }
       };
 

@@ -134,7 +134,7 @@ T7
 - Orçamento: com `maxSearches: 14` literal e rodadas consumindo até 13, `findSimilar` não é chamado e a seção registra "orçamento de buscas esgotado".
 
 **Done when**:
-- [ ] Test cases passando; testes atuais do pesquisador verdes
+- [x] Test cases passando; testes atuais do pesquisador verdes
 
 **Tests**: unit
 **Gate**: quick

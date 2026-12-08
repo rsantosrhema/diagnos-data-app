@@ -3,6 +3,7 @@ import { createResearcherAgent } from "./researcher";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { Exa } from "exa-js";
 import { marketResearchSchema } from "./types";
+import type { AgentBusinessProfile, BusinessProfile } from "@/lib/business-profile/schema";
 import { resolveResearchLocale } from "./research-locale";
 
 function makePayload(overrides: Partial<AgentPayload> = {}): AgentPayload {
@@ -619,6 +620,224 @@ describe("createResearcherAgent — identidade e concorrentes", () => {
 
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
     expect(conc.query).toContain("Canada");
+  });
+});
+
+describe("createResearcherAgent — concorrentes por perfil (CONC/T3)", () => {
+  const PERFIL_COMPETIDORES: BusinessProfile = {
+    descricao_curta: "Distribuidora atacadista de alimentos e bebidas para o varejo.",
+    modelo_negocio: "distribuicao_atacado",
+    modelo_negocio_detalhe: "distribuição atacadista de alimentos",
+    o_que_vende: ["alimentos", "bebidas", "limpeza"],
+    publico: "B2B",
+    clientes_alvo: "supermercados e mercearias",
+    canais: ["venda direta", "representantes"],
+    palavras_chave_mercado: ["atacado alimentar", "food service"],
+    tipos_concorrente: ["distribuidoras atacadistas"],
+  };
+
+  const PROFILE_COMPETITORS_QUERY =
+    "distribuidoras atacadistas que vendem alimentos e bebidas para supermercados e mercearias em SP, Brasil";
+
+  function comPerfil(
+    perfil: Partial<AgentBusinessProfile> = {},
+    empresa: Partial<AgentPayload["empresa"]> = {},
+  ): AgentPayload {
+    return makePayload({
+      empresa: {
+        ...makePayload().empresa,
+        nome: "Grupo Silva",
+        segmento: "Varejo",
+        cidade: "São Paulo",
+        estado: "SP",
+        ...empresa,
+      },
+      perfil_negocio: {
+        perfil: PERFIL_COMPETIDORES,
+        identidade: {
+          status: "confirmada",
+          confianca: 0.85,
+          justificativa: "Site e CNPJ descrevem o mesmo negócio.",
+          fontes_coerentes: ["site"],
+          alertas: [],
+        },
+        cnpj: null,
+        site: "https://www.empresa.com.br",
+        editado_pelo_gerente: false,
+        confirmado_em: "2026-12-08T12:00:00Z",
+        ...perfil,
+      },
+    });
+  }
+
+  function buildAgentWith(
+    search: ReturnType<typeof vi.fn>,
+    findSimilar?: ReturnType<typeof vi.fn>,
+  ) {
+    const exa = {
+      search,
+      ...(findSimilar ? { findSimilar } : {}),
+    } as unknown as Pick<Exa, "search"> & Partial<Pick<Exa, "findSimilar">>;
+    return createResearcherAgent({ exa, log: () => {} });
+  }
+
+  it("busca concorrentes pelo perfil com excludeDomains e chama findSimilar do site", async () => {
+    const search = vi.fn((query: string) =>
+      Promise.resolve({
+        results:
+          query === PROFILE_COMPETITORS_QUERY
+            ? [makeResult("Concorrente", "https://concorrente.com.br")]
+            : [],
+      }),
+    );
+    const findSimilar = vi.fn().mockResolvedValue({
+      results: [makeResult("Similar", "https://similar.com.br")],
+    });
+
+    const research = await buildAgentWith(search, findSimilar).run(comPerfil());
+
+    expect(search).toHaveBeenCalledWith(PROFILE_COMPETITORS_QUERY, {
+      type: "auto",
+      category: "company",
+      numResults: 8,
+      userLocation: "BR",
+      excludeDomains: ["empresa.com.br"],
+      contents: { highlights: true },
+    });
+    expect(findSimilar).toHaveBeenCalledWith("https://www.empresa.com.br", {
+      numResults: 8,
+      excludeSourceDomain: true,
+      category: "company",
+      contents: { highlights: true },
+    });
+
+    expect(research.sections.find((s) => s.key === "concorrentes")).toMatchObject({
+      status: "ok",
+      results: [{ url: "https://concorrente.com.br" }],
+    });
+    expect(research.sections.find((s) => s.key === "concorrentes_similares")).toMatchObject({
+      status: "ok",
+      results: [{ url: "https://similar.com.br" }],
+    });
+  });
+
+  it("remove o próprio site das duas seções de concorrentes", async () => {
+    const search = vi.fn((query: string) => {
+      if (query === PROFILE_COMPETITORS_QUERY) {
+        return Promise.resolve({
+          results: [
+            makeResult("Nossa página", "https://empresa.com.br/sobre"),
+            makeResult("Concorrente", "https://concorrente.com.br"),
+          ],
+        });
+      }
+      return Promise.resolve({ results: [] });
+    });
+    const findSimilar = vi.fn().mockResolvedValue({
+      results: [
+        makeResult("Nossa página", "https://www.empresa.com.br/x"),
+        makeResult("Similar", "https://similar.com.br"),
+      ],
+    });
+
+    const research = await buildAgentWith(search, findSimilar).run(comPerfil());
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    const sim = research.sections.find((s) => s.key === "concorrentes_similares")!;
+    for (const section of [conc, sim]) {
+      expect(section.results.map((r) => r.url)).not.toContain("https://empresa.com.br/sobre");
+      expect(section.results.map((r) => r.url)).not.toContain("https://www.empresa.com.br/x");
+    }
+    expect(research.sources).not.toContain("https://empresa.com.br/sobre");
+    expect(research.sources).not.toContain("https://www.empresa.com.br/x");
+  });
+
+  it("sem findSimilar registra erro na seção e mantém o contador de buscas", async () => {
+    const buscarSemFind = vi.fn().mockResolvedValue({ results: [] });
+    const semFindResearch = await buildAgentWith(buscarSemFind).run(comPerfil());
+
+    const buscarComFind = vi.fn().mockResolvedValue({ results: [] });
+    const findSimilar = vi.fn().mockResolvedValue({ results: [] });
+    await buildAgentWith(buscarComFind, findSimilar).run(comPerfil());
+
+    const sim = semFindResearch.sections.find((s) => s.key === "concorrentes_similares")!;
+    expect(sim.status).toBe("erro");
+    expect(sim.error).toBe("findSimilar indisponível");
+    expect(findSimilar).toHaveBeenCalledTimes(1);
+    expect(buscarComFind.mock.calls.length).toBe(buscarSemFind.mock.calls.length);
+  });
+
+  it("findSimilar rejeitando vira seção de erro sem derrubar concorrentes", async () => {
+    const search = vi.fn((query: string) =>
+      Promise.resolve({
+        results:
+          query === PROFILE_COMPETITORS_QUERY
+            ? [makeResult("Concorrente", "https://concorrente.com.br")]
+            : [],
+      }),
+    );
+    const findSimilar = vi.fn().mockRejectedValue(new Error("falha do findSimilar"));
+
+    const research = await buildAgentWith(search, findSimilar).run(comPerfil());
+
+    expect(research.sections.find((s) => s.key === "concorrentes")?.status).toBe("ok");
+    const sim = research.sections.find((s) => s.key === "concorrentes_similares")!;
+    expect(sim.status).toBe("erro");
+    expect(sim.error).toContain("falha do findSimilar");
+  });
+
+  it("sem perfil não chama findSimilar e mantém a query atual", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const findSimilar = vi.fn().mockResolvedValue({ results: [] });
+
+    const research = await buildAgentWith(search, findSimilar).run(
+      makePayloadComLocalizacao({ cidade: "São Paulo", estado: "SP" }),
+    );
+
+    expect(findSimilar).not.toHaveBeenCalled();
+    expect(research.sections.map((s) => s.key)).not.toContain("concorrentes_similares");
+    expect(research.sections.find((s) => s.key === "concorrentes")!.query).toBe(
+      BR_REGIONAL_MARKET_COMPETITORS_QUERY,
+    );
+  });
+
+  it("sem site no perfil não chama findSimilar nem cria concorrentes_similares", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const findSimilar = vi.fn().mockResolvedValue({ results: [] });
+
+    const research = await buildAgentWith(search, findSimilar).run(comPerfil({ site: null }));
+
+    expect(findSimilar).not.toHaveBeenCalled();
+    expect(research.sections.map((s) => s.key)).not.toContain("concorrentes_similares");
+    expect(search).toHaveBeenCalledWith(PROFILE_COMPETITORS_QUERY, {
+      type: "auto",
+      category: "company",
+      numResults: 8,
+      userLocation: "BR",
+      contents: { highlights: true },
+    });
+  });
+
+  it("com orçamento esgotado não chama findSimilar e registra a seção de erro", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const findSimilar = vi.fn().mockResolvedValue({ results: [] });
+
+    const exa = {
+      search,
+      findSimilar,
+    } as unknown as Pick<Exa, "search"> & Partial<Pick<Exa, "findSimilar">>;
+    const agent = createResearcherAgent({
+      exa,
+      limits: { maxSearches: 4 },
+      log: () => {},
+    });
+
+    const research = await agent.run(comPerfil());
+
+    expect(findSimilar).not.toHaveBeenCalled();
+    const sim = research.sections.find((s) => s.key === "concorrentes_similares")!;
+    expect(sim.status).toBe("erro");
+    expect(sim.error).toBe("orçamento de buscas esgotado");
   });
 });
 
