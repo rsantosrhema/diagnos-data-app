@@ -544,6 +544,80 @@ describe("ScreenService", () => {
   });
 });
 
+describe("ScreenService — nome do estado no payload (LOC/T15)", () => {
+  it("lead fora do BR: estado e estado_nome do lead (LOC-24)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(
+          leadRow({
+            id: "lead-1",
+            pais: "AR",
+            state: "B",
+            state_name: "Buenos Aires",
+            city: "La Plata",
+          }),
+        ),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({ leadId: "lead-1", cnpj: undefined }),
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.estado).toBe("B");
+    expect(payload.empresa.estado_nome).toBe("Buenos Aires");
+  });
+
+  it("lead BR antigo sem state_name: estado_nome nulo (LOC-24)", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(
+          leadRow({ id: "lead-1", city: "São Paulo", state: "SP" }),
+        ),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(validSubmission({ leadId: "lead-1" }));
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.estado).toBe("SP");
+    expect(payload.empresa.estado_nome).toBeNull();
+  });
+
+  it("fallback por email reutilizando lead: leva o state_name do lead", async () => {
+    const createAssessmentResponse = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn(),
+        findByEmail: vi.fn().mockResolvedValue(
+          leadRow({
+            id: "lead-9",
+            status: "pendente",
+            pais: "US",
+            state: "CA",
+            state_name: "California",
+            city: "San Diego",
+          }),
+        ),
+      }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
+    });
+
+    await service.submitScreener(
+      validSubmission({ leadId: undefined, cnpj: undefined }),
+    );
+
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.estado).toBe("CA");
+    expect(payload.empresa.estado_nome).toBe("California");
+  });
+});
+
 describe("ScreenService — campos do negócio", () => {
   it("lead BR sem cnpj: 400 antes de gravar qualquer coisa (FORM-11)", async () => {
     const updateBusinessInfo = vi.fn();

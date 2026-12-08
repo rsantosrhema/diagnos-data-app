@@ -59,7 +59,12 @@ export function createScreenService(deps: {
 
       // 2. Resolve o lead: via leadId (cadastro na landing) ou fallback por email
       let leadId: string;
-      let location: { cidade: string | null; estado: string | null; pais: string };
+      let location: {
+        cidade: string | null;
+        estado: string | null;
+        estadoNome: string | null;
+        pais: string;
+      };
       if (submission.leadId) {
         const lead = await leadRepo.findById(submission.leadId);
         if (!lead) {
@@ -69,6 +74,7 @@ export function createScreenService(deps: {
         location = {
           cidade: lead.city ?? null,
           estado: lead.state ?? null,
+          estadoNome: lead.state_name ?? null,
           pais: lead.pais ?? "BR",
         };
       } else {
@@ -79,10 +85,11 @@ export function createScreenService(deps: {
           location = {
             cidade: existing.city ?? null,
             estado: existing.state ?? null,
+            estadoNome: existing.state_name ?? null,
             pais: existing.pais ?? "BR",
           };
         } else {
-          location = { cidade: null, estado: null, pais: "BR" };
+          location = { cidade: null, estado: null, estadoNome: null, pais: "BR" };
           leadId = await createLeadWithRepo({
             leadRepo,
             name: submission.name,

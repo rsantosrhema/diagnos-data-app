@@ -451,7 +451,7 @@ T18
 - Lead BR antigo sem `state_name` → `estado_nome: null`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
