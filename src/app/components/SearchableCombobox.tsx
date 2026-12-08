@@ -186,6 +186,9 @@ export default function SearchableCombobox({
           disabled={disabled}
           onChange={handleChange}
           onFocus={() => openList("")}
+          onClick={() => {
+            if (!open) openList("");
+          }}
           onKeyDown={handleKeyDown}
           onBlur={closeList}
         />

@@ -78,6 +78,33 @@ describe("SearchableCombobox", () => {
     expect(input.value).toBe("CA — California");
   });
 
+  it("reabre a lista ao clicar no input fechado (LOC-11)", () => {
+    const { input, onChange } = renderCombo({ value: "CA" });
+
+    fireEvent.focus(input);
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(input);
+
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    expect(input.getAttribute("aria-controls")).toBe("estado-listbox");
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("clicar no input aberto preserva a busca digitada", () => {
+    const { input } = renderCombo();
+
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "nor" } });
+    expect((input as HTMLInputElement).value).toBe("nor");
+
+    fireEvent.click(input);
+
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+    expect(input.value).toBe("nor");
+  });
+
   it("prioriza o casamento pelo código/hint (LOC-04)", () => {
     const { input } = renderCombo();
 
