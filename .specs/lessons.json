@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 10,
+  "next_id": 18,
   "lessons": [
     {
       "id": "L-002",
@@ -148,6 +148,150 @@
       ],
       "created": "2026-12-07T22:22:57Z",
       "last_seen": "2026-12-07T22:22:57Z"
+    },
+    {
+      "id": "L-010",
+      "key": "ac_gap::test fixed page count layout requirements with content at the schema maximum not only typical content or cap the schema to what the layout fits",
+      "text": "Test fixed-page-count layout requirements with content at the schema maximum, not only typical content, or cap the schema to what the layout fits",
+      "signal": "ac_gap",
+      "scope": "report-pdf",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "ARS-27/ARS-37 report-generator.test.ts:496; /tmp/arsenal-fix/worst.pdf pages=9 (report-pdf)"
+      ],
+      "created": "2026-11-24T21:14:46Z",
+      "last_seen": "2026-11-24T21:14:46Z"
+    },
+    {
+      "id": "L-011",
+      "key": "surviving_mutant::when a derived value combines several data files test the mixed state case not only the all same case",
+      "text": "When a derived value combines several data files, test the mixed-state case, not only the all-same case",
+      "signal": "surviving_mutant",
+      "scope": "catalog",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M15 src/lib/comercial/catalog.ts:94 (catalog)"
+      ],
+      "created": "2026-11-24T21:14:46Z",
+      "last_seen": "2026-11-24T21:14:46Z"
+    },
+    {
+      "id": "L-012",
+      "key": "surviving_mutant::every spec edge case needs a test at the layer that could skip the behavior not only at the leaf unit",
+      "text": "Every spec edge case needs a test at the layer that could skip the behavior, not only at the leaf unit",
+      "signal": "surviving_mutant",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M20 src/lib/service/analysis-service.ts:128 (services)"
+      ],
+      "created": "2026-11-24T21:14:46Z",
+      "last_seen": "2026-11-24T21:14:46Z"
+    },
+    {
+      "id": "L-013",
+      "key": "spec_precision_gap::assert measured durations with fake timers or specify a minimum not expect any number",
+      "text": "Assert measured durations with fake timers or specify a minimum, not expect.any(Number)",
+      "signal": "spec_precision_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "ARS-19 analysis-service.test.ts:691 (services)"
+      ],
+      "created": "2026-11-24T21:14:46Z",
+      "last_seen": "2026-11-24T21:14:46Z"
+    },
+    {
+      "id": "L-014",
+      "key": "surviving_mutant::assert spec defined numeric limits as literals in tests never by importing the constant under test",
+      "text": "Assert spec-defined numeric limits as literals in tests, never by importing the constant under test",
+      "signal": "surviving_mutant",
+      "scope": "schemas",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "N4a-N4h .. N4b agents/commercial-types.ts:9-11 (limits changed to old values survive full suite 889 passed) (schemas)"
+      ],
+      "created": "2026-11-24T21:44:18Z",
+      "last_seen": "2026-11-24T21:44:18Z"
+    },
+    {
+      "id": "L-015",
+      "key": "surviving_mutant::assert truncation lands on a word boundary with a multi word input not only that length and suffix are right",
+      "text": "Assert truncation lands on a word boundary with a multi-word input, not only that length and suffix are right",
+      "signal": "surviving_mutant",
+      "scope": "schemas",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "N5 src/lib/agents/commercial-types.ts:25 (truncation without word boundary survives) (schemas)"
+      ],
+      "created": "2026-11-24T21:44:18Z",
+      "last_seen": "2026-11-24T21:44:18Z"
+    },
+    {
+      "id": "L-016",
+      "key": "surviving_mutant::when a route injects an agent into the service through a dynamic import add a route test that the injected function exists and builds the agent with the shared llm because the service skips a missing agent silently",
+      "text": "When a route injects an agent into the service through a dynamic import, add a route test that the injected function exists and builds the agent with the shared LLM, because the service skips a missing agent silently",
+      "signal": "surviving_mutant",
+      "scope": "src/app/api/analysis-worker",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M9 src/app/api/analysis-worker/route.ts:106 (src/app/api/analysis-worker)"
+      ],
+      "created": "2026-12-07T23:09:29Z",
+      "last_seen": "2026-12-07T23:09:29Z"
+    },
+    {
+      "id": "L-017",
+      "key": "surviving_mutant::assert a safety time budget with literal millisecond values and a cap below the queue visibility timeout not by adding the exported constant under test",
+      "text": "Assert a safety time budget with literal millisecond values and a cap below the queue visibility timeout, not by adding the exported constant under test",
+      "signal": "surviving_mutant",
+      "scope": "src/lib/service",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "S2 src/lib/service/analysis-service.ts:41 (src/lib/service)"
+      ],
+      "created": "2026-12-07T23:15:53Z",
+      "last_seen": "2026-12-07T23:15:53Z"
     }
   ]
 }

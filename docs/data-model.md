@@ -62,6 +62,7 @@ erDiagram
         timestamptz processing_started_at
         timestamptz completed_at
         integer attempts
+        jsonb arsenal "nullable, Arsenal Comercial"
     }
     leads ||--o| analysis_job_logs : "registra"
     analysis_job_logs {
@@ -187,9 +188,12 @@ Sinal **fraco**: serve apenas para desambiguar a identidade da empresa no resear
 | `processing_started_at` | `timestamptz` | nullable (preenchido no `read` da fila) |
 | `completed_at` | `timestamptz` | nullable (preenchido no ack de sucesso) |
 | `attempts` | `integer` | not null, default `0` (incrementado a cada `read`) |
+| `arsenal` | `jsonb` | nullable (Arsenal Comercial gerado pelo agente; `null` quando o agente falha) |
 | `research_review` | `jsonb` | nullable (veredito do agente juiz: status, score, notas, histórico; migration `0020_agent_judge`) |
 
 **Índices**: `market_insights_lead_id_idx`.
+
+**Arsenal Comercial**: a coluna `arsenal` guarda o material interno da reunião de venda gerado pelo agente comercial no worker (pontos-chave, serviço ideal, objeções e perguntas SPIN). É sempre sobrescrita no `upsert` (valor novo ou `null`); `null` significa que o agente falhou e o PDF saiu sem o Arsenal. Nunca é exposta no portal. Migration: `0021_market_insights_arsenal`.
 
 **RLS**: habilitado, sem policies (service-role only).
 
@@ -231,7 +235,7 @@ Ambos são **opcionais** no `jsonb`: registros criados antes da feature continua
 | --- | --- | --- |
 | `id` | `uuid` | PK, default `gen_random_uuid()` |
 | `lead_id` | `uuid` | not null, **FK** → `leads(id)` `on delete cascade` |
-| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`,`pdf_failed`,`email_failed`,`requeue`,`judge`,`research_retry`,`arsenal`,`arsenal_failed`) (os dois últimos preservam a feature arsenal-comercial, ainda não mesclada) |
+| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`,`pdf_failed`,`email_failed`,`requeue`,`judge`,`research_retry`,`arsenal`,`arsenal_failed`) |
 | `message` | `text` | nullable (ex.: mensagem de erro no `failed`) |
 | `duration_ms` | `integer` | nullable (duração da etapa, quando aplicável) |
 | `created_at` | `timestamptz` | not null, default `now()` |
@@ -240,7 +244,7 @@ Ambos são **opcionais** no `jsonb`: registros criados antes da feature continua
 
 **RLS**: habilitado, sem policies (service-role only).
 
-**Ciclo de eventos**: `enqueued` (no enqueue) → `started`/`researcher`/`judge`/`research_retry`/`analyst`/`writer`/`pdf`/`email` (durante o processamento) → `completed` (sucesso) ou `failed` (falha, com a mensagem de erro). O juiz registra um step `judge` por tentativa avaliada (inclusive `erro: ...`) e `research_retry` a cada refação pedida.
+**Ciclo de eventos**: `enqueued` (no enqueue) → `started`/`researcher`/`judge`/`research_retry`/`analyst`/`writer`/`arsenal`/`pdf`/`email` (durante o processamento) → `completed` (sucesso) ou `failed` (falha, com a mensagem de erro). O juiz registra um step `judge` por tentativa avaliada (inclusive `erro: ...`) e `research_retry` a cada refação pedida. Uma falha do agente comercial não interrompe o job: registra `arsenal_failed` com a mensagem e o fluxo segue para `pdf`/`email`.
 
 ### `share_tokens`
 

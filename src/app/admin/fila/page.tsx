@@ -77,7 +77,7 @@ export default function AdminFilaPage() {
 
   const statusDot = (step: string) => {
     if (isLogErrorStep(step)) return "bg-[#b23a34]";
-    if (["started", "researcher", "analyst", "writer", "judge"].includes(step)) return "bg-[#2f6fa8]";
+    if (["started", "researcher", "analyst", "writer", "judge", "arsenal"].includes(step)) return "bg-[#2f6fa8]";
     if (["enqueued", "requeue", "research_retry"].includes(step)) return "bg-[#a9741a]";
     return "bg-[#2e7d57]";
   };

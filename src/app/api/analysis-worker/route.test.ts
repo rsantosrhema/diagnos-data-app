@@ -12,15 +12,21 @@ const { mockVerifyInternalApiKey, mockGetJudgeSettings, capturedDeps } = vi.hois
 const agentMocks = vi.hoisted(() => {
   const run = vi.fn().mockResolvedValue({ empresa: {}, sections: [], sources: [] });
   const createResearcherAgent = vi.fn(() => ({ run }));
+  const commercialRun = vi.fn().mockResolvedValue({ marcador: "arsenal" });
+  const createCommercialAgent = vi.fn(() => ({ run: commercialRun }));
   const getLlmModel = vi.fn(() => ({ modelId: "mock-llm-model" }));
   class Exa {
     constructor(public readonly apiKey: string) {}
   }
-  return { run, createResearcherAgent, getLlmModel, Exa };
+  return { run, createResearcherAgent, commercialRun, createCommercialAgent, getLlmModel, Exa };
 });
 
 vi.mock("@/lib/agents/researcher", () => ({
   createResearcherAgent: agentMocks.createResearcherAgent,
+}));
+
+vi.mock("@/lib/agents/commercial", () => ({
+  createCommercialAgent: agentMocks.createCommercialAgent,
 }));
 
 vi.mock("exa-js", () => ({ Exa: agentMocks.Exa }));
@@ -256,6 +262,32 @@ describe("POST /api/analysis-worker", () => {
     );
     expect(agentMocks.run).toHaveBeenCalledTimes(1);
     expect(agentMocks.run).toHaveBeenLastCalledWith({});
+  });
+
+  it("injeta o agente comercial no orquestrador do worker com o LLM", async () => {
+    agentMocks.createCommercialAgent.mockClear();
+    agentMocks.commercialRun.mockClear();
+    agentMocks.getLlmModel.mockClear();
+
+    const { POST } = await import("./route");
+    await POST(makeRequest());
+
+    const deps = capturedDeps.value as {
+      orchestrator: { commercial?: (input: unknown) => Promise<unknown> };
+    };
+
+    expect(typeof deps.orchestrator.commercial).toBe("function");
+
+    const input = { payload: {}, analysis: {}, insights: {} };
+    const result = await deps.orchestrator.commercial!(input);
+
+    const modelo = agentMocks.getLlmModel.mock.results[0]?.value;
+    expect(modelo).toBeDefined();
+    expect(agentMocks.createCommercialAgent).toHaveBeenCalledWith(
+      expect.objectContaining({ llm: modelo }),
+    );
+    expect(agentMocks.commercialRun).toHaveBeenCalledWith(input);
+    expect(result).toEqual({ marcador: "arsenal" });
   });
 
   it("repassa o feedback do juiz ao pesquisador com LLM", async () => {

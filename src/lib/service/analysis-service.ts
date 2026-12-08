@@ -16,6 +16,7 @@ import type {
   ResearchFeedback,
   ResearchReview,
 } from "@/lib/agents/types";
+import type { CommercialArsenal } from "@/lib/agents/commercial-types";
 import { researchReviewSchema } from "@/lib/agents/types";
 import {
   runResearchWithReview,
@@ -23,8 +24,8 @@ import {
 } from "@/lib/agents/orchestrator";
 import type { GeneratePdfInput } from "@/lib/service/screen-service";
 import { stripControlChars } from "@/lib/agents/sanitize";
+import { buildPdfInput } from "@/lib/report/build-pdf-input";
 import { toPdfLocation } from "@/lib/geo/location-label";
-import { describeDimension } from "@/lib/maturity/methodology";
 
 export class AnalysisServiceError extends Error {
   constructor(message: string) {
@@ -32,6 +33,13 @@ export class AnalysisServiceError extends Error {
     this.name = "AnalysisServiceError";
   }
 }
+
+/**
+ * Tempo máximo de job, em ms, a partir do qual a etapa do Arsenal é pulada.
+ * O visibility timeout da fila é de 600 s; sem o limite, analista, escritor e
+ * Arsenal poderiam estourá-lo e fazer outro worker reprocessar o mesmo lead.
+ */
+export const ARSENAL_SKIP_AFTER_MS = 420_000;
 
 export interface SendReportEmailParams {
   to: string;
@@ -63,6 +71,11 @@ export interface AnalysisServiceDeps {
       analysis: MarketAnalysis;
       payload: AgentPayload;
     }): Promise<InsightsBrief>;
+    commercial?(input: {
+      payload: AgentPayload;
+      analysis: MarketAnalysis;
+      insights: InsightsBrief;
+    }): Promise<CommercialArsenal>;
   };
   judgeMaxRetries?: number;
   judgeInfo?: { modelo: string; esforco: string };
@@ -70,41 +83,18 @@ export interface AnalysisServiceDeps {
   leadRepo: Pick<LeadRepository, "updateStatus" | "findById">;
   generatePdf: (input: GeneratePdfInput) => Promise<{ pdf: Buffer; filename: string }>;
   sendEmail: (params: SendReportEmailParams) => Promise<void>;
+  /** Relógio injetável para medir o orçamento de tempo do job. */
+  now?: () => number;
 }
 
 type PdfLocation = NonNullable<GeneratePdfInput["location"]>;
-
-function buildPdfInput(
-  payload: AgentPayload,
-  output?: AgentOutput,
-  location?: PdfLocation,
-): GeneratePdfInput {
-  const dims = payload.respostas.map((r) => ({
-    name: r.dimensao,
-    nivel: r.nivel,
-    peso: r.peso,
-    ...describeDimension(r.dimensao_id, r.peso),
-  }));
-  const riskDim = payload.respostas.find(
-    (r) => r.dimensao_id === payload.risco.dimensao_id,
-  );
-  return {
-    respondentName: payload.solicitante.nome,
-    band: { rotulo: payload.score.faixa, descricao: payload.score.descricao },
-    dimensionScores: dims,
-    riskDimension: { name: riskDim?.dimensao ?? "Dimensão", nivel: payload.risco.nivel },
-    imbalance: payload.desequilibrio,
-    commercialAnswer: payload.resposta_comercial.resposta,
-    ...(location ? { location } : {}),
-    ...(output ? { analysis: output.analysis, insights: output.insights } : {}),
-  };
-}
 
 interface AgentOutput {
   research: MarketResearch;
   analysis: MarketAnalysis;
   insights: InsightsBrief;
   review: ResearchReview;
+  arsenal?: CommercialArsenal | null;
 }
 
 function escapeHtml(value: string): string {
@@ -118,6 +108,7 @@ function escapeHtml(value: string): string {
 
 export function createAnalysisService(deps: AnalysisServiceDeps) {
   const { queueRepo, insightsRepo, orchestrator, payloadLoader, leadRepo, generatePdf, sendEmail } = deps;
+  const now = deps.now ?? (() => Date.now());
 
   async function requeueWithLock(msgId: string, leadId: string): Promise<boolean> {
     // Lock de in-flight + retry atômico (transação SQL + lock_row):
@@ -149,7 +140,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
   async function logEventSafe(
     leadId: string,
     step: AnalysisJobLogStep,
-    message: string,
+    message?: string,
     durationMs?: number,
   ): Promise<void> {
     try {
@@ -159,6 +150,40 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
         `[analysis-service] falha ao registrar evento ${step} do lead ${leadId}:`,
         logErr,
       );
+    }
+  }
+
+  async function runCommercialStep(
+    payload: AgentPayload,
+    output: AgentOutput,
+    leadId: string,
+    pipelineStart: number,
+  ): Promise<CommercialArsenal | null> {
+    if (!orchestrator.commercial) return null;
+    const startedAt = now();
+    if (startedAt - pipelineStart > ARSENAL_SKIP_AFTER_MS) {
+      // O relatório já tem diagnóstico, análise e insights: o Arsenal é
+      // complementar e pode ser omitido para não estourar o tempo do job.
+      await logEventSafe(leadId, "arsenal_failed", "pulado: orçamento de tempo do job");
+      return null;
+    }
+    try {
+      const arsenal = await orchestrator.commercial({
+        payload,
+        analysis: output.analysis,
+        insights: output.insights,
+      });
+      await logEventSafe(leadId, "arsenal", undefined, now() - startedAt);
+      return arsenal;
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "erro desconhecido no agente comercial";
+      console.error(
+        `[analysis-service] falha no agente comercial do lead ${leadId}:`,
+        message,
+      );
+      await logEventSafe(leadId, "arsenal_failed", message, now() - startedAt);
+      return null;
     }
   }
 
@@ -176,7 +201,15 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
     try {
       const pdfStart = Date.now();
       const pdfResult = await generatePdf(
-        buildPdfInput(opts.payload!, opts.output, opts.location),
+        buildPdfInput(
+          opts.payload!,
+          {
+            analysis: opts.output?.analysis,
+            insights: opts.output?.insights,
+            arsenal: opts.output?.arsenal ?? undefined,
+          },
+          opts.location,
+        ),
       );
       pdfMs = Date.now() - pdfStart;
       pdfOk = true;
@@ -259,7 +292,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
       const leadId = job.leadId;
       let payload: AgentPayload | null = null;
       let location: PdfLocation | undefined;
-      const pipelineStart = Date.now();
+      const pipelineStart = now();
 
       try {
         payload = await payloadLoader(leadId);
@@ -280,6 +313,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
             reviewParse.error.flatten(),
           );
         }
+        const arsenal = await runCommercialStep(payload, output, leadId, pipelineStart);
         await insightsRepo.upsert({
           leadId,
           research: output.research,
@@ -287,10 +321,16 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
           insights: output.insights,
           sources: output.research.sources,
           status: "analisado",
+          arsenal,
           ...(reviewParse.success ? { researchReview: reviewParse.data } : {}),
         });
 
-        const emailResult = await sendAnalysisEmail({ leadId, payload, output, location });
+        const emailResult = await sendAnalysisEmail({
+          leadId,
+          payload,
+          output: { ...output, arsenal },
+          location,
+        });
 
         const totalMs = Date.now() - pipelineStart;
         if (emailResult.pdf) {
