@@ -311,6 +311,44 @@ describe("fetchCnpjData — timeout e aborto", () => {
     }
   });
 
+  it("o prazo também cobre um corpo que nunca resolve e aborta o controller", async () => {
+    vi.useFakeTimers();
+    try {
+      const corpoInfinito = new ReadableStream<Uint8Array>({ start() {} });
+      let sinal: AbortSignal | undefined;
+      const fetchImpl = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+        sinal = init?.signal ?? undefined;
+        return new Response(corpoInfinito, { status: 200 });
+      }) as unknown as typeof fetch;
+      let resolvido = false;
+      const promessa = fetchCnpjData(CNPJ, { fetchImpl }).then((resultado) => {
+        resolvido = true;
+        return resultado;
+      });
+
+      await vi.advanceTimersByTimeAsync(5999);
+      expect(resolvido).toBe(false);
+      expect(sinal?.aborted).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(1);
+      await expect(promessa).resolves.toEqual({ status: "indisponivel" });
+      expect(resolvido).toBe(true);
+      expect(sinal?.aborted).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("recusa corpo maior que o limite mesmo com JSON válido", async () => {
+    const corpoGrande = `${JSON.stringify(empresa())}${" ".repeat(512 * 1024)}`;
+    const fetchImpl = (async () =>
+      new Response(corpoGrande, { status: 200 })) as unknown as typeof fetch;
+
+    const result = await fetchCnpjData(CNPJ, { fetchImpl });
+
+    expect(result).toEqual({ status: "indisponivel" });
+  });
+
   it("aborta pelo signal externo", async () => {
     const controller = new AbortController();
     const fetchImpl = (() => new Promise<Response>(() => undefined)) as unknown as typeof fetch;

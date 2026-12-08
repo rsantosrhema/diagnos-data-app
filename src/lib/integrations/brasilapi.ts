@@ -7,6 +7,7 @@ import { cnpjDadosSchema, type CnpjDados } from "@/lib/business-profile/schema";
 const BASE_URL = "https://brasilapi.com.br/api/cnpj/v1";
 const DEFAULT_TIMEOUT_MS = 6000;
 const MAX_CNAES_SECUNDARIOS = 20;
+const MAX_BODY_BYTES = 512 * 1024;
 
 export type CnpjLookup =
   | { status: "ok"; dados: CnpjDados }
@@ -95,13 +96,60 @@ function statusPorCodigo(httpStatus: number, cnpjAlfanumerico: boolean): CnpjLoo
   return { status: "indisponivel" };
 }
 
-function corpoParaDados(body: unknown): CnpjLookup {
-  const parsed = cnpjRawSchema.safeParse(body);
+function corpoParaDados(body: string): CnpjLookup {
+  let json: unknown;
+  try {
+    json = JSON.parse(body);
+  } catch {
+    return { status: "indisponivel" };
+  }
+  const parsed = cnpjRawSchema.safeParse(json);
   if (!parsed.success) return { status: "indisponivel" };
   const dados = cnpjDadosSchema.safeParse(mapearDados(parsed.data));
   if (!dados.success) return { status: "indisponivel" };
   return { status: "ok", dados: dados.data };
 }
+
+// Lê o corpo em streaming para limitar o tamanho: a BrasilAPI não justifica
+// payloads grandes e um corpo infinito não pode consumir memória nem segurar
+// a geração do perfil além do prazo.
+async function readLimitedBody(response: Response): Promise<string | null> {
+  if (!response.body) {
+    const text = await response.text();
+    return text.length > MAX_BODY_BYTES ? null : text;
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const buffer = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    buffer.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(buffer);
+}
+
+type Attempt =
+  | { kind: "status"; status: number }
+  | { kind: "lookup"; lookup: CnpjLookup };
 
 export async function fetchCnpjData(
   cnpj: string,
@@ -119,34 +167,43 @@ export async function fetchCnpjData(
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const estouro = new Promise<typeof TIMEOUT>((resolve) => {
-    timer = setTimeout(() => resolve(TIMEOUT), timeoutMs);
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve(TIMEOUT);
+    }, timeoutMs);
   });
   const abortado = new Promise<typeof ABORTED>((resolve) => {
     controller.signal.addEventListener("abort", () => resolve(ABORTED), { once: true });
   });
 
-  try {
-    const resultado = await Promise.race([
-      fetchImpl(`${BASE_URL}/${encodeURIComponent(cnpj)}`, {
+  // O prazo cobre a chamada e a leitura do corpo: um corpo que nunca resolve
+  // também degrada para indisponível no tempo limite.
+  const pedido: Promise<Attempt> = (async () => {
+    try {
+      const response = await fetchImpl(`${BASE_URL}/${encodeURIComponent(cnpj)}`, {
         headers: { accept: "application/json" },
         signal: controller.signal,
-      }),
-      estouro,
-      abortado,
-    ]);
+      });
+      if (response.status !== 200) return { kind: "status", status: response.status };
+      const body = await readLimitedBody(response);
+      if (body === null) return { kind: "lookup", lookup: { status: "indisponivel" } };
+      return { kind: "lookup", lookup: corpoParaDados(body) };
+    } catch {
+      return { kind: "lookup", lookup: { status: "indisponivel" } };
+    }
+  })();
 
-    if (resultado === TIMEOUT) {
+  try {
+    const resultado = await Promise.race([pedido, estouro, abortado]);
+
+    if (resultado === TIMEOUT || resultado === ABORTED) {
       controller.abort();
       return { status: "indisponivel" };
     }
-    if (resultado === ABORTED) return { status: "indisponivel" };
-
-    if (resultado.status !== 200) return statusPorCodigo(resultado.status, cnpjAlfanumerico);
-
-    const body: unknown = await resultado.json();
-    return corpoParaDados(body);
-  } catch {
-    return { status: "indisponivel" };
+    if (resultado.kind === "status") {
+      return statusPorCodigo(resultado.status, cnpjAlfanumerico);
+    }
+    return resultado.lookup;
   } finally {
     if (timer !== undefined) clearTimeout(timer);
     opts.signal?.removeEventListener("abort", abortarExterno);
