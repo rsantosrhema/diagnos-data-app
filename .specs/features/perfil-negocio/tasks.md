@@ -332,7 +332,7 @@ T15
 - `cnpj` vem de `fontes.cnpj.dados`; `site` de `fontes.site.url`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
