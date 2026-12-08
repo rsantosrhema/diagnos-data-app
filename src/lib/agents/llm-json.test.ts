@@ -72,6 +72,15 @@ describe("generateValidatedJson", () => {
     expect(generate).toHaveBeenCalledTimes(1);
   });
 
+  it("saída só com bloco <think> é saída vazia e não repete", async () => {
+    const generate = fakeGenerate({ text: "<think>pensando muito</think>\n  " });
+
+    await expect(
+      generateValidatedJson({ llm, prompt: "p", schema, maxOutputTokens: 100, generate }),
+    ).rejects.toBeInstanceOf(LlmEmptyOutputError);
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
   it("finish length com content vazio também é saída vazia e não repete", async () => {
     const generate = fakeGenerate({ text: "", finishReason: "length" });
 

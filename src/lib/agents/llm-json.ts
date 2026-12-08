@@ -106,8 +106,12 @@ function createTimeout(timeoutMs: number | undefined, external?: AbortSignal): T
   };
 }
 
+export function stripThinking(text: string): string {
+  return text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+}
+
 export function extractJson(text: string): unknown {
-  const cleaned = text.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+  const cleaned = stripThinking(text);
   if (!cleaned) throw new LlmJsonError("Resposta vazia do LLM");
 
   const candidates = [cleaned];
@@ -157,9 +161,9 @@ export async function generateValidatedJson<T>(opts: GenerateValidatedJsonOption
 
       const { text, finishReason } = response;
 
-      // Saída vazia (inclusive com finish=length): repetir no mesmo modelo não
+      // Saída vazia (inclusive só com <think> ou com finish=length): repetir no mesmo modelo não
       // resolve — o erro sobe e o worker troca para o fallback na hora.
-      if (text.trim() === "") throw new LlmEmptyOutputError(finishReason);
+      if (stripThinking(text) === "") throw new LlmEmptyOutputError(finishReason);
 
       if (finishReason === "length") {
         lastError = "Resposta do LLM foi cortada por limite de tokens";
