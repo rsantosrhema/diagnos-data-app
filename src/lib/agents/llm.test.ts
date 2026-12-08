@@ -44,6 +44,7 @@ import {
   getStageModelId,
   getStageReasoningEffort,
   isProviderUnavailableError,
+  runStageWithFallback,
 } from "./llm";
 import { LlmEmptyOutputError, LlmTimeoutError } from "./llm-json";
 
@@ -377,5 +378,73 @@ describe("isProviderUnavailableError", () => {
     ).toBe(false);
     expect(isProviderUnavailableError(undefined)).toBe(false);
     expect(isProviderUnavailableError("texto")).toBe(false);
+  });
+});
+
+describe("runStageWithFallback", () => {
+  beforeEach(() => {
+    providerMock.mockClear();
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_ANALYST_MODEL: "minimax/minimax-m4",
+      LLM_FALLBACK_MODEL: "deepseek/deepseek-v4.1-flash",
+    });
+  });
+
+  it("marca a tentativa primária como fallback=false e a repetição como true", async () => {
+    const tentativas: { modelo: string; fallback: boolean }[] = [];
+    const indisponivel = Object.assign(new Error("temporarily unavailable"), {
+      statusCode: 503,
+    });
+
+    const resultado = await runStageWithFallback("analyst", async (llm, attempt) => {
+      tentativas.push({
+        modelo: (llm as { modelId: string }).modelId,
+        fallback: attempt.fallback,
+      });
+      if (!attempt.fallback) throw indisponivel;
+      return "ok";
+    });
+
+    expect(resultado).toBe("ok");
+    expect(tentativas).toEqual([
+      { modelo: "minimax/minimax-m4", fallback: false },
+      { modelo: "deepseek/deepseek-v4.1-flash", fallback: true },
+    ]);
+  });
+
+  it("não repete quando o erro não é do provedor", async () => {
+    const run = vi.fn().mockRejectedValue(new Error("JSON inválido"));
+
+    await expect(runStageWithFallback("analyst", run)).rejects.toThrow("JSON inválido");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("não repete quando o modelo de fallback é o mesmo da etapa", async () => {
+    getEnvMock.mockReturnValue({
+      ...envState,
+      LLM_ANALYST_MODEL: "mesmo/modelo",
+      LLM_FALLBACK_MODEL: "mesmo/modelo",
+    });
+    const run = vi.fn().mockRejectedValue(Object.assign(new Error("boom"), { statusCode: 503 }));
+
+    await expect(runStageWithFallback("analyst", run)).rejects.toThrow("boom");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
+  it("loga apenas etapa e IDs de modelo ao acionar o fallback", async () => {
+    const spy = vi.spyOn(console, "info").mockImplementation(() => {});
+    try {
+      await runStageWithFallback("analyst", async (_llm, attempt) => {
+        if (attempt.fallback) return "ok";
+        throw Object.assign(new Error("temporarily unavailable"), { statusCode: 502 });
+      });
+
+      expect(spy).toHaveBeenCalledWith(
+        "[analysis-worker] fallback de modelo: analyst minimax/minimax-m4 -> deepseek/deepseek-v4.1-flash",
+      );
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

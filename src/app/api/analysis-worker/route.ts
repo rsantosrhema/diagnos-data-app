@@ -16,16 +16,12 @@ import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { MarketResearch, ResearchFeedback } from "@/lib/agents/types";
 import type { JudgeLocale } from "@/lib/agents/judge";
-import type { LlmStage } from "@/lib/agents/llm";
 import {
-  getFallbackLlmModel,
-  getFallbackModelId,
   getJudgeSettings,
   getStageModelId,
   getStageLlmModel,
-  isProviderUnavailableError,
+  runStageWithFallback,
 } from "@/lib/agents/llm";
-import type { LanguageModel } from "ai";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 
@@ -55,30 +51,6 @@ function logStageModels(judgeEnabled: boolean): void {
     );
   } catch {
     console.info("[analysis-worker] modelos: env inválida");
-  }
-}
-
-/**
- * Executa uma etapa com o modelo configurado e, se o provedor cair
- * (AI_APICallError, 5xx, "temporarily unavailable") depois das tentativas do
- * SDK, repete uma vez com LLM_FALLBACK_MODEL antes de falhar o job. O log leva
- * apenas etapa e IDs de modelo, nunca dados da empresa.
- */
-async function runStageWithFallback<T>(
-  stage: LlmStage,
-  run: (llm: LanguageModel) => Promise<T>,
-): Promise<T> {
-  const primaryId = getStageModelId(stage);
-  try {
-    return await run(getStageLlmModel(stage));
-  } catch (err) {
-    if (!isProviderUnavailableError(err)) throw err;
-    const fallbackId = getFallbackModelId();
-    if (fallbackId === primaryId) throw err;
-    console.info(
-      `[analysis-worker] fallback de modelo: ${stage} ${primaryId} -> ${fallbackId}`,
-    );
-    return run(getFallbackLlmModel(stage));
   }
 }
 
@@ -175,8 +147,11 @@ export async function POST(req: Request) {
         : {}),
       analyst: async (input: { research: unknown; payload: AgentPayload }) => {
         const { createAnalystAgent } = await import("@/lib/agents/analyst");
-        return runStageWithFallback("analyst", (llm) =>
-          createAnalystAgent({ llm }).run(input as never),
+        return runStageWithFallback("analyst", (llm, attempt) =>
+          createAnalystAgent({
+            llm,
+            ...(attempt.fallback ? { timeoutMs: null } : {}),
+          }).run(input as never),
         );
       },
       writer: async (input: { analysis: unknown; payload: AgentPayload }) => {

@@ -1152,4 +1152,22 @@ describe("analista — teto de 120 s na tentativa primária (N1)", () => {
     expect(resultado).toMatchObject({ resumo: ANALYSIS_OUTPUT.resumo });
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it("fallback (timeoutMs null) roda sem teto e não passa abortSignal ao generate", async () => {
+    const generate = vi.fn().mockResolvedValue({
+      text: JSON.stringify(ANALYSIS_OUTPUT),
+      finishReason: "stop",
+    });
+    const agent = createAnalystAgent({
+      llm: { modelId: "deepseek/deepseek-v4.1-flash", doGenerate: vi.fn() } as never,
+      generate: generate as never,
+      skillLoader: vi.fn(() => "skill"),
+      timeoutMs: null,
+    });
+
+    const resultado = await agent.run({ research: makeResearch(), payload: makePayload() });
+
+    expect(resultado).toMatchObject({ resumo: ANALYSIS_OUTPUT.resumo });
+    expect(generate.mock.calls[0][0]).not.toHaveProperty("abortSignal");
+  });
 });
