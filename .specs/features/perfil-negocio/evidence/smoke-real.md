@@ -74,3 +74,47 @@ Todas as gerações de perfil ficaram muito abaixo do teto de 60 s. Em todos os 
 - **B4 (média, produto)** — perfil **confirmado pelo gerente** é descartado quando a identidade é `insuficiente`/`divergente` (spec: "identidade fraca"), reproduzindo o defeito original do "Grupo Silva" (pesquisa por segmento + cidade). Sugestão: tratar perfil confirmado manualmente como autoridade (`provavel`) para as queries, ou avisar o gerente na tela de revisão.
 - **B5 (média, operacional)** — o teto de 120 s do pesquisador esgota em todas as execuções reais (`tempo_esgotado`), os retries do juiz repetem os 120 s, e o job inteiro chega a 460–560 s; no caso B o Arsenal foi pulado por orçamento de tempo do job.
 - **B6 (baixa)** — o provedor do analista (`minimax/minimax-m4`) ficou indisponível por minutos no caso C; não há fallback de modelo, o job volta para a fila.
+
+---
+
+# Smoke #2 — após as correções B1–B6 (branch `feat/perfil-negocio` @ `2399fc4`)
+
+**Quando**: 2026-12-08 · mesmo método do smoke #1 (dev server `PORT=3100` com `NEXT_PUBLIC_APP_URL=http://localhost:3100`, usuário de gerente temporário `smoke-verifier@local.test` criado e removido no Supabase **local**, proxies `/api/admin-proxy/business-profile/*`, `POST /api/analysis-worker` com a chave interna). Sem `User-Agent` injetado desta vez: o código da branch já o envia. `.env.local` agora traz os modelos por etapa. B e C2 rodaram em paralelo; A e o lead legado rodaram sozinhos. Sem migration nova (0022 continua a última).
+
+**Linha do worker em todos os jobs**: `[analysis-worker] modelos: research=deepseek/deepseek-v4.1-flash analyst=minimax/minimax-m4 writer=deepseek/deepseek-v4.1-flash commercial=deepseek/deepseek-v4.1-flash judge=meta/muse-ember`.
+
+## Quadro
+
+| Caso | Perfil | Identidade / fontes | Juiz (`juiz-mercado@3`) | Concorrentes diretos | Gerar perfil | Job (`completed`) | Arsenal | PDF / e-mail |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **A** V4 Company (regressão) | `servicos_b2b`, assessoria de marketing e vendas por franquias | `confirmada` 0,92; **`cnpj ok`**, `site ok`; sem alertas | aprovado 71 na 1ª | Seego, Salty Digital, Revforce, OnBoard Vendas e Marketing | 21,3 s | **593 s** | **não** (pulado por orçamento de tempo) | `pdf`/`email` registrados |
+| **B** Grupo Silva (site fictício, CNPJ `90.830.166/0001-28`, válido e sem dono: BrasilAPI 404) | `servicos_b2b`, "holding comercial … representação comercial e assessoria de vendas … Sorocaba e Votorantim" | `insuficiente` 0,3; `cnpj nao_encontrado`, `site vazio`; origem da identidade `busca`, `rebaixamento=perfil_identidade_fraca` | aprovado 72 na 1ª | Grupo FRVendas Sorocaba, BRADO Desenvolvimento Comercial, F5 Marketing & Vendas (Votorantim), AM Nicola Representações | 12,1 s | **639 s** | **não** | `pdf`/`email` registrados |
+| **C2** Estudio del AMO (AR, Buenos Aires, La Plata) | `servicos_b2b`, estudio contable | `provavel` 0,6; `cnpj nao_aplicavel`, `site ok`; origem `perfil` | 53 (eliminatório `relevancia_diagnostico`) → refação de 60 s → aprovado 78 | Estudio Artigas, MS Estudio Contable (La Plata), Estudio García (rotulado: sede em Pehuajó), Bet.Contable | 17,3 s | **693 s** | **não** | `pdf`/`email` registrados |
+| **L** lead legado (sem frase/site/CNPJ; "Smoke Serviços Outro") | perfil `legado`, `sem_perfil = true`, identidade `insuficiente` (gerado em 2 ms, sem chamadas externas) | — | 54 → 63, reprovado nas duas (seguiu com a melhor) | nenhum (lead sintético, busca genérica) | 2 ms | **339 s** | **sim** | `pdf`/`email` registrados |
+
+## Critérios
+
+| Critério | Resultado |
+| --- | --- |
+| B: concorrentes diretos do modelo comercial/representação/assessoria de vendas | **PASS** — 4 diretos regionais (representação e desenvolvimento comercial em Sorocaba/Votorantim) + 3 referências de outro porte (Gaio, ONE NorthKeep, PowerOfData). Query: `Outras representações comerciais regionais que vendem Representação comercial e Assessoria de vendas para Pequenas e médias empresas da região de Sorocaba e Votorantim em São Paulo, Brasil`; as 3 baselines também falam de "representação comercial e assessoria de vendas terceirizada para PMEs". (B4 e B3 corrigidos: o perfil confirmado dirige as queries mesmo com identidade fraca e a seção `concorrentes` sempre existe.) |
+| B: nunca "tecnologia" | **PASS** — 0 ocorrências de "tecnologia"/"software"/"SaaS" em `analysis` e `insights`; juiz com nota 4 em `identidade_empresa` ("nenhum fato de outra empresa é atribuído ao lead") |
+| C2 grava estado | **PASS** — `leads`: `state = B`, `state_name = Buenos Aires`, `city = La Plata`; `agent_payload`/`research.empresa`: `estado = B`, `estado_nome = Buenos Aires`; `GET /api/localidades?pais=US` → 60, `?pais=AR` → 24, `?pais=AR&estado=B` → 159 cidades (B2 corrigido) |
+| Nenhum job > 420 s no caso típico | **FAIL** — 593 s, 639 s e 693 s nos três casos com perfil (só o legado ficou em 339 s). Causa abaixo (N1) |
+| Linha `modelos:` com modelos por etapa | **PASS** — ver acima |
+| Lead legado gera relatório | **PASS** — `GET` → `profile: null`; `generate` → `origem: legado`; `reprocess` sem confirmar → **409** "Confirme o perfil do negócio antes de gerar o relatório"; `confirm {semPerfil:true}` → `{ok:true, queued:true}`; log do worker `perfil não anexado: sem perfil`; pipeline completo com Arsenal |
+
+## Verificação dos bugs corrigidos
+
+- **B1 (User-Agent BrasilAPI)**: **corrigido** — A com `cnpj ok` sem nenhum artifício; B com `nao_encontrado` (status HTTP real 404, não `indisponivel`).
+- **B2 (localidades)**: **corrigido** — ver C2 acima.
+- **B3 (concorrentes sempre presentes)**: **corrigido** nos 4 casos (seção `concorrentes` presente; no legado com 5 resultados).
+- **B4 (perfil confirmado como autoridade)**: **corrigido** — caso B agora aprova no juiz (72) e traz concorrentes do modelo; `research.identidade.origem` continua `busca`/`nao_encontrada` (identidade web ignorada), com o log `rebaixamento=perfil_identidade_fraca`.
+- **B5 (refação do juiz)**: **corrigido** — refações com `ms=60001` (C2 e legado) em vez de 120 s; revisão (pesquisa + juiz) ≤ ~210 s. Os pesquisadores da 1ª tentativa ainda terminam em `tempo_esgotado ms≈120002` (teto de 120 s).
+- **B6 (fallback de modelo)**: **funciona**, e foi disparado em **4/4 jobs**: `[analysis-worker] fallback de modelo: analyst minimax/minimax-m4 -> deepseek/deepseek-v4.1-flash`. Mas expôs o achado N1.
+
+## Achados novos
+
+- **N1 (alta, operacional) — o analista `minimax/minimax-m4` falha nos 4 jobs e só cai no fallback depois de ~370–400 s.** Steps `analyst`: A 430 699 ms, B 456 742 ms, C2 445 176 ms (no legado 51 309 ms, o fallback veio rápido). Resultado: jobs de 593–693 s e Arsenal pulado em 3 de 4 jobs ("pulado: orçamento de tempo do job"), com o PDF saindo sem as páginas do Arsenal. Teste direto na API da Command Code com a mesma ordem de grandeza de saída (`max_tokens: 8000`, 6 parágrafos de JSON): `minimax/minimax-m4` gastou os 8000 tokens em `reasoning_content`, devolveu `content: ""` com `finish_reason: "length"` em 88 s; `deepseek/deepseek-v4.1-flash` respondeu o JSON completo em 42 s. Hipótese: o analista pede até 16 000 tokens e o minimax consome o orçamento pensando; as 3 tentativas de JSON/SDK repetem a espera antes do fallback. Sugestões: (a) usar `deepseek/deepseek-v4.1-flash` no analista até isso ser resolvido; (b) limite de tempo (~90 s) na tentativa do modelo primário antes do fallback; (c) tratar `content` vazio com `finish_reason: length` como falha de provedor imediata.
+- **N2 (baixa)**: queries de baseline com `modelo_negocio_detalhe` longo saem truncadas com reticências no meio ("… com rede de... no Brasil", "(funil, c... para Empresas"), o que fere "corte na palavra" da spec de pesquisa e polui a busca.
+- Zero `qsa`/nomes de sócios em `business_profiles` (grep → 0) e no log do dev server (→ 0); `perfil não anexado` só no job legado (esperado); `juiz-mercado@3` em todos os `research_review`.
+- Não testado neste smoke: edição do perfil na UI, rate limit 429, navegador/screenshots, CNPJ alfanumérico real, nova tentativa de a fila reprocessar após falha.
