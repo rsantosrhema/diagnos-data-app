@@ -45,7 +45,7 @@ Regras para quem executa: `execution-plan.md` §0. Cada task diz a **Lane** dona
 
 ```
 T1 → T4
-T2
+T2 → T16
 T3
 T5
 T13
@@ -127,6 +127,25 @@ T15
 
 ---
 
+### T16: Migration — corrigir `leads_status_check`
+
+**Lane**: A
+**What**: Bloco 5 do contrato §1.1 em `0022_perfil_negocio.sql` (recria o CHECK com `pendente`, `concluido`, `analise_pendente`, `analisado`, `falha`).
+**Where**: `supabase/migrations/0022_perfil_negocio.sql`
+**Depends on**: T2
+**Requirement**: PERF-31
+
+**Done when**:
+- [ ] Antes: `grep -rn "updateStatus(\|status: \"" src --include=*.ts` não mostra status de lead fora da lista (registrar no commit)
+- [ ] No Supabase local: `update leads set status = 'analise_pendente' where id = '<id>'` passa; `'xyz'` falha
+- [ ] Migration roda duas vezes seguidas sem erro
+
+**Tests**: none
+**Gate**: build
+**Commit**: `fix(db): status de lead aceita analise_pendente, analisado e falha`
+
+---
+
 ### T3: Steps de log do perfil no repositório
 
 **Lane**: A
@@ -199,13 +218,15 @@ T15
 **Where**: `src/lib/integrations/brasilapi.ts` (novo)
 **Test file**: `src/lib/integrations/brasilapi.test.ts` (novo)
 **Depends on**: None
-**Requirement**: PERF-01, PERF-02, PERF-03, PERF-04, PERF-05, PERF-28
+**Requirement**: PERF-01, PERF-02, PERF-03, PERF-04, PERF-05, PERF-28, PERF-29
 
 **Test cases**:
 - `fetchImpl` chamado com `https://brasilapi.com.br/api/cnpj/v1/11222333000181`.
 - 200 com fixture contendo `qsa: [{ nome_socio: "FULANO DE TAL" }]` → `status: "ok"`; `JSON.stringify(result)` não contém `"FULANO"` nem `"qsa"`.
 - `nome_fantasia: ""` → `null`; `cnaes_secundarios: [{ codigo: 0, descricao: "" }]` → `[]`; 30 secundários → 20.
-- 404 → `nao_encontrado`; 400 → `invalido`; 429 e 500 → `indisponivel`; JSON sem `razao_social` → `indisponivel`; `fetchImpl` rejeita → `indisponivel`.
+- 404 → `nao_encontrado`; 400 → `invalido`; 429 e 500 → `indisponivel` (CNPJ numérico).
+- CNPJ alfanumérico `12ABC34501DE35`: 400 → `indisponivel`; 404 → `indisponivel`; 200 → `ok`.
+- JSON sem `razao_social` → `indisponivel`; `fetchImpl` rejeita → `indisponivel`.
 - Timeout: `fetchImpl` que nunca resolve + timers falsos em 6000 ms → `indisponivel` (asserir que 5999 ms ainda não resolveu).
 
 **Done when**:
@@ -349,7 +370,7 @@ T15
 **Where**: `src/lib/service/business-profile-service.ts` (novo)
 **Test file**: `src/lib/service/business-profile-service.test.ts` (novo)
 **Depends on**: None
-**Requirement**: PERF-06, PERF-19, PERF-20, PERF-21, PERF-22, PERF-23, PERF-24, PERF-18
+**Requirement**: PERF-06, PERF-19, PERF-20, PERF-21, PERF-22, PERF-23, PERF-24, PERF-18, PERF-30
 
 **Test cases**:
 - Perfil `gerado` existente, sem `regenerate` → DTO devolvido; `fetchCnpj`, `fetchSite`, `agent.run`, `beginGeneration` não chamados.
@@ -362,6 +383,7 @@ T15
 - Orçamento: com timers falsos, agente que nunca resolve → abort em 60000 ms (não em 59999) → `falha`.
 - `logEvent` rejeita → geração segue e retorna sucesso.
 - `regenerate: true` com perfil confirmado → nova geração.
+- Lead com `company_site`/`cnpj` nas colunas e payload legado sem eles → geração normal (não legado) usando os valores das colunas; colunas nulas → valores do payload.
 
 **Done when**:
 - [ ] Test cases passando
@@ -433,6 +455,7 @@ T15
 | Task | Depends On (task body) | Diagram Shows | Status |
 | ---- | ---------------------- | ------------- | ------ |
 | T4 | T1 | T1 → T4 | ✅ |
+| T16 | T2 | T2 → T16 | ✅ |
 | T8 | T6, T7 | T6 → T8, T7 → T8 | ✅ |
 | T10 | T9 | T9 → T10 | ✅ |
 | T11 | T9 | T9 → T11 | ✅ |
@@ -443,7 +466,7 @@ T15
 | Task | Code Layer | Matrix Requires | Task Says | Status |
 | ---- | ---------- | --------------- | --------- | ------ |
 | T1, T4, T5 | Schemas | unit | unit | ✅ |
-| T2, T13, T15 | Migration/docs | none | none | ✅ |
+| T2, T13, T15, T16 | Migration/docs | none | none | ✅ |
 | T3, T9 | Repository | unit | unit | ✅ |
 | T6, T7 | Integrações | unit | unit | ✅ |
 | T8 | Agente | unit | unit | ✅ |

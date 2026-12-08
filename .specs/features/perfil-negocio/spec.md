@@ -36,7 +36,9 @@ A identidade da empresa hoje é decidida por casamento lexical em `identity.ts` 
 | Lead legado (sem frase, site e CNPJ) | Nenhuma chamada externa nem LLM; perfil `origem: legado`, `perfil_gerado: null`, identidade `insuficiente` | Inventar perfil só com nome + segmento repetiria o erro do "Grupo Silva"; o gerente preenche ou gera sem perfil (spec `admin-revisao-perfil`). | y |
 | Regerar descarta edições | `regenerate` sobrescreve `perfil_gerado` e zera `perfil_editado` | O gerente pediu um perfil novo de propósito. | y |
 | Taxonomia de modelo de negócio | 16 valores fixos do contrato §1.2 | Chave estável para reaproveitar na Fase 2. | y |
-| CNPJ alfanumérico na BrasilAPI | Não verificado; resposta 4xx ≠ 404 vira `indisponivel` | Sem documentação clara; degrada sem bloquear. | n (verificar no smoke) |
+| CNPJ alfanumérico na BrasilAPI | Para CNPJ alfanumérico, qualquer resposta ≠ 200 (400, 404, outras) vira `indisponivel`; o perfil segue com site + frase | O DV já foi validado localmente; a recusa vem do suporte da API, não do CNPJ. Decisão do coordenador. | y |
+| Fonte das entradas da geração | Colunas de `leads` (`business_description`, `company_site`, `cnpj`), com fallback para `agent_payload.empresa` | O gerente pode corrigir site/CNPJ no admin (spec `admin-revisao-perfil`) e regerar. | y |
+| Status do lead | Migration 0022 recria `leads_status_check` com `pendente`, `concluido`, `analise_pendente`, `analisado`, `falha` | Corrige defeito de 0008 confirmado no Supabase local; a feature não cria status de lead. | y |
 
 **Open questions:** none - all resolved or logged above.
 
@@ -82,6 +84,7 @@ A identidade da empresa hoje é decidida por casamento lexical em `identity.ts` 
 15. IF a UF do CNPJ difere da UF do lead BR THEN the system SHALL acrescentar o alerta `UF do CNPJ (X) difere da UF informada (Y)` e limitar o status a `provavel`.
 16. IF o município do CNPJ difere da cidade do lead (comparação sem acento e sem caixa) THEN the system SHALL acrescentar o alerta `Município do CNPJ (X) difere da cidade informada (Y)` e limitar o status a `provavel`.
 17. IF a situação cadastral do CNPJ não é `ATIVA` THEN the system SHALL acrescentar o alerta `Situação cadastral do CNPJ: X`.
+18a. WHEN o CNPJ é alfanumérico e a BrasilAPI responde qualquer status ≠ 200 THEN the system SHALL registrar `fontes.cnpj.status = "indisponivel"` (não `invalido` nem `nao_encontrado`) e seguir com site + frase.
 18. IF o LLM falha, estoura 40000 ms ou a JSON não valida após as tentativas THEN the system SHALL gravar `status = "falha"` com `erro = "Não foi possível gerar o perfil"` e registrar o log `perfil_falha`.
 
 **Independent Test**: `business-profile.test.ts` com `generate` injetado devolvendo respostas conhecidas.
@@ -101,6 +104,7 @@ A identidade da empresa hoje é decidida por casamento lexical em `identity.ts` 
 21. WHEN a geração termina com sucesso THEN the system SHALL gravar `status = "gerado"`, `perfil_gerado`, `identidade`, `fontes`, `modelo`, `gerado_em`, `perfil_editado = null`, e registrar o log `perfil` com a duração e o status da identidade.
 22. WHEN o lead não tem frase, site nem CNPJ THEN the system SHALL gravar `origem = "legado"`, `status = "gerado"`, `perfil_gerado = null`, identidade `insuficiente` e não SHALL chamar BrasilAPI, Exa nem LLM.
 23. IF o lead não existe ou não tem diagnóstico THEN the system SHALL lançar `BusinessProfileServiceError("Lead sem diagnóstico", 404)`.
+23a. The generation SHALL ler frase, site e CNPJ das colunas de `leads` e, quando nulas, de `agent_payload.empresa`.
 24. The whole generation SHALL terminar em no máximo 60000 ms (orçamento passado como `AbortSignal` ao LLM e às integrações).
 
 **Independent Test**: `business-profile-service.test.ts` com repos, integrações e agente mockados e relógio injetado.
@@ -166,8 +170,11 @@ A identidade da empresa hoje é decidida por casamento lexical em `identity.ts` 
 | PERF-26 | Agentes (AC26) | Tasks | Pending |
 | PERF-27 | Agentes (AC27) | Tasks | Pending |
 | PERF-28 | Edge cases | Tasks | Pending |
+| PERF-29 | Fontes (AC18a, CNPJ alfanumérico) | Tasks | Pending |
+| PERF-30 | Orquestração (AC23a, entradas do lead) | Tasks | Pending |
+| PERF-31 | Migration: `leads_status_check` corrigido | Tasks | Pending |
 
-**Coverage:** 28 total, 28 mapped to tasks, 0 unmapped.
+**Coverage:** 31 total, 31 mapped to tasks, 0 unmapped.
 
 ---
 

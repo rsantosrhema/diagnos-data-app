@@ -80,6 +80,9 @@ create table if not exists public.business_profiles (
   confirmado_em         timestamptz,
   modelo                text,
   erro                  text,
+  entradas_editadas_por       uuid,
+  entradas_editadas_por_email text,
+  entradas_editadas_em        timestamptz,
   geracao_iniciada_em   timestamptz,
   gerado_em             timestamptz,
   modelo_negocio        text,
@@ -110,6 +113,14 @@ end $$;
 revoke all on function public.business_profile_begin_generation(uuid) from public, anon, authenticated;
 grant execute on function public.business_profile_begin_generation(uuid) to service_role;
 
+-- 5. Status do lead: corrige o defeito de 0008 (CHECK só tinha 'pendente','concluido').
+--    Lista = todos os valores que o código grava ou lê em src/ (grep em 2026-12-08):
+--    pendente (lead-repo.create), concluido (screen-service), analise_pendente (analysis-service),
+--    analisado e falha (lidos em admin-service ENQUEUEABLE_STATUSES). Esta feature não cria status de lead.
+alter table public.leads drop constraint if exists leads_status_check;
+alter table public.leads add constraint leads_status_check
+  check (status in ('pendente','concluido','analise_pendente','analisado','falha'));
+
 -- 4. Steps novos do log (preserva TODOS os steps atuais de 0021)
 alter table public.analysis_job_logs drop constraint if exists analysis_job_logs_step_check;
 alter table public.analysis_job_logs add constraint analysis_job_logs_step_check
@@ -121,7 +132,7 @@ alter table public.analysis_job_logs add constraint analysis_job_logs_step_check
                   'perfil','perfil_falha','perfil_confirmado'));
 ```
 
-Atenção: `leads_status_check` (0008) só aceita `pendente`/`concluido`, mas o código atual grava `analise_pendente`. É um defeito anterior e **fora de escopo**; nenhuma lane depende do status do lead para o perfil (o estado do perfil vive em `business_profiles.status`).
+O bloco 5 corrige o defeito de `leads_status_check` (0008 só aceitava `pendente`/`concluido`, confirmado no Supabase local pelo coordenador, mas `analysis-service` grava `analise_pendente`). Antes de aplicar no dev, conferir `select distinct status from leads` (só valores da lista). O estado do perfil continua em `business_profiles.status`; nenhuma lane cria status de lead novo. Os blocos são escritos na ordem 1, 2, 3, 5, 4 (o 5 vem antes do 4 no arquivo, como acima).
 
 ### 1.2 Módulo de contrato `src/lib/business-profile/schema.ts` (lane A)
 
@@ -235,6 +246,7 @@ Zod: `estado_nome: z.string().max(120).nullable().optional()`, `descricao_negoci
 - `LeadRow` ganha `state_name: string | null`, `business_description: string | null`, `company_site: string | null`, `cnpj: string | null`; os `select` de `findById`/`findByEmail` incluem essas colunas.
 - `create(...)` e `updateLocation(...)` aceitam `stateName?: string | null` → coluna `state_name`.
 - Novo: `updateBusinessInfo(id: string, info: { businessDescription: string; companySite: string; cnpj: string | null }): Promise<void>`.
+- Novo: `updateCompanyIdentifiers(id: string, info: { companySite: string; cnpj: string | null }): Promise<void>` (correção do gerente no admin; não mexe em `business_description`).
 
 ### 1.5 Tipos de pesquisa e análise (lane A: `src/lib/agents/types.ts`)
 
@@ -314,6 +326,7 @@ Todas as internas: `verifyInternalApiKey` + `requireManager` + Zod `.strict()` +
 | GET | `/api/admin/business-profile/[leadId]` | `/api/admin-proxy/business-profile/[leadId]` | - | `{ profile: BusinessProfileDTO \| null }` |
 | POST | `/api/admin/business-profile/generate` | `/api/admin-proxy/business-profile/generate` | `{ leadId, regenerate?: boolean }` | `{ profile: BusinessProfileDTO }` |
 | PUT | `/api/admin/business-profile/[leadId]` | `/api/admin-proxy/business-profile/[leadId]` | `{ perfil: BusinessProfile }` | `{ profile: BusinessProfileDTO }` |
+| PUT | `/api/admin/business-profile/[leadId]/inputs` | `/api/admin-proxy/business-profile/[leadId]/inputs` | `{ companySite: string, cnpj?: string \| null }` | `{ profile: BusinessProfileDTO }` |
 | POST | `/api/admin/business-profile/confirm` | `/api/admin-proxy/business-profile/confirm` | `{ leadId, perfil?: BusinessProfile, semPerfil?: boolean }` | `{ ok: true, queued: true }` |
 
 ```ts
@@ -336,10 +349,14 @@ export interface BusinessProfileDTO {
   editadoPorEmail: string | null;
   confirmadoEm: string | null;
   confirmadoPorEmail: string | null;
+  entradasEditadasEm: string | null;      // site/CNPJ corrigidos pelo gerente
+  entradasEditadasPorEmail: string | null;
 }
 ```
 
-Rate limits novos (`middleware.ts`): `generate` 10/min, `confirm` 10/min, `/api/admin-proxy/business-profile` (GET/PUT) 60/min. Atenção: o `for` do middleware para no primeiro prefixo que casa; liste `generate` e `confirm` **antes** do prefixo genérico.
+`entradas` do DTO e as entradas da geração vêm das colunas de `leads` (`business_description`, `company_site`, `cnpj`) com fallback para `agent_payload.empresa`, para que o site/CNPJ corrigidos pelo gerente valham na regeração.
+
+Rate limits novos (`middleware.ts`): `generate` 10/min, `confirm` 10/min, `/api/admin-proxy/business-profile` (GET/PUT, inclusive `/inputs`) 60/min. Atenção: o `for` do middleware para no primeiro prefixo que casa; liste `generate` e `confirm` **antes** do prefixo genérico.
 
 ---
 
@@ -376,7 +393,7 @@ Arquivos novos sem dono anterior também são exclusivos da lane que os cria. Ne
 
 - **Objetivo**: criar o contrato do §1 (migration, schemas, tipos, repo de leads, cliente) para as demais lanes compilarem contra ele.
 - **Arquivos**: `supabase/migrations/0022_perfil_negocio.sql` (novo), `src/lib/business-profile/schema.ts` (novo), `src/lib/schemas/agent-payload.ts`, `src/lib/screener/agent-payload.ts`, `src/lib/agents/types.ts`, `src/lib/repository/lead-repo.ts`, `src/lib/repository/market-insights-repo.ts`, `src/lib/api/client.ts`, `src/lib/lead-storage.ts`, `docs/data-model.md`, testes ao lado.
-- **Tasks, nesta ordem**: `FORM/T3`, `LOC/T5`, `PERF/T2` (os três escrevem a mesma migration, em sequência), `PERF/T1`, `FORM/T4`, `LOC/T7`, `PERF/T4`, `PERF/T5`, `MERC/T1`, `CONC/T1`, `PERF/T3`, `FORM/T5`, `LOC/T6`, `FORM/T6`, `PERF/T13`.
+- **Tasks, nesta ordem**: `FORM/T3`, `LOC/T5`, `PERF/T2` (os três escrevem a mesma migration, em sequência), `PERF/T16` (bloco 5, status do lead), `PERF/T1`, `FORM/T4`, `LOC/T7`, `PERF/T4`, `PERF/T5`, `MERC/T1`, `CONC/T1`, `PERF/T3`, `FORM/T5`, `LOC/T6`, `REV/T14`, `FORM/T6`, `PERF/T13`.
 - **Verificação**: `npx vitest run src/lib/business-profile src/lib/schemas/agent-payload.test.ts src/lib/screener src/lib/agents/types.test.ts src/lib/repository/lead-repo.test.ts src/lib/repository/market-insights-repo.test.ts src/lib/lead-storage.test.ts && npm run typecheck && npm run lint`.
 - **Pronto quando**: todos os exports do §1.2–§1.6 e §1.10 (lado cliente) existem com os nomes exatos; payloads antigos (sem campos novos) continuam válidos em `agentPayloadSchema` (teste com fixture atual); a migration roda duas vezes seguidas sem erro no Supabase local (comando no `validation.md` de `perfil-negocio`).
 
@@ -408,7 +425,7 @@ Arquivos novos sem dono anterior também são exclusivos da lane que os cria. Ne
 
 - **Objetivo**: fontes (BrasilAPI, site), agente de perfil, repositório e DTO.
 - **Arquivos**: `src/lib/integrations/brasilapi.ts` (novo), `src/lib/integrations/site-content.ts` (novo), `src/lib/agents/business-profile.ts` (novo), `src/lib/repository/business-profile-repo.ts` (novo), `src/lib/business-profile/agent-input.ts` (novo), `src/lib/dto/business-profile.ts` (novo), testes ao lado.
-- **Tasks**: `PERF/T6`, `PERF/T7`, `PERF/T8`, `PERF/T9`, `PERF/T10`, `PERF/T11`.
+- **Tasks**: `PERF/T6`, `PERF/T7`, `PERF/T8`, `PERF/T9`, `REV/T15`, `PERF/T10`, `PERF/T11`.
 - **Verificação**: `npx vitest run src/lib/integrations src/lib/agents/business-profile.test.ts src/lib/repository/business-profile-repo.test.ts src/lib/business-profile src/lib/dto && npm run typecheck && npm run lint`.
 - **Pronto quando**: nenhum teste toca rede; o teste de BrasilAPI prova que `qsa` nunca sai do módulo.
 
@@ -423,26 +440,26 @@ Arquivos novos sem dono anterior também são exclusivos da lane que os cria. Ne
 ### Lane G — landing com localização (onda 2)
 
 - **Objetivo**: País (bandeira) e Estado lado a lado, Cidade embaixo, comboboxes pesquisáveis, validação no servidor.
-- **Arquivos**: `src/app/page.tsx`, `src/app/components/CountrySelect.tsx`, `src/app/components/SearchableCombobox.tsx` (novo), `src/app/components/PageShell.tsx`, `src/lib/api/localidades-client.ts` (novo), `src/lib/schemas/lead.ts`, `src/lib/service/lead-service.ts`, `src/app/api/leads/route.ts`, testes ao lado.
-- **Tasks**: `LOC/T8`, `LOC/T9`, `LOC/T10`, `LOC/T11`, `LOC/T12`, `LOC/T13`, `LOC/T14`.
-- **Verificação**: `npx vitest run src/app/components src/app/page.test.tsx src/lib/schemas/lead.test.ts src/lib/service/lead-service.test.ts src/app/api/leads src/lib/api && npm run typecheck && npm run lint`.
-- **Pronto quando**: ACs LOC-01..LOC-12, LOC-19..LOC-23 e LOC-28 cobertos por teste.
+- **Arquivos**: `src/app/page.tsx`, `src/app/creditos/page.tsx` (novo), `src/app/components/CountrySelect.tsx`, `src/app/components/SearchableCombobox.tsx` (novo), `src/app/components/PageShell.tsx`, `src/lib/api/localidades-client.ts` (novo), `src/lib/schemas/lead.ts`, `src/lib/service/lead-service.ts`, `src/app/api/leads/route.ts`, testes ao lado.
+- **Tasks**: `LOC/T8`, `LOC/T9`, `LOC/T10`, `LOC/T11`, `LOC/T12`, `LOC/T13`, `LOC/T14`, `LOC/T20`.
+- **Verificação**: `npx vitest run src/app/components src/app/creditos src/app/page.test.tsx src/lib/schemas/lead.test.ts src/lib/service/lead-service.test.ts src/app/api/leads src/lib/api && npm run typecheck && npm run lint`.
+- **Pronto quando**: ACs LOC-01..LOC-12, LOC-19..LOC-23, LOC-28 e LOC-29 cobertos por teste.
 
 ### Lane H — API do perfil no admin (onda 3)
 
-- **Objetivo**: serviço do perfil (gerar, ler, editar, confirmar), guarda no `generateReport`, rotas internas e proxies.
+- **Objetivo**: serviço do perfil (gerar, ler, editar, corrigir site/CNPJ do lead, confirmar), guarda no `generateReport`, rotas internas e proxies.
 - **Arquivos**: `src/lib/service/business-profile-service.ts` (novo), `src/lib/service/admin-service.ts`, `src/lib/schemas/business-profile-admin.ts` (novo), `src/lib/http/dispatch-worker.ts` (novo), `src/app/api/admin/analysis/reprocess/route.ts`, `src/app/api/admin/business-profile/**` (novo), `src/app/api/admin-proxy/business-profile/**` (novo), `src/middleware.ts`, testes ao lado.
-- **Tasks**: `PERF/T12`, `REV/T1`, `REV/T2`, `REV/T3`, `REV/T4`, `REV/T5`, `REV/T6`, `REV/T7`, `REV/T8`.
+- **Tasks**: `PERF/T12`, `REV/T1`, `REV/T2`, `REV/T16`, `REV/T3`, `REV/T4`, `REV/T5`, `REV/T6`, `REV/T7`, `REV/T17`, `REV/T8`.
 - **Verificação**: `npx vitest run src/lib/service/business-profile-service.test.ts src/lib/service/admin-service.test.ts src/lib/schemas/business-profile-admin.test.ts src/lib/http src/app/api/admin src/app/api/admin-proxy && npm run typecheck && npm run lint`.
-- **Pronto quando**: PERF-06, PERF-18..24 e REV-06, 07, 11..14, 17..21, 25, 26 cobertos por teste.
+- **Pronto quando**: PERF-06, PERF-18..24 e REV-06, 07, 11..14, 17..21, 25, 26, 28..31 cobertos por teste.
 
 ### Lane I — UI do admin (onda 3)
 
-- **Objetivo**: tela de revisão do perfil e botões "Gerar relatório" levando a ela.
+- **Objetivo**: tela de revisão do perfil (com correção de site/CNPJ e regeração) e botões "Gerar relatório" levando a ela.
 - **Arquivos**: `src/lib/api/business-profile-client.ts` (novo), `src/components/admin/BusinessProfileEditor.tsx` (novo), `src/app/admin/leads/[leadId]/perfil/page.tsx` (novo), `src/app/admin/page.tsx`, `src/app/admin/leads/[leadId]/page.tsx`, `src/app/admin/components.tsx`, testes ao lado.
-- **Tasks**: `REV/T9`, `REV/T10`, `REV/T11`, `REV/T12`, `REV/T13`.
+- **Tasks**: `REV/T9`, `REV/T10`, `REV/T11`, `REV/T18`, `REV/T12`, `REV/T13`.
 - **Verificação**: `npx vitest run src/lib/api src/components/admin src/app/admin && npm run typecheck && npm run lint`.
-- **Pronto quando**: REV-01..05, 08..10, 15, 16, 22..24 e 27 cobertos (cliente mockado; não depende da lane H estar mesclada).
+- **Pronto quando**: REV-01..05, 08..10, 15, 16, 22..24, 27, 32 e 33 cobertos (cliente mockado; não depende da lane H estar mesclada).
 
 ### Lane J — pesquisador (onda 3)
 
@@ -487,7 +504,7 @@ Arquivos novos sem dono anterior também são exclusivos da lane que os cria. Ne
 | Risco | Mitigação |
 | --- | --- |
 | `exa.findSimilar` está marcado como deprecated no `exa-js@2.19.0` | O pesquisador chama `findSimilar` só se existir no cliente e trata erro como seção `erro`; a lane J testa os dois casos. |
-| BrasilAPI pode não suportar CNPJ alfanumérico | Resposta 4xx ≠ 404 vira `indisponivel`; o perfil segue com site + frase. |
+| BrasilAPI pode não suportar CNPJ alfanumérico | Para CNPJ alfanumérico, qualquer resposta ≠ 200 (inclusive 400 e 404) vira `indisponivel`; o perfil segue com site + frase (PERF-29). |
 | `@countrystatecity/countries` lê arquivos do disco (65 MB desempacotado) | Só servidor; `outputFileTracingIncludes` na rota `/api/localidades`; build standalone conferido no smoke. |
 | Geração síncrona do perfil (até 60 s) dentro do proxy | O proxy não tem timeout próprio; o serviço tem orçamento fixo de 60 s e degrada. |
 | Prompt injection pela frase do lead e pelo site | Sanitização (`sanitizeUntrusted`), tags de dado e regra explícita de ignorar instruções, como nos agentes atuais. |

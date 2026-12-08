@@ -44,6 +44,8 @@ Regras para quem executa: `.specs/features/perfil-negocio/execution-plan.md` §0
 
 ```
 T1 → T2
+T2 → T16
+T16 → T17
 T2 → T5
 T2 → T6
 T2 → T7
@@ -52,6 +54,7 @@ T4 → T7
 T5 → T8
 T6 → T8
 T7 → T8
+T17 → T8
 ```
 
 ### Phase 2: Interface (onda 3, lane I)
@@ -59,8 +62,18 @@ T7 → T8
 ```
 T9 → T11
 T10 → T11
-T11 → T12
+T11 → T18
+T18 → T12
 T13
+```
+
+### Phase 0: Contrato e repositório (ondas 1 e 2, lanes A e E)
+
+Executadas antes das fases acima (ver `execution-plan.md`); listadas aqui só para rastreabilidade.
+
+```
+T14
+T15
 ```
 
 ---
@@ -239,7 +252,7 @@ T13
 **What**: Três proxies em `src/app/api/admin-proxy/business-profile/` e os três limites no `middleware.ts`.
 **Where**: `src/middleware.ts`
 **Test file**: `src/middleware.test.ts`, `src/app/api/admin-proxy/business-profile/**/route.test.ts` (novos)
-**Depends on**: T5, T6, T7
+**Depends on**: T5, T6, T7, T17
 **Requirement**: REV-25
 
 **Test cases**:
@@ -333,7 +346,7 @@ T13
 **What**: Botão da lista (`src/app/admin/page.tsx`) e do detalhe (`src/app/admin/leads/[leadId]/page.tsx`) navegam para `/admin/leads/{id}/perfil`.
 **Where**: `src/app/admin/page.tsx`
 **Test file**: `src/app/admin/leads/[leadId]/page.test.tsx`, `src/app/admin/page.test.tsx` (novo se não existir)
-**Depends on**: T11
+**Depends on**: T18
 **Requirement**: REV-01
 
 **Test cases**:
@@ -370,6 +383,119 @@ T13
 
 ---
 
+### T14: `leadRepo.updateCompanyIdentifiers`
+
+**Lane**: A
+**What**: Método do contrato §1.4.
+**Where**: `src/lib/repository/lead-repo.ts`
+**Test file**: `src/lib/repository/lead-repo.test.ts`
+**Depends on**: None
+**Requirement**: REV-30
+
+**Test cases**:
+- `update({ company_site: "https://a.com", cnpj: null })` com `.eq("id", id)`; `business_description` não aparece no update; erro → lança.
+
+**Done when**:
+- [ ] Test cases passando
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(repo): gerente corrige site e CNPJ do lead`
+
+---
+
+### T15: Autoria da correção de entradas no repositório e no DTO
+
+**Lane**: E
+**What**: `markInputsEdited` em `business-profile-repo.ts` e campos `entradasEditadasEm`/`entradasEditadasPorEmail` em `src/lib/dto/business-profile.ts`.
+**Where**: `src/lib/repository/business-profile-repo.ts`
+**Test file**: `src/lib/repository/business-profile-repo.test.ts`, `src/lib/dto/business-profile.test.ts`
+**Depends on**: None
+**Requirement**: REV-30
+
+**Test cases**:
+- `markInputsEdited` grava `entradas_editadas_por`, `entradas_editadas_por_email`, `entradas_editadas_em` (ISO) e `updated_at`.
+- DTO expõe os dois campos novos (null quando ausentes).
+
+**Done when**:
+- [ ] DTO alterado no mesmo commit; test cases passando
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(repo): autoria da correção de site e CNPJ`
+
+---
+
+### T16: `service.updateInputs`
+
+**Lane**: H
+**What**: Método do design e `updateInputsSchema` em `business-profile-admin.ts`.
+**Where**: `src/lib/service/business-profile-service.ts`
+**Test file**: `src/lib/service/business-profile-service.test.ts`, `src/lib/schemas/business-profile-admin.test.ts`
+**Depends on**: T2
+**Requirement**: REV-30, REV-31, REV-33
+
+**Test cases**:
+- Lead BR, `companySite: "empresa.com.br"`, `cnpj: "12.ABC.345/01DE-35"` → `updateCompanyIdentifiers(id, { companySite: "https://empresa.com.br", cnpj: "12ABC34501DE35" })` e `markInputsEdited` com `manager.id`.
+- Lead AR com `cnpj` → 400; perfil `gerando` → 409; lead sem diagnóstico → 404.
+- Schema: `cnpj: "11222333000182"` → erro; site `localhost` → erro; chave extra → erro.
+- Depois de `updateInputs`, `generate(leadId, { regenerate: true })` de um lead legado chama `fetchCnpj`/`fetchSite`/`agent` (não é legado).
+
+**Done when**:
+- [ ] Schema alterado no mesmo commit; test cases passando
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(service): gerente corrige site e CNPJ antes de regerar o perfil`
+
+---
+
+### T17: Rota `PUT /api/admin/business-profile/[leadId]/inputs` e proxy
+
+**Lane**: H
+**What**: Rota interna e proxy `src/app/api/admin-proxy/business-profile/[leadId]/inputs/route.ts`.
+**Where**: `src/app/api/admin/business-profile/[leadId]/inputs/route.ts` (novo)
+**Test file**: `src/app/api/admin/business-profile/[leadId]/inputs/route.test.ts` (novo)
+**Depends on**: T16
+**Requirement**: REV-29, REV-26
+
+**Test cases**:
+- Sem chave → 401; sem gerente → 401; `leadId` inválido → 400; corpo inválido → 400 com `issues`; sucesso → 200 `{ profile }` com `manager` da sessão; erro inesperado → 500 genérico.
+- Proxy com `leadId` não UUID → 400 sem `fetch`.
+
+**Done when**:
+- [ ] Proxy no mesmo commit; test cases passando
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(api): rota para corrigir site e CNPJ do lead`
+
+---
+
+### T18: Bloco "Site e CNPJ do lead" na página de perfil
+
+**Lane**: I
+**What**: Formulário na página e `updateBusinessProfileInputs` em `business-profile-client.ts`.
+**Where**: `src/app/admin/leads/[leadId]/perfil/page.tsx`
+**Test file**: `src/app/admin/leads/[leadId]/perfil/page.test.tsx`, `src/lib/api/business-profile-client.test.ts`
+**Depends on**: T11
+**Requirement**: REV-28, REV-29, REV-32
+
+**Test cases**:
+- Valores atuais preenchidos; lead AR sem campo CNPJ.
+- CNPJ inválido → erro no campo, sem chamada.
+- Salvar → `updateBusinessProfileInputs(leadId, { companySite, cnpj })`; toast "Site e CNPJ atualizados"; botão "Regerar perfil com os novos dados" → `generate(leadId, true)`.
+- Cliente chama `PUT /api/admin-proxy/business-profile/<id>/inputs`.
+
+**Done when**:
+- [ ] Cliente alterado no mesmo commit; test cases passando
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(admin): gerente informa site e CNPJ e regera o perfil`
+
+---
+
 ## Diagram-Definition Cross-Check
 
 | Task | Depends On (task body) | Diagram Shows | Status |
@@ -378,9 +504,13 @@ T13
 | T5 | T2 | T2 → T5 | ✅ |
 | T6 | T2 | T2 → T6 | ✅ |
 | T7 | T2, T3, T4 | T2/T3/T4 → T7 | ✅ |
-| T8 | T5, T6, T7 | T5/T6/T7 → T8 | ✅ |
+| T8 | T5, T6, T7, T17 | T5/T6/T7/T17 → T8 | ✅ |
+| T16 | T2 | T2 → T16 | ✅ |
+| T17 | T16 | T16 → T17 | ✅ |
+| T18 | T11 | T11 → T18 | ✅ |
+| T14, T15 | None | sem aresta | ✅ |
 | T11 | T9, T10 | T9/T10 → T11 | ✅ |
-| T12 | T11 | T11 → T12 | ✅ |
+| T12 | T18 | T18 → T12 | ✅ |
 | T1, T3, T4, T9, T10, T13 | None | sem aresta de entrada | ✅ |
 
 ## Test Co-location Validation

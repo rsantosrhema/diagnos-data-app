@@ -70,6 +70,14 @@ confirm(leadId: string, input: { perfil?: BusinessProfile; semPerfil?: true }, m
 - `confirm` grava região a partir do lead: `pais = lead.pais`, `uf = lead.state`, `municipio = lead.city`; `modeloNegocio = perfil.modelo_negocio` ou `null` com `semPerfil`.
 - `entradas` do DTO: do `agent_payload.empresa` (`descricao_negocio`, `site`, `cnpj`).
 
+### Correção de site/CNPJ (lanes A, E, H, I)
+
+- `leadRepo.updateCompanyIdentifiers(id, { companySite, cnpj })` (lane A, `REV/T14`): `update({ company_site, cnpj })`.
+- `profileRepo.markInputsEdited(leadId, { managerId, managerEmail })` (lane E, `REV/T15`): grava `entradas_editadas_por`, `_email`, `_em`, `updated_at`; DTO ganha `entradasEditadasEm`/`entradasEditadasPorEmail`.
+- `service.updateInputs(leadId, { companySite, cnpj }, manager)` (lane H, `REV/T16`): lead/diagnóstico (404); perfil `gerando` (409); `cnpj` com lead não BR (400); normaliza com `normalizeCompanySite`/`normalizeCnpj`; grava no lead e marca autoria; devolve o DTO (sem gerar). Schema `updateInputsSchema = z.object({ companySite: z.string().trim().min(1).max(300), cnpj: z.string().trim().max(32).nullable().optional() }).strict()` com `superRefine` igual ao do screener.
+- Rota `PUT /api/admin/business-profile/[leadId]/inputs` + proxy (lane H, `REV/T17`); limite pelo prefixo genérico (60/min).
+- UI (lane I, `REV/T18`): bloco "Site e CNPJ do lead" na página de perfil, com máscara de CNPJ (mesma regra do `/diagnostico`), botão "Salvar" e, depois, "Regerar perfil com os novos dados". Cliente: `updateBusinessProfileInputs(leadId, { companySite, cnpj })`.
+
 ### `src/lib/service/admin-service.ts` (lane H)
 
 - Nova dependência opcional `businessProfileRepo?: Pick<BusinessProfileRepository, "findByLeadId">`.

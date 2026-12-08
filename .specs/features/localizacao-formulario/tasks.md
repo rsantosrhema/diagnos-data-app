@@ -58,7 +58,7 @@ T8 → T9
 T10 → T13
 T11 → T13
 T12 → T13
-T14
+T14 → T20
 T15
 T16
 ```
@@ -415,6 +415,28 @@ T18
 
 ---
 
+### T20: Página de créditos
+
+**Lane**: G
+**What**: `/creditos` (design) e link "Créditos" no rodapé.
+**Where**: `src/app/creditos/page.tsx` (novo)
+**Test file**: `src/app/creditos/page.test.tsx` (novo)
+**Depends on**: T14
+**Requirement**: LOC-29, LOC-12
+
+**Test cases**:
+- Página lista IBGE, "Countries States Cities Database", "ODbL 1.0" (com link para opendatacommons.org) e "flag-icons" com "MIT".
+- Rodapé tem link `href="/creditos"`.
+
+**Done when**:
+- [ ] Test cases passando
+
+**Tests**: unit
+**Gate**: quick
+**Commit**: `feat(ui): página de créditos e licenças de dados`
+
+---
+
 ### T15: Nome do estado no payload do diagnóstico
 
 **Lane**: D
@@ -513,6 +535,7 @@ T18
 | T4 | T3 | T3 → T4 | ✅ |
 | T9 | T8 | T8 → T9 | ✅ |
 | T13 | T10, T11, T12 | T10/T11/T12 → T13 | ✅ |
+| T20 | T14 | T14 → T20 | ✅ |
 | demais | None | sem aresta | ✅ |
 
 ## Test Co-location Validation
@@ -525,6 +548,6 @@ T18
 | T4 | Route | unit | unit | ✅ |
 | T6, T7 | Repo/payload | unit | unit | ✅ |
 | T8, T9 | Schema/service | unit | unit | ✅ |
-| T10–T14 | Cliente/UI | unit | unit | ✅ |
+| T10–T14, T20 | Cliente/UI | unit | unit | ✅ |
 | T15 | Service | unit | unit | ✅ |
 | T16–T18 | Agentes | unit | unit | ✅ |

@@ -106,6 +106,10 @@ Acrescentar `<img src={`/flags/4x3/${code.toLowerCase()}.svg`} alt="" aria-hidde
 
 No `SiteFooter`, linha pequena: "Localidades: IBGE e Countries States Cities Database (dr5hn), ODbL 1.0" com link `https://github.com/dr5hn/countries-states-cities-database` (`rel="noopener noreferrer"`, `target="_blank"`).
 
+### `src/app/creditos/page.tsx` (lane G) — `LOC/T20`
+
+Server Component estático com `PageShell`: título "Créditos e licenças" e três itens (IBGE; Countries States Cities Database — dr5hn — ODbL 1.0, com link para o repositório e para o texto da licença `https://opendatacommons.org/licenses/odbl/1-0/`; flag-icons — MIT). O rodapé ganha o link "Créditos".
+
 ### `src/lib/schemas/lead.ts` e `src/lib/service/lead-service.ts` e `src/app/api/leads/route.ts` (lane G) — `LOC/T8`, `LOC/T9`
 
 - Schema conforme LOC-19 (remove a regra "Estado só se aplica a empresas no Brasil").

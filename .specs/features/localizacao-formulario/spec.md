@@ -40,7 +40,9 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 | Atribuição ODbL | Rodapé do site: "Localidades: IBGE e Countries States Cities Database (dr5hn), ODbL 1.0" com links; arquivos `NOTICE-*` do pacote preservados (não editar `node_modules`, não excluir no build) | Exigência da licença. | y |
 | Tamanho da imagem | Pacote (~75 MB em `node_modules`) incluído só para a rota `/api/localidades` via `outputFileTracingIncludes` | Server-only; evita perder os dados no build standalone. | y |
 
-**Open questions:** none - all resolved or logged above. Ponto para o dono (não bloqueia): confirmar com o jurídico que exibir a lista via API pública com atribuição atende à ODbL (sem obrigação de compartilhar o banco, pois não distribuímos versão adaptada).
+| Suficiência da atribuição | Rodapé da landing + página `/creditos` bastam por ora (decisão do coordenador); validação jurídica fica como pendência do dono no STATE, sem bloquear | Decisão do coordenador (2026-12-08). | y |
+
+**Open questions:** none - all resolved or logged above.
 
 ---
 
@@ -65,7 +67,8 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 9. WHERE o país não é BR the page SHALL oferecer o link "Minha cidade não está na lista", que troca para texto livre e envia `cityManual: true`.
 10. WHILE a largura é ≥ 768 px the page SHALL mostrar País e Estado lado a lado na mesma linha e Cidade em largura total na linha seguinte; abaixo disso, empilhados.
 11. The comboboxes SHALL ser acessíveis: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, opções com `role="option"`, navegação por ↑/↓/Enter/Esc.
-12. The site footer SHALL exibir a atribuição "Localidades: IBGE e Countries States Cities Database (dr5hn), ODbL 1.0" com link para o repositório do dataset.
+12. The site footer SHALL exibir a atribuição "Localidades: IBGE e Countries States Cities Database (dr5hn), ODbL 1.0" com link para o repositório do dataset e link "Créditos" para `/creditos`.
+12a. The page `/creditos` SHALL listar as fontes de dados e ativos de terceiros com licença e link: IBGE (API de localidades), Countries States Cities Database (dr5hn, ODbL 1.0, via `@countrystatecity/countries`) e flag-icons (MIT).
 
 **Independent Test**: Teste da landing com o cliente de localidades mockado.
 
@@ -150,8 +153,9 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 | LOC-26 | Agentes (AC26) | Tasks | Pending |
 | LOC-27 | Agentes (AC27) | Tasks | Pending |
 | LOC-28 | Edge cases | Tasks | Pending |
+| LOC-29 | Tela (AC12a, página de créditos) | Tasks | Pending |
 
-**Coverage:** 28 total, 28 mapped to tasks, 0 unmapped.
+**Coverage:** 29 total, 29 mapped to tasks, 0 unmapped.
 
 ---
 

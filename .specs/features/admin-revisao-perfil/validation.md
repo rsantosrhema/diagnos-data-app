@@ -16,6 +16,8 @@
 | REV-21 | `src/lib/service/admin-service.test.ts`, `reprocess/route.test.ts` |
 | REV-24 | `src/app/admin/components.test.tsx` |
 | REV-25 | `src/middleware.test.ts`, proxies |
+| REV-28, 29, 32 | `perfil/page.test.tsx`, `business-profile-client.test.ts`, `[leadId]/inputs/route.test.ts` |
+| REV-30, 31, 33 | `business-profile-service.test.ts`, `lead-repo.test.ts`, `business-profile-repo.test.ts` |
 
 ```bash
 npx vitest run src/lib/schemas/business-profile-admin.test.ts src/lib/service src/lib/http \
@@ -39,4 +41,5 @@ npm run typecheck && npm run lint && npm run test && npm run build
 4. `curl -X POST /api/admin-proxy/analysis/reprocess` (com cookie do gerente) para um lead sem perfil confirmado → 409.
 5. Em "Fila / Log": eventos "Perfil gerado" e "Perfil confirmado".
 6. Lead legado: "Gerar sem perfil" → relatório sai pelo caminho legado (`research.identidade.origem` ausente ou `busca`).
+6a. Lead legado: informar site e CNPJ no bloco "Site e CNPJ do lead", salvar e "Regerar perfil com os novos dados" → perfil `origem = llm` com fontes `ok`; `leads.company_site`/`cnpj` atualizados e `business_profiles.entradas_editadas_por` = id do gerente.
 7. 11 cliques rápidos em "Regerar perfil" (ou `curl` em loop) → 429 no 11º.

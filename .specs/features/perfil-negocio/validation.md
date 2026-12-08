@@ -35,6 +35,9 @@ psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0022_perfil_negoc
 psql "$LOCAL_DB_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/0022_perfil_negocio.sql   # 2ª vez: sem erro
 psql "$LOCAL_DB_URL" -c "select public.business_profile_begin_generation('<lead_id>'), public.business_profile_begin_generation('<lead_id>');"  # t, f
 psql "$LOCAL_DB_URL" -c "insert into analysis_job_logs(lead_id, step) values ('<lead_id>','arsenal_failed');"  # step antigo continua aceito
+psql "$LOCAL_DB_URL" -c "select distinct status from leads;"   # antes de aplicar: só valores da lista nova
+psql "$LOCAL_DB_URL" -c "update leads set status='analise_pendente' where id='<lead_id>';"   # passa (PERF-31)
+psql "$LOCAL_DB_URL" -c "update leads set status='xyz' where id='<lead_id>';"   # falha com leads_status_check
 ```
 
 ## 4. Smoke real (dev local, `npm run dev`, Supabase local; receita em memória "Local smoke recipe")
@@ -44,5 +47,6 @@ psql "$LOCAL_DB_URL" -c "insert into analysis_job_logs(lead_id, step) values ('<
 3. `select fontes::text from business_profiles where lead_id = '<id>'` não contém `qsa` nem nomes de sócios; o mesmo nos logs do console.
 4. Derrubar a rede para a BrasilAPI (hosts) → perfil gerado com `cnpj.status = indisponivel`.
 5. Lead AR → `cnpj.status = nao_aplicavel`.
+5a. Lead BR com CNPJ alfanumérico válido (ex.: `12.ABC.345/01DE-35`) → se a BrasilAPI recusar, `cnpj.status = indisponivel` e o perfil sai com site + frase.
 6. Lead legado (anterior à feature) → perfil `origem = legado` sem chamadas externas (conferir no log do servidor).
 7. Confirmar e gerar (spec `admin-revisao-perfil`) → no log do worker não aparece `perfil não anexado`; `market_insights.research.identidade.origem = "perfil"`.

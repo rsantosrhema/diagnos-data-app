@@ -14,7 +14,7 @@ Hoje "Gerar relatório" no `/admin` enfileira direto o pipeline completo (pesqui
 
 | Feature | Reason |
 | --- | --- |
-| Editar frase, site ou CNPJ do lead no admin | Não pedido; leads legados usam "gerar sem perfil" ou preenchimento manual do perfil. Ver Assumptions. |
+| Editar a frase do lead no admin | Não pedido; o gerente corrige o perfil diretamente. Site e CNPJ são editáveis (P1 abaixo). |
 | Histórico de versões do perfil | Guardamos gerado + editado + confirmado; histórico completo é Fase 2. |
 | Aprovação por mais de um gerente | Não pedido. |
 | Mostrar o perfil no portal público `/r` | Material interno do gerente. |
@@ -35,7 +35,9 @@ Hoje "Gerar relatório" no `/admin` enfileira direto o pipeline completo (pesqui
 | Relatório já na fila ao confirmar | Perfil fica `confirmado`; resposta 409 "Relatório já está na fila ou em processamento" | Mesmo comportamento atual do `generateReport`. | y |
 | Leads com relatório antigo (já `analisado`) | Botão continua "Gerar relatório" e leva à revisão; o perfil é gerado na primeira vez | Reprocessar passa a exigir perfil como todo o resto. | y |
 
-**Open questions:** none - all resolved or logged above. Pergunta ao dono registrada no STATE (não bloqueia): permitir que o gerente informe site/CNPJ de leads legados no admin?
+| Site e CNPJ editáveis pelo gerente | Sim, para qualquer lead (inclusive legado); gravados nas colunas de `leads`, com autoria em `business_profiles.entradas_editadas_*`; o gerente regera o perfil depois | Decisão do coordenador (2026-12-08). | y |
+
+**Open questions:** none - all resolved or logged above.
 
 ---
 
@@ -117,6 +119,25 @@ Hoje "Gerar relatório" no `/admin` enfileira direto o pipeline completo (pesqui
 
 ---
 
+### P1: Corrigir site e CNPJ do lead e regerar ⭐ MVP
+
+**User Story**: As a gerente comercial, I want informar ou corrigir o site e o CNPJ de qualquer lead, inclusive dos antigos, so that o perfil seja gerado a partir de fontes certas.
+
+**Why P1**: Decisão do coordenador; destrava os leads legados.
+
+**Acceptance Criteria**:
+
+28. The perfil page SHALL mostrar um formulário "Site e CNPJ do lead" com os valores atuais (colunas de `leads`, ou do payload quando nulas), com o CNPJ visível só para lead BR.
+29. WHEN o gerente salva THEN the page SHALL chamar `PUT /api/admin-proxy/business-profile/{leadId}/inputs` com `{ companySite, cnpj }`; a rota interna SHALL exigir chave interna e gerente (401), validar com `.strict()`, `normalizeCompanySite` e `isValidCnpj` (numérico ou alfanumérico) e responder 400 com `issues` em caso de erro.
+30. WHEN a entrada é válida THEN `service.updateInputs` SHALL gravar `company_site` e `cnpj` normalizados em `leads` (`leadRepo.updateCompanyIdentifiers`) e `entradas_editadas_por` (id da sessão), `entradas_editadas_por_email`, `entradas_editadas_em` em `business_profiles`.
+31. IF o lead não é BR e `cnpj` vem preenchido THEN the service SHALL responder 400 "CNPJ só se aplica a empresas no Brasil"; IF o perfil está `gerando` THEN 409 "Perfil em geração; aguarde".
+32. WHEN o salvamento termina THEN the page SHALL mostrar "Site e CNPJ atualizados" e o botão "Regerar perfil com os novos dados", que chama `generate` com `regenerate: true`.
+33. WHEN um lead legado recebe site ou CNPJ e o perfil é regerado THEN the generation SHALL seguir o caminho normal (BrasilAPI, site, LLM), não o legado (PERF-30).
+
+**Independent Test**: Testes do service, da rota `/inputs` e da página com cliente mockado.
+
+---
+
 ## Edge Cases
 
 - WHEN o gerente abre a página de um lead sem diagnóstico THEN the page SHALL mostrar "Diagnóstico não encontrado" (404 do service) sem tentar gerar.
@@ -157,8 +178,14 @@ Hoje "Gerar relatório" no `/admin` enfileira direto o pipeline completo (pesqui
 | REV-25 | Observabilidade (AC25) | Tasks | Pending |
 | REV-26 | Observabilidade (AC26) | Tasks | Pending |
 | REV-27 | Edge cases | Tasks | Pending |
+| REV-28 | Corrigir entradas (AC28) | Tasks | Pending |
+| REV-29 | Corrigir entradas (AC29) | Tasks | Pending |
+| REV-30 | Corrigir entradas (AC30) | Tasks | Pending |
+| REV-31 | Corrigir entradas (AC31) | Tasks | Pending |
+| REV-32 | Corrigir entradas (AC32) | Tasks | Pending |
+| REV-33 | Corrigir entradas (AC33) | Tasks | Pending |
 
-**Coverage:** 27 total, 27 mapped to tasks, 0 unmapped.
+**Coverage:** 33 total, 33 mapped to tasks, 0 unmapped.
 
 ---
 

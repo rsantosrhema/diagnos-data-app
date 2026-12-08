@@ -11,6 +11,7 @@
 | LOC-03..10, 28 | `src/app/page.test.tsx` |
 | LOC-04, 05, 11, 28 | `src/app/components/SearchableCombobox.test.tsx` |
 | LOC-12 | `src/app/components/PageShell.test.tsx` |
+| LOC-29 | `src/app/creditos/page.test.tsx` |
 | LOC-13, 14, 17 | `src/lib/service/localidades-service.test.ts` |
 | LOC-15, 16, 18 | `src/app/api/localidades/route.test.ts` |
 | LOC-19 | `src/lib/schemas/lead.test.ts` |
@@ -43,4 +44,4 @@ npm run typecheck && npm run lint && npm run test && npm run build
 5. Lead JP (país novo) → idioma `ja` no `agent_payload.empresa.idioma`; queries em inglês.
 6. `NEXT_OUTPUT=standalone npm run build` e `node .next/standalone/server.js`: `curl` na rota interna com `?pais=US` responde 60 subdivisões (o tracing incluiu os dados).
 7. Bundle do cliente: `grep -r "countrystatecity" .next/static` vazio.
-8. Rodapé com a atribuição ODbL.
+8. Rodapé com a atribuição ODbL e link para `/creditos`; a página lista IBGE, dr5hn (ODbL) e flag-icons (MIT).

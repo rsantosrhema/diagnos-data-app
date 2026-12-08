@@ -14,6 +14,7 @@ admin "Gerar relatório"  ──►  POST /api/admin/business-profile/generate  
                      2. existente gerado/confirmado e !regenerate → devolve DTO
                      3. repo.beginGeneration (RPC atômica) → false = 409
                      4. payload = agentPayloadSchema.safeParse(assessment.agent_payload)
+                        entradas = lead.business_description/company_site/cnpj ?? payload.empresa.*  (PERF-30)
                      5. legado? (sem frase/site/cnpj) → grava rascunho legado, fim
                      6. Promise.all([ fetchCnpjData (6 s) , fetchSiteContent (15 s) ])
                      7. businessProfileAgent.run({ payload, cnpj, site })  (≤ 40 s, AbortSignal)
@@ -46,7 +47,7 @@ export async function fetchCnpjData(
 ```
 
 - URL: `https://brasilapi.com.br/api/cnpj/v1/${encodeURIComponent(cnpj)}`; header `accept: application/json`; `AbortSignal.any([AbortSignal.timeout(timeoutMs ?? 6000), opts.signal])` quando houver `signal`.
-- Status: 200 → parse; 404 → `nao_encontrado`; 400 → `invalido`; demais, timeout, erro de rede, JSON inválido → `indisponivel`.
+- Status: 200 → parse; 404 → `nao_encontrado`; 400 → `invalido`; demais, timeout, erro de rede, JSON inválido → `indisponivel`. Exceção (PERF-29): se o CNPJ tem alguma letra (`/[A-Z]/`), todo status ≠ 200 vira `indisponivel`.
 - Parse com um schema **não estrito** de resposta bruta (Zod descarta chaves desconhecidas, inclusive `qsa`):
 
 ```ts
