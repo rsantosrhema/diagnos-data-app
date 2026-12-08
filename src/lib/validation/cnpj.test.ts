@@ -49,6 +49,29 @@ describe("isValidCnpj — casos inválidos", () => {
   });
 });
 
+describe("isValidCnpj — dígito verificador 0 (resto da soma < 2)", () => {
+  it.each([
+    ["10000000000900", "dez primeiros DVs 0"],
+    ["10000000000307", "primeiro DV 0"],
+    ["10000000000650", "segundo DV 0"],
+  ])("aceita o numérico %s (%s)", (cnpj) => {
+    expect(isValidCnpj(cnpj)).toBe(true);
+  });
+
+  it.each([
+    ["12ABC3450EDE00", "dois DVs 0"],
+    ["12ABC34502DE06", "primeiro DV 0"],
+    ["12ABC34503DE60", "segundo DV 0"],
+  ])("aceita o alfanumérico %s (%s)", (cnpj) => {
+    expect(isValidCnpj(cnpj)).toBe(true);
+  });
+
+  it("aceita com máscara", () => {
+    expect(isValidCnpj("10.000.000/0009-00")).toBe(true);
+    expect(isValidCnpj("12.ABC.345/0EDE-00")).toBe(true);
+  });
+});
+
 describe("formatCnpj", () => {
   it("aplica a máscara 00.000.000/0000-00", () => {
     expect(formatCnpj("12ABC34501DE35")).toBe("12.ABC.345/01DE-35");
