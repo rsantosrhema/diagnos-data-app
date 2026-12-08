@@ -308,7 +308,7 @@ T15
 - Erro do Supabase em cada método → lança.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
