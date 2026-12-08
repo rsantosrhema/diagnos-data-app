@@ -11,18 +11,51 @@ const { mockVerifyInternalApiKey, mockGetJudgeSettings, capturedDeps } = vi.hois
 
 const agentMocks = vi.hoisted(() => {
   const run = vi.fn().mockResolvedValue({ empresa: {}, sections: [], sources: [] });
-  const createResearcherAgent = vi.fn(() => ({ run }));
+  const createResearcherAgent = vi.fn((deps: { llm?: unknown; exa?: unknown }) => ({ run }));
+  const analystRun = vi.fn().mockResolvedValue({ marcador: "analise" });
+  const createAnalystAgent = vi.fn(() => ({ run: analystRun }));
+  const writerRun = vi.fn().mockResolvedValue({ marcador: "texto" });
+  const createWriterAgent = vi.fn(() => ({ run: writerRun }));
   const commercialRun = vi.fn().mockResolvedValue({ marcador: "arsenal" });
   const createCommercialAgent = vi.fn(() => ({ run: commercialRun }));
   const getLlmModel = vi.fn(() => ({ modelId: "mock-llm-model" }));
+  const getStageModelId = vi.fn((stage: string) => `mock-${stage}-id`);
+  const getStageLlmModel = vi.fn((stage: string) => ({ modelId: `stage-${stage}-model` }));
   class Exa {
     constructor(public readonly apiKey: string) {}
+    async search() {
+      return { results: [] };
+    }
+    async findSimilar() {
+      return { results: [] };
+    }
   }
-  return { run, createResearcherAgent, commercialRun, createCommercialAgent, getLlmModel, Exa };
+  return {
+    run,
+    createResearcherAgent,
+    analystRun,
+    createAnalystAgent,
+    writerRun,
+    createWriterAgent,
+    commercialRun,
+    createCommercialAgent,
+    getLlmModel,
+    getStageModelId,
+    getStageLlmModel,
+    Exa,
+  };
 });
 
 vi.mock("@/lib/agents/researcher", () => ({
   createResearcherAgent: agentMocks.createResearcherAgent,
+}));
+
+vi.mock("@/lib/agents/analyst", () => ({
+  createAnalystAgent: agentMocks.createAnalystAgent,
+}));
+
+vi.mock("@/lib/agents/writer", () => ({
+  createWriterAgent: agentMocks.createWriterAgent,
 }));
 
 vi.mock("@/lib/agents/commercial", () => ({
@@ -79,6 +112,8 @@ vi.mock("@/lib/agents/llm", () => ({
   getJudgeSettings: mockGetJudgeSettings,
   getJudgeLlmModel: vi.fn().mockReturnValue({ modelId: "judge-model" }),
   getLlmModel: agentMocks.getLlmModel,
+  getStageModelId: agentMocks.getStageModelId,
+  getStageLlmModel: agentMocks.getStageLlmModel,
 }));
 
 beforeAll(() => {
@@ -90,6 +125,13 @@ beforeEach(() => {
   mockVerifyInternalApiKey.mockReset();
   mockProcessNext.mockReset();
   mockFailStale.mockReset();
+  agentMocks.getStageModelId.mockClear();
+  agentMocks.getStageLlmModel.mockClear();
+  agentMocks.getLlmModel.mockClear();
+  agentMocks.createResearcherAgent.mockClear();
+  agentMocks.createAnalystAgent.mockClear();
+  agentMocks.createWriterAgent.mockClear();
+  agentMocks.createCommercialAgent.mockClear();
   mockVerifyInternalApiKey.mockReturnValue(true);
   mockProcessNext.mockResolvedValue({ processed: true });
   mockFailStale.mockResolvedValue(0);
@@ -242,9 +284,9 @@ describe("POST /api/analysis-worker", () => {
     expect(mockProcessNext).toHaveBeenCalled();
   });
 
-  it("injeta o LLM no pesquisador do worker", async () => {
+  it("injeta o modelo da etapa de pesquisa no pesquisador do worker", async () => {
     agentMocks.createResearcherAgent.mockClear();
-    agentMocks.getLlmModel.mockClear();
+    agentMocks.run.mockClear();
 
     const { POST } = await import("./route");
     await POST(makeRequest());
@@ -255,13 +297,117 @@ describe("POST /api/analysis-worker", () => {
 
     await deps.orchestrator.research({});
 
-    const modelo = agentMocks.getLlmModel.mock.results[0]?.value;
-    expect(modelo).toBeDefined();
+    expect(agentMocks.getStageLlmModel).toHaveBeenCalledWith("research");
     expect(agentMocks.createResearcherAgent).toHaveBeenCalledWith(
-      expect.objectContaining({ llm: modelo }),
+      expect.objectContaining({ llm: { modelId: "stage-research-model" } }),
     );
     expect(agentMocks.run).toHaveBeenCalledTimes(1);
     expect(agentMocks.run).toHaveBeenLastCalledWith({});
+  });
+
+  it("usa o modelo de cada etapa no analista, redator e comercial", async () => {
+    const { POST } = await import("./route");
+    await POST(makeRequest());
+
+    const deps = capturedDeps.value as {
+      orchestrator: {
+        analyst: (input: unknown) => Promise<unknown>;
+        writer: (input: unknown) => Promise<unknown>;
+        commercial: (input: unknown) => Promise<unknown>;
+      };
+    };
+
+    await deps.orchestrator.analyst({});
+    await deps.orchestrator.writer({});
+    await deps.orchestrator.commercial({});
+
+    expect(agentMocks.getStageLlmModel).toHaveBeenCalledWith("analyst");
+    expect(agentMocks.getStageLlmModel).toHaveBeenCalledWith("writer");
+    expect(agentMocks.createAnalystAgent).toHaveBeenCalledWith({
+      llm: { modelId: "stage-analyst-model" },
+    });
+    expect(agentMocks.createWriterAgent).toHaveBeenCalledWith({
+      llm: { modelId: "stage-writer-model" },
+    });
+    expect(agentMocks.getLlmModel).toHaveBeenCalled();
+    expect(agentMocks.createCommercialAgent).toHaveBeenCalledWith({
+      llm: { modelId: "mock-llm-model" },
+    });
+  });
+
+  it("passa o cliente Exa inteiro (com findSimilar) ao pesquisador", async () => {
+    const { POST } = await import("./route");
+    await POST(makeRequest());
+
+    const deps = capturedDeps.value as {
+      orchestrator: { research: (payload: unknown) => Promise<unknown> };
+    };
+
+    await deps.orchestrator.research({});
+
+    const exa = agentMocks.createResearcherAgent.mock.calls.at(-1)?.[0]?.exa as InstanceType<
+      typeof agentMocks.Exa
+    >;
+    expect(exa).toBeInstanceOf(agentMocks.Exa);
+    expect(typeof exa.findSimilar).toBe("function");
+    expect(typeof exa.search).toBe("function");
+  });
+
+  describe("log de modelos por etapa", () => {
+    it("loga os IDs das etapas sem expor chave nem URL", async () => {
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+      const { POST } = await import("./route");
+
+      await POST(makeRequest());
+
+      const linha = infoSpy.mock.calls
+        .map((args) => args.map(String).join(" "))
+        .find((line) => line.includes("[analysis-worker] modelos:"));
+      expect(linha).toBeDefined();
+      expect(linha).toContain("research=mock-research-id");
+      expect(linha).toContain("analyst=mock-analyst-id");
+      expect(linha).toContain("writer=mock-writer-id");
+      expect(linha).toContain("commercial=mock-commercial-id");
+      expect(linha).toContain("judge=mock-judge-id");
+      expect(linha).not.toContain("exa-test-key");
+      expect(linha).not.toContain("LLM_API_KEY");
+      infoSpy.mockRestore();
+    });
+
+    it("loga judge=desligado quando o juiz está desligado", async () => {
+      mockGetJudgeSettings.mockReturnValue({
+        enabled: false,
+        modelo: "modelo-forte",
+        esforco: "high",
+        maxRetries: 2,
+      });
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+      const { POST } = await import("./route");
+
+      await POST(makeRequest());
+
+      const linha = infoSpy.mock.calls
+        .map((args) => args.map(String).join(" "))
+        .find((line) => line.includes("[analysis-worker] modelos:"));
+      expect(linha).toContain("judge=desligado");
+      infoSpy.mockRestore();
+    });
+
+    it("env inválida não derruba o worker: loga e segue", async () => {
+      agentMocks.getStageModelId.mockImplementation(() => {
+        throw new Error("env inválida");
+      });
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+      const { POST } = await import("./route");
+
+      const res = await POST(makeRequest());
+
+      expect(res.status).toBe(200);
+      expect(mockProcessNext).toHaveBeenCalled();
+      const linhas = infoSpy.mock.calls.map((args) => args.map(String).join(" "));
+      expect(linhas).toContain("[analysis-worker] modelos: env inválida");
+      infoSpy.mockRestore();
+    });
   });
 
   it("injeta o agente comercial no orquestrador do worker com o LLM", async () => {

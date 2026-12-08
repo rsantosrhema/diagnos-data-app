@@ -12,7 +12,7 @@ import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { MarketResearch, ResearchFeedback } from "@/lib/agents/types";
 import type { JudgeLocale } from "@/lib/agents/judge";
-import { getJudgeLlmModel, getJudgeSettings } from "@/lib/agents/llm";
+import { getJudgeLlmModel, getJudgeSettings, getStageModelId } from "@/lib/agents/llm";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 
@@ -20,6 +20,22 @@ const MAX_JOBS_PER_RUN = 5;
 
 /** Tempo máximo que um job pode ficar na fila antes de ser marcado como falha. */
 const MAX_STALE_MINUTES = 30;
+
+/** Linha de observabilidade (MOD-08): IDs por etapa, sem chave nem URL. */
+function logStageModels(judgeEnabled: boolean): void {
+  try {
+    const research = getStageModelId("research");
+    const analyst = getStageModelId("analyst");
+    const writer = getStageModelId("writer");
+    const commercial = getStageModelId("commercial");
+    const judge = judgeEnabled ? getStageModelId("judge") : "desligado";
+    console.info(
+      `[analysis-worker] modelos: research=${research} analyst=${analyst} writer=${writer} commercial=${commercial} judge=${judge}`,
+    );
+  } catch {
+    console.info("[analysis-worker] modelos: env inválida");
+  }
+}
 
 function timingSafeEqualStr(a: string, b: string): boolean {
   const { createHash, timingSafeEqual } = require("node:crypto") as typeof import("node:crypto");
@@ -69,11 +85,11 @@ export async function POST(req: Request) {
         const { createResearcherAgent } = await import("@/lib/agents/researcher");
         const { Exa } = await import("exa-js");
         const { getEnv } = await import("@/lib/env");
-        const { getLlmModel } = await import("@/lib/agents/llm");
+        const { getStageLlmModel } = await import("@/lib/agents/llm");
         const env = getEnv();
         const researcher = createResearcherAgent({
           exa: new Exa(env.EXA_API_KEY),
-          llm: getLlmModel(),
+          llm: getStageLlmModel("research"),
         });
         return options ? researcher.run(payload, options) : researcher.run(payload);
       },
@@ -95,13 +111,13 @@ export async function POST(req: Request) {
         : {}),
       analyst: async (input: { research: unknown; payload: AgentPayload }) => {
         const { createAnalystAgent } = await import("@/lib/agents/analyst");
-        const { getLlmModel } = await import("@/lib/agents/llm");
-        return createAnalystAgent({ llm: getLlmModel() }).run(input as never);
+        const { getStageLlmModel } = await import("@/lib/agents/llm");
+        return createAnalystAgent({ llm: getStageLlmModel("analyst") }).run(input as never);
       },
       writer: async (input: { analysis: unknown; payload: AgentPayload }) => {
         const { createWriterAgent } = await import("@/lib/agents/writer");
-        const { getLlmModel } = await import("@/lib/agents/llm");
-        return createWriterAgent({ llm: getLlmModel() }).run(input as never);
+        const { getStageLlmModel } = await import("@/lib/agents/llm");
+        return createWriterAgent({ llm: getStageLlmModel("writer") }).run(input as never);
       },
       commercial: async (input: { payload: AgentPayload; analysis: unknown; insights: unknown }) => {
         const { createCommercialAgent } = await import("@/lib/agents/commercial");
@@ -134,6 +150,8 @@ export async function POST(req: Request) {
     generatePdf: generateScreenerPdf,
     sendEmail: sendReportEmail,
   });
+
+  logStageModels(judgeSettings.enabled);
 
   // Marca como falha jobs presos na fila por mais de MAX_STALE_MINUTES,
   // para não ficarem "pendente/processando" para sempre.

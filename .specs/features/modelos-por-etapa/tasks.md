@@ -134,7 +134,7 @@ T4
 - O `exa` passado ao pesquisador tem `findSimilar`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
