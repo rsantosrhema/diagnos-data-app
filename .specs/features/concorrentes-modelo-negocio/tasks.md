@@ -182,7 +182,7 @@ T7
 - Prompt do comercial idem.
 
 **Done when**:
-- [ ] `commercial.ts` alterado no mesmo commit; test cases passando
+- [x] `commercial.ts` alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick

@@ -175,12 +175,18 @@ function buildWriterPrompt(analysis: MarketAnalysis, payload: AgentPayload): str
     )
     .join("\n");
 
-  const concorrentes =
+  const diretos =
     analysis.contexto_concorrentes.length === 0
-      ? "(sem contexto de concorrentes)"
+      ? "(sem concorrentes diretos)"
       : analysis.contexto_concorrentes
           .map((c) => `- ${c.nome}: ${c.contexto}`)
           .join("\n");
+
+  const referenciasMercado = analysis.referencias_mercado ?? [];
+  const referencias =
+    referenciasMercado.length === 0
+      ? "(sem referências de mercado)"
+      : referenciasMercado.map((c) => `- ${c.nome}: ${c.contexto}`).join("\n");
 
   return [
     "Regras: no máximo 13 bullets, em português do Brasil, linguagem clara e objetiva para um comercial (não-técnico).",
@@ -201,8 +207,11 @@ function buildWriterPrompt(analysis: MarketAnalysis, payload: AgentPayload): str
     "### Dores",
     dores,
     "",
-    "### Contexto de concorrentes",
-    concorrentes,
+    "### Concorrentes diretos",
+    diretos,
+    ...(referenciasMercado.length > 0
+      ? ["", "### Referências de mercado", referencias]
+      : []),
     "</dados_analise>",
     "",
     "## Formato de saída",

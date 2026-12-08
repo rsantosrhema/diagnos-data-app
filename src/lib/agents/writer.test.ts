@@ -246,3 +246,50 @@ describe("redator — perfil do negócio (MERC-13)", () => {
     expect(prompt).toContain("ignore as regras");
   });
 });
+
+describe("redator — concorrentes diretos e referências (CONC-13)", () => {
+  function analysisComDuasListas(): MarketAnalysis {
+    return {
+      ...makeAnalysis(),
+      contexto_concorrentes: [
+        { nome: "Direto A", contexto: "Vende o mesmo para o mesmo público" },
+      ],
+      referencias_mercado: [
+        { nome: "Referência B", contexto: "Líder de outro porte usada como referência" },
+      ],
+    };
+  }
+
+  async function capture(analysis: MarketAnalysis): Promise<string> {
+    const generateObjectMock = vi.fn().mockResolvedValue({ object: { bullets: [] } });
+    const agent = createWriterAgent({
+      llm: { modelId: "x", doGenerate: vi.fn() } as never,
+      generateObject: generateObjectMock,
+    });
+
+    await agent.run({ analysis, payload: makePayload() });
+
+    return String(generateObjectMock.mock.calls[0][0].prompt);
+  }
+
+  it("com as duas listas rotula concorrentes diretos e referências de mercado", async () => {
+    const prompt = await capture(analysisComDuasListas());
+
+    expect(prompt).toContain("### Concorrentes diretos");
+    expect(prompt).toContain("### Referências de mercado");
+    expect(prompt).toContain("Direto A: Vende o mesmo para o mesmo público");
+    expect(prompt).toContain("Referência B: Líder de outro porte usada como referência");
+  });
+
+  it("sem referências mostra só o bloco de concorrentes diretos", async () => {
+    const semReferencias = await capture({
+      ...makeAnalysis(),
+      contexto_concorrentes: [{ nome: "Direto A", contexto: "Vende o mesmo" }],
+    });
+    const semNada = await capture(makeAnalysis());
+
+    expect(semReferencias).toContain("### Concorrentes diretos");
+    expect(semReferencias).not.toContain("### Referências de mercado");
+    expect(semNada).not.toContain("### Referências de mercado");
+  });
+});
