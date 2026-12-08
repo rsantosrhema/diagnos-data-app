@@ -112,15 +112,19 @@ describe("createWriterAgent", () => {
     expect(brief.bullets[3].texto).toBe("Bullet 3");
   });
 
-  it("lança WriterError quando o LLM devolve JSON inválido", async () => {
-    generateObjectMock.mockRejectedValue(new Error("JSON inválido"));
+  it("lança WriterError com cause original quando o provedor falha", async () => {
+    const original = new Error("JSON inválido");
+    generateObjectMock.mockRejectedValue(original);
 
     const llm = { modelId: "x", doGenerate: vi.fn() } as never;
     const agent = createWriterAgent({ llm, generateObject: generateObjectMock });
 
-    await expect(
-      agent.run({ analysis: makeAnalysis(), payload: makePayload() }),
-    ).rejects.toBeInstanceOf(WriterError);
+    const erro = await agent
+      .run({ analysis: makeAnalysis(), payload: makePayload() })
+      .catch((err: unknown) => err);
+
+    expect(erro).toBeInstanceOf(WriterError);
+    expect((erro as Error).cause).toBe(original);
   });
 
   it("lança WriterError quando a saída não valida o schema estrito", async () => {
@@ -294,14 +298,17 @@ describe("redator — concorrentes diretos e referências (CONC-13)", () => {
   });
 });
 
-describe("redator — perfil não utilizável (review da lane K)", () => {
-  it("perfil com identidade divergente não entra no prompt", async () => {
-    const perfil = makeAgentProfile();
-    perfil.identidade.status = "divergente";
+describe("redator — perfil confirmado com identidade fraca (B4)", () => {
+  it("perfil divergente/insuficiente segue entrando no prompt", async () => {
+    for (const status of ["divergente", "insuficiente"] as const) {
+      const perfil = makeAgentProfile();
+      perfil.identidade.status = status;
 
-    const prompt = await captureWriterPrompt({ ...makePayload(), perfil_negocio: perfil });
+      const prompt = await captureWriterPrompt({ ...makePayload(), perfil_negocio: perfil });
 
-    expect(prompt).not.toContain("### Perfil do negócio");
-    expect(prompt).not.toContain("<perfil_negocio>");
+      expect(prompt).toContain("### Perfil do negócio");
+      expect(prompt).toContain("<perfil_negocio>");
+      expect(prompt).toContain("distribuição atacadista de alimentos");
+    }
   });
 });

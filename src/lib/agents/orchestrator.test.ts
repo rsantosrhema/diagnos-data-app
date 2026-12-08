@@ -768,3 +768,194 @@ describe("runResearchWithReview — log sem o prompt do AI SDK", () => {
     errorSpy.mockRestore();
   });
 });
+
+describe("runResearchWithReview — concorrentes herdados da melhor tentativa (B3)", () => {
+  type SecaoFake = { status: "ok" | "erro"; url?: string } | null;
+
+  function researchComConcorrentes(
+    nome: string,
+    concorrentes: { status: "ok" | "erro"; url?: string },
+    similares: SecaoFake = null,
+  ): MarketResearch {
+    const secaoSimilares =
+      similares === null
+        ? []
+        : [
+            {
+              key: "concorrentes_similares" as const,
+              query: `similares ${nome}`,
+              status: similares.status,
+              results: similares.url
+                ? [{ title: `Similar ${nome}`, url: similares.url, snippet: nome }]
+                : [],
+              ...(similares.status === "erro" ? { error: "findSimilar indisponível" } : {}),
+            },
+          ];
+
+    return {
+      empresa: { segmento: "Indústria", faturamento: null, funcionarios: null, nome },
+      sections: [
+        {
+          key: "mercado",
+          query: `mercado ${nome}`,
+          status: "ok",
+          results: [{ title: `Mercado ${nome}`, url: `https://mercado-${nome}.com`, snippet: nome }],
+        },
+        {
+          key: "concorrentes",
+          query: `concorrentes ${nome}`,
+          status: concorrentes.status,
+          results: concorrentes.url
+            ? [{ title: `Concorrente ${nome}`, url: concorrentes.url, snippet: nome }]
+            : [],
+          ...(concorrentes.status === "erro" ? { error: "tempo esgotado" } : {}),
+        },
+        ...secaoSimilares,
+      ],
+      sources: [concorrentes.url, similares?.url].filter(
+        (url): url is string => typeof url === "string",
+      ),
+    };
+  }
+
+  const score60 = () => makeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3])));
+  const score65 = () =>
+    makeAssessment({
+      identidade_empresa: 4,
+      aderencia_segmento_pais: 3,
+      coerencia: 3,
+      clareza: 3,
+      fontes_verificaveis: 3,
+      relevancia_diagnostico: 3,
+    });
+
+  it("melhor tentativa sem concorrentes ok herda a seção ok de outra tentativa", async () => {
+    const r1 = researchComConcorrentes("R1", { status: "ok", url: "https://concorrente-r1.com" });
+    const r2 = researchComConcorrentes("R2", { status: "erro" });
+    const r3 = researchComConcorrentes("R3", { status: "erro" });
+    const researchFn = vi
+      .fn()
+      .mockResolvedValueOnce(r1)
+      .mockResolvedValueOnce(r2)
+      .mockResolvedValueOnce(r3);
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(score60())
+      .mockResolvedValueOnce(score65())
+      .mockResolvedValueOnce(score60());
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 2 },
+      makePayload(),
+    );
+
+    expect(result.review.tentativa_escolhida).toBe(2);
+    const conc = result.research.sections.find((section) => section.key === "concorrentes")!;
+    expect(conc.status).toBe("ok");
+    expect(conc.results.map((r) => r.url)).toEqual(["https://concorrente-r1.com"]);
+    expect(result.research.sections.filter((s) => s.key === "concorrentes")).toHaveLength(1);
+    expect(result.research.sections.find((s) => s.key === "mercado")!.query).toBe("mercado R2");
+    expect(result.research.sources).toContain("https://concorrente-r1.com");
+  });
+
+  it("melhor tentativa com concorrentes ok é devolvida intacta", async () => {
+    const r1 = researchComConcorrentes("R1", { status: "ok", url: "https://concorrente-r1.com" });
+    const r2 = researchComConcorrentes("R2", { status: "ok", url: "https://concorrente-r2.com" });
+    const researchFn = vi.fn().mockResolvedValueOnce(r1).mockResolvedValueOnce(r2);
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(score60())
+      .mockResolvedValueOnce(score65());
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 1 },
+      makePayload(),
+    );
+
+    expect(result.research).toBe(r2);
+    expect(
+      result.research.sections.find((section) => section.key === "concorrentes")!.results[0].url,
+    ).toBe("https://concorrente-r2.com");
+  });
+
+  it("sem nenhuma tentativa com concorrentes ok devolve a melhor como está", async () => {
+    const r1 = researchComConcorrentes("R1", { status: "erro" });
+    const r2 = researchComConcorrentes("R2", { status: "erro" });
+    const researchFn = vi.fn().mockResolvedValueOnce(r1).mockResolvedValueOnce(r2);
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(score60())
+      .mockResolvedValueOnce(score65());
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 1 },
+      makePayload(),
+    );
+
+    expect(result.research).toBe(r2);
+    expect(
+      result.research.sections.find((section) => section.key === "concorrentes")!.status,
+    ).toBe("erro");
+  });
+
+  it("herda concorrentes e concorrentes_similares ok quando a melhor tem as duas com erro", async () => {
+    const r1 = researchComConcorrentes(
+      "R1",
+      { status: "ok", url: "https://concorrente-r1.com" },
+      { status: "ok", url: "https://similar-r1.com" },
+    );
+    const r2 = researchComConcorrentes(
+      "R2",
+      { status: "erro" },
+      { status: "erro" },
+    );
+    const researchFn = vi.fn().mockResolvedValueOnce(r1).mockResolvedValueOnce(r2);
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(score60())
+      .mockResolvedValueOnce(score65());
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 1 },
+      makePayload(),
+    );
+
+    expect(result.review.tentativa_escolhida).toBe(2);
+    const conc = result.research.sections.find((s) => s.key === "concorrentes")!;
+    const sim = result.research.sections.find((s) => s.key === "concorrentes_similares")!;
+    expect(conc.status).toBe("ok");
+    expect(sim.status).toBe("ok");
+    expect(conc.results[0].url).toBe("https://concorrente-r1.com");
+    expect(sim.results[0].url).toBe("https://similar-r1.com");
+    expect(result.research.sections.find((s) => s.key === "mercado")!.query).toBe("mercado R2");
+    expect(result.research.sources).toEqual(
+      expect.arrayContaining(["https://concorrente-r1.com", "https://similar-r1.com"]),
+    );
+  });
+
+  it("herda concorrentes_similares ok mesmo quando a melhor não tem a seção", async () => {
+    const r1 = researchComConcorrentes(
+      "R1",
+      { status: "ok", url: "https://concorrente-r1.com" },
+      { status: "ok", url: "https://similar-r1.com" },
+    );
+    const r2 = researchComConcorrentes("R2", { status: "ok", url: "https://concorrente-r2.com" });
+    const researchFn = vi.fn().mockResolvedValueOnce(r1).mockResolvedValueOnce(r2);
+    const judge = vi
+      .fn()
+      .mockResolvedValueOnce(score60())
+      .mockResolvedValueOnce(score65());
+
+    const result = await runResearchWithReview(
+      { research: researchFn, judge, maxRetries: 1 },
+      makePayload(),
+    );
+
+    expect(result.research.sections.find((s) => s.key === "concorrentes")!.results[0].url).toBe(
+      "https://concorrente-r2.com",
+    );
+    expect(
+      result.research.sections.find((s) => s.key === "concorrentes_similares")!.results[0].url,
+    ).toBe("https://similar-r1.com");
+  });
+});

@@ -70,18 +70,26 @@ describe("skill do juiz", () => {
   });
 });
 
-describe("skill do juiz v2 — modelo de negócio (MERC-15)", () => {
+describe("skill do juiz v3 — modelo de negócio e identidade fraca (MERC-15, B4)", () => {
   function secao(text: string, id: string): string {
     const inicio = text.indexOf(`## ${id}`);
     const proximo = text.indexOf("\n## ", inicio + 1);
     return text.slice(inicio, proximo === -1 ? undefined : proximo);
   }
 
-  it("o doc começa com o cabeçalho da versão juiz-mercado@2", () => {
+  it("o doc começa com o cabeçalho da versão juiz-mercado@3", () => {
     const text = readFileSync(JUDGE_SKILL_PATH, "utf-8");
 
-    expect(text).toContain("<!-- versao: juiz-mercado@2 -->");
-    expect(text.split("\n")[0].trim()).toBe("<!-- versao: juiz-mercado@2 -->");
+    expect(text).toContain("<!-- versao: juiz-mercado@3 -->");
+    expect(text.split("\n")[0].trim()).toBe("<!-- versao: juiz-mercado@3 -->");
+  });
+
+  it("o doc explica que identidade fraca não reprova sozinha, só fatos de outra empresa", () => {
+    const text = loadJudgeSkill();
+    const bloco = secao(text, "identidade_empresa");
+
+    expect(bloco).toContain("não é reprovada por identidade fraca");
+    expect(bloco).toContain("fatos de outra empresa");
   });
 
   it("aderencia_segmento_pais e coerencia não citam faturamento nem porte", () => {

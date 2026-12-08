@@ -1,7 +1,7 @@
 import { insightsBriefSchema, type InsightsBrief, type MarketAnalysis } from "./types";
 import { sanitizeUntrusted } from "./sanitize";
 import { generateValidatedJson } from "./llm-json";
-import { usableProfile } from "./research-queries";
+import { profileForMarket } from "./research-queries";
 import { normalizeInsights, type InsightPriority } from "./normalize-insights";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { LanguageModel } from "ai";
@@ -82,6 +82,7 @@ export function createWriterAgent(deps: WriterDeps) {
         } catch (err) {
           throw new WriterError(
             `Falha ao gerar brief: ${err instanceof Error ? err.message : "erro desconhecido"}`,
+            { cause: err },
           );
         }
       } else {
@@ -95,7 +96,10 @@ export function createWriterAgent(deps: WriterDeps) {
             normalize: capBullets,
           });
         } catch (err) {
-          throw new WriterError(err instanceof Error ? err.message : "Falha ao gerar brief");
+          throw new WriterError(
+            err instanceof Error ? err.message : "Falha ao gerar brief",
+            { cause: err },
+          );
         }
       }
 
@@ -150,7 +154,7 @@ const WRITER_OUTPUT_SCHEMA_HINT = JSON.stringify(
 );
 
 function buildPerfilSection(payload: AgentPayload): string[] {
-  const perfil = usableProfile(payload);
+  const perfil = profileForMarket(payload);
   if (!perfil) return [];
 
   const dados = perfil.perfil;

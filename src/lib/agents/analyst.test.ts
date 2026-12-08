@@ -194,8 +194,9 @@ describe("createAnalystAgent", () => {
     expect(promptText).toContain("Skill genérica");
   });
 
-  it("lança AnalystError quando generateObject lança erro", async () => {
-    generateObjectMock.mockRejectedValue(new Error("LLM fora do ar"));
+  it("lança AnalystError com cause original quando o provedor falha", async () => {
+    const original = new Error("LLM fora do ar");
+    generateObjectMock.mockRejectedValue(original);
     const llm = { modelId: "x", doGenerate: vi.fn() } as never;
     const skillLoader = vi.fn(() => "skill");
     const agent = createAnalystAgent({
@@ -204,9 +205,12 @@ describe("createAnalystAgent", () => {
       skillLoader,
     });
 
-    await expect(
-      agent.run({ research: makeResearch(), payload: makePayload() }),
-    ).rejects.toBeInstanceOf(AnalystError);
+    const erro = await agent
+      .run({ research: makeResearch(), payload: makePayload() })
+      .catch((err: unknown) => err);
+
+    expect(erro).toBeInstanceOf(AnalystError);
+    expect((erro as Error).cause).toBe(original);
   });
 
   it("lança AnalystError quando a saída não valida o schema estrito", async () => {
@@ -1068,24 +1072,28 @@ describe("review da lane K — dedup, própria empresa e regra regional", () => 
     expect(arPrompt).toContain("mesma cidade/estado/país");
   });
 
-  it("perfil com identidade divergente é tratado como ausente nos prompts", async () => {
-    const perfil = makeAgentProfile();
-    perfil.identidade.status = "divergente";
+  it("perfil com identidade divergente/insuficiente segue no prompt como autoridade do modelo (B4)", async () => {
+    for (const status of ["divergente", "insuficiente"] as const) {
+      const perfil = makeAgentProfile();
+      perfil.identidade.status = status;
 
-    const generateObjectMock = vi.fn().mockResolvedValue({ object: ANALYSIS_OUTPUT });
-    const agent = createAnalystAgent({
-      llm: { modelId: "x", doGenerate: vi.fn() } as never,
-      generateObject: generateObjectMock,
-      skillLoader: vi.fn(() => "skill"),
-    });
+      const generateObjectMock = vi.fn().mockResolvedValue({ object: ANALYSIS_OUTPUT });
+      const agent = createAnalystAgent({
+        llm: { modelId: "x", doGenerate: vi.fn() } as never,
+        generateObject: generateObjectMock,
+        skillLoader: vi.fn(() => "skill"),
+      });
 
-    await agent.run({
-      research: makeResearch(),
-      payload: { ...makePayload(), perfil_negocio: perfil },
-    });
+      await agent.run({
+        research: makeResearch(),
+        payload: { ...makePayload(), perfil_negocio: perfil },
+      });
 
-    const prompt = String(generateObjectMock.mock.calls[0][0].prompt);
-    expect(prompt).not.toContain("<perfil_negocio>");
-    expect(prompt).not.toContain("Relacione cada dor ao modelo de negócio");
+      const prompt = String(generateObjectMock.mock.calls[0][0].prompt);
+      expect(prompt).toContain("<perfil_negocio>");
+      expect(prompt).toContain("distribuição atacadista de alimentos");
+      expect(prompt).toContain("Relacione cada dor ao modelo de negócio");
+      expect(prompt).toContain("autoridade sobre o modelo de negócio");
+    }
   });
 });

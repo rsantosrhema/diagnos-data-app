@@ -10,7 +10,7 @@ import { loadSegmentSkill } from "./segment-skills";
 import { sanitizeUntrusted } from "./sanitize";
 import { generateValidatedJson } from "./llm-json";
 import { resolveResearchLocale } from "./research-locale";
-import { usableProfile } from "./research-queries";
+import { profileForMarket } from "./research-queries";
 import { companyNameTokens, normalizeForMatch } from "./identity";
 import { normalizeCompanySite, siteHost } from "@/lib/validation/site-url";
 import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
@@ -169,6 +169,7 @@ export function createAnalystAgent(deps: AnalystDeps) {
         } catch (err) {
           throw new AnalystError(
             `Falha ao gerar análise: ${err instanceof Error ? err.message : "erro desconhecido"}`,
+            { cause: err },
           );
         }
       } else {
@@ -182,7 +183,10 @@ export function createAnalystAgent(deps: AnalystDeps) {
           });
           return postProcessCompetitors(analysis, competitorCtx);
         } catch (err) {
-          throw new AnalystError(err instanceof Error ? err.message : "Falha ao gerar análise");
+          throw new AnalystError(
+            err instanceof Error ? err.message : "Falha ao gerar análise",
+            { cause: err },
+          );
         }
       }
 
@@ -365,7 +369,7 @@ function buildAnalystPrompt(
   skill: string,
   review?: ResearchReview,
 ): string {
-  const perfil = usableProfile(payload);
+  const perfil = profileForMarket(payload);
   const scores = payload.respostas
     .map(
       (r) =>
@@ -406,6 +410,7 @@ function buildAnalystPrompt(
   if (perfil) {
     instrucoes.push(
       "REGRA: Relacione cada dor ao modelo de negócio e ao público do perfil em <perfil_negocio>; ancore `impacto_negocio` no que o perfil declara vender e para quem.",
+      "REGRA: o perfil confirmado pelo gerente é a autoridade sobre o modelo de negócio, mesmo quando a identidade da empresa não estiver confirmada.",
     );
   }
 

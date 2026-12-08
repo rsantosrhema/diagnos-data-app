@@ -2,7 +2,10 @@ import { describe, it, expect } from "vitest";
 import {
   buildMarketQueries,
   buildProfileCompetitorsQuery,
+  identityConfirmed,
+  profileForMarket,
   sanitizeQueryPart,
+  siteContentRead,
   usableProfile,
 } from "./research-queries";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
@@ -127,6 +130,88 @@ describe("sanitizeQueryPart", () => {
   });
 });
 
+describe("profileForMarket e identityConfirmed (B4)", () => {
+  it("profileForMarket sempre devolve o perfil confirmado, mesmo com identidade fraca", () => {
+    for (const status of ["confirmada", "provavel", "divergente", "insuficiente"] as const) {
+      const payload = makePayload({
+        perfil_negocio: perfilNegocio({
+          identidade: { ...perfilNegocio().identidade, status },
+        }),
+      });
+      expect(profileForMarket(payload)?.identidade.status).toBe(status);
+    }
+
+    expect(profileForMarket(makePayload())).toBeNull();
+  });
+
+  it("identityConfirmed só vale para identidade confirmada ou provável", () => {
+    for (const status of ["confirmada", "provavel"] as const) {
+      expect(
+        identityConfirmed(
+          makePayload({
+            perfil_negocio: perfilNegocio({
+              identidade: { ...perfilNegocio().identidade, status },
+            }),
+          }),
+        ),
+      ).toBe(true);
+    }
+
+    for (const status of ["divergente", "insuficiente"] as const) {
+      expect(
+        identityConfirmed(
+          makePayload({
+            perfil_negocio: perfilNegocio({
+              identidade: { ...perfilNegocio().identidade, status },
+            }),
+          }),
+        ),
+      ).toBe(false);
+    }
+
+    expect(identityConfirmed(makePayload())).toBe(false);
+  });
+
+  it("siteContentRead só aceita site com sinal de conteúdo lido", () => {
+    expect(siteContentRead(perfilNegocio())).toBe(true);
+    expect(
+      siteContentRead(
+        perfilNegocio({
+          identidade: {
+            ...perfilNegocio().identidade,
+            status: "divergente",
+            fontes_coerentes: ["cnpj", "frase"],
+          },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      siteContentRead(
+        perfilNegocio({
+          identidade: {
+            ...perfilNegocio().identidade,
+            status: "insuficiente",
+            fontes_coerentes: ["frase"],
+          },
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      siteContentRead(
+        perfilNegocio({
+          identidade: {
+            ...perfilNegocio().identidade,
+            status: "divergente",
+            fontes_coerentes: ["site", "frase"],
+          },
+        }),
+      ),
+    ).toBe(true);
+    expect(siteContentRead(perfilNegocio({ site: null }))).toBe(false);
+    expect(siteContentRead(null)).toBe(false);
+  });
+});
+
 describe("usableProfile", () => {
   it("aceita identidade confirmada e provável", () => {
     expect(usableProfile(makePayload({ perfil_negocio: perfilNegocio() }))).not.toBeNull();
@@ -231,19 +316,21 @@ describe("buildMarketQueries", () => {
     expect(semSegmento[0].query).toContain("mercado de diversos setores");
   });
 
-  it("trata identidade divergente como sem perfil", () => {
-    const queries = buildMarketQueries(
-      makePayload({
-        perfil_negocio: perfilNegocio({
-          identidade: { ...perfilNegocio().identidade, status: "divergente" },
+  it("usa o perfil confirmado mesmo com identidade divergente ou insuficiente (B4)", () => {
+    for (const status of ["divergente", "insuficiente"] as const) {
+      const queries = buildMarketQueries(
+        makePayload({
+          perfil_negocio: perfilNegocio({
+            identidade: { ...perfilNegocio().identidade, status },
+          }),
         }),
-      }),
-      LOCALE_BR,
-      2026,
-    );
+        LOCALE_BR,
+        2026,
+      );
 
-    expect(queries[0].query).toContain("Varejo");
-    expect(queries[0].query).not.toContain("distribuição atacadista");
+      expect(queries[0].query).toContain("distribuição atacadista");
+      expect(queries[0].query).not.toContain("Varejo");
+    }
   });
 
   it("mantém cada query com no máximo 200 caracteres terminando em palavra", () => {
@@ -353,18 +440,44 @@ describe("buildProfileCompetitorsQuery", () => {
     expect(query).toContain("que venden alimentos y bebidas");
   });
 
-  it("devolve null sem perfil utilizável", () => {
+  it("devolve null apenas sem perfil confirmado", () => {
     expect(buildProfileCompetitorsQuery(makePayload(), LOCALE_BR)).toBeNull();
-    expect(
-      buildProfileCompetitorsQuery(
-        makePayload({
-          perfil_negocio: perfilNegocio({
-            identidade: { ...perfilNegocio().identidade, status: "divergente" },
-          }),
-        }),
-        LOCALE_BR,
+  });
+
+  it("monta a query de concorrentes pelo modelo de negócio com identidade fraca (B4, Grupo Silva)", () => {
+    const payload = makePayload({
+      empresa: {
+        ...makePayload().empresa,
+        nome: "Grupo Silva",
+        segmento: "Serviços",
+        cidade: "Votorantim",
+        estado: "SP",
+      },
+      perfil_negocio: perfilNegocio(
+        {
+          identidade: {
+            ...perfilNegocio().identidade,
+            status: "insuficiente",
+            fontes_coerentes: ["frase"],
+          },
+        },
+        {
+          modelo_negocio_detalhe: "representação comercial e assessoria de vendas",
+          o_que_vende: ["representação comercial", "assessoria de vendas"],
+          clientes_alvo: "pequenas e médias empresas",
+          palavras_chave_mercado: ["representação comercial"],
+          tipos_concorrente: ["empresas de representação comercial"],
+        },
       ),
-    ).toBeNull();
+    });
+
+    const query = buildProfileCompetitorsQuery(payload, LOCALE_BR);
+
+    expect(query).not.toBeNull();
+    expect(query).toContain("representação comercial");
+    expect(query).toContain("assessoria de vendas");
+    expect(query).not.toContain("Grupo Silva");
+    expect(query).not.toContain("Serviços");
   });
 
   it("usa só um item quando o_que_vende tem um item", () => {

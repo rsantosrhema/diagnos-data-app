@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createResearcherAgent } from "./researcher";
+import { createAnalystAgent } from "./analyst";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { Exa } from "exa-js";
 import { marketResearchSchema } from "./types";
@@ -166,7 +167,7 @@ describe("createResearcherAgent", () => {
     expect(research.sources).toEqual(["https://exemplo.com/ok"]);
   });
 
-  it("sem nome de empresa não monta seção concorrentes", async () => {
+  it("sem nome e sem perfil mantém a seção concorrentes com erro explicado (B3)", async () => {
     searchMock.mockResolvedValue({ results: [makeResult("A", "https://exemplo.com/a")] });
     const exa = { search: searchMock } as unknown as Pick<Exa, "search">;
     const agent = createResearcherAgent({ exa });
@@ -181,7 +182,11 @@ describe("createResearcherAgent", () => {
       "mercado",
       "uso_dados",
       "indicadores",
+      "concorrentes",
     ]);
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.status).toBe("erro");
+    expect(conc.error).toBeTruthy();
     expect(research.empresa.nome).toBeNull();
   });
 
@@ -201,11 +206,12 @@ describe("createResearcherAgent", () => {
     });
     const research = await agent.run(payload);
 
-    expect(research.sections).toHaveLength(3);
-    for (const section of research.sections) {
+    expect(research.sections).toHaveLength(4);
+    for (const section of research.sections.filter((s) => s.key !== "concorrentes")) {
       expect(section.status).toBe("ok");
       expect(section.results).toEqual([]);
     }
+    expect(research.sections.find((s) => s.key === "concorrentes")?.status).toBe("erro");
   });
 
   it("monta a query de concorrentes com cidade e UF (LOC-10)", async () => {
@@ -348,7 +354,7 @@ describe("createResearcherAgent", () => {
     );
   });
 
-  it("sem nome não monta concorrentes mesmo com cidade e estado", async () => {
+  it("sem nome e sem perfil mantém concorrentes como erro mesmo com cidade e estado (B3)", async () => {
     searchMock.mockResolvedValue({ results: [] });
     const exa = { search: searchMock } as unknown as Pick<Exa, "search">;
     const agent = createResearcherAgent({ exa });
@@ -362,7 +368,9 @@ describe("createResearcherAgent", () => {
       "mercado",
       "uso_dados",
       "indicadores",
+      "concorrentes",
     ]);
+    expect(research.sections.find((s) => s.key === "concorrentes")?.status).toBe("erro");
   });
 
   it("localização não altera as queries de segmento, faturamento e porte", async () => {
@@ -1181,6 +1189,282 @@ function agentComDeepResearch(overrides: Record<string, unknown> = {}) {
   return { agent, search, generate, log };
 }
 
+describe("createResearcherAgent — perfil confirmado com identidade fraca (B4)", () => {
+  const PERFIL_FRACO: BusinessProfile = {
+    descricao_curta: "Representação comercial e assessoria de vendas para PMEs.",
+    modelo_negocio: "servicos_b2b",
+    modelo_negocio_detalhe: "representação comercial e assessoria de vendas",
+    o_que_vende: ["representação comercial", "assessoria de vendas"],
+    publico: "B2B",
+    clientes_alvo: "pequenas e médias empresas",
+    canais: ["venda direta"],
+    palavras_chave_mercado: ["representação comercial"],
+    tipos_concorrente: ["empresas de representação comercial"],
+  };
+
+  function payloadComPerfilFraco(
+    status: AgentBusinessProfile["identidade"]["status"],
+    empresa: Partial<AgentPayload["empresa"]> = {},
+  ): AgentPayload {
+    return makePayload({
+      empresa: {
+        ...makePayload().empresa,
+        nome: "Grupo Silva",
+        segmento: "Serviços",
+        cidade: "Votorantim",
+        estado: "SP",
+        ...empresa,
+      },
+      perfil_negocio: {
+        perfil: PERFIL_FRACO,
+        identidade: {
+          status,
+          confianca: 0.3,
+          justificativa: "Apenas a frase do lead está disponível.",
+          fontes_coerentes: ["frase"],
+          alertas: [],
+        },
+        cnpj: null,
+        site: "https://grupo-silva-votorantim-comercial.com.br",
+        editado_pelo_gerente: false,
+        confirmado_em: "2026-12-08T12:00:00Z",
+      },
+    });
+  }
+
+  it("ancora mercado e concorrentes no modelo de negócio, sem o nome e sem segmento genérico", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const findSimilar = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search, findSimilar } as unknown as Pick<Exa, "search"> &
+        Partial<Pick<Exa, "findSimilar">>,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("insuficiente"));
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.status).toBe("ok");
+    expect(conc.query).toContain("representação comercial");
+    expect(conc.query).toContain("assessoria de vendas");
+    expect(conc.query).not.toContain("Grupo Silva");
+    expect(conc.query).not.toContain("principais empresas de Serviços em");
+
+    const queries = Object.fromEntries(
+      research.sections.map((section) => [section.key, section.query]),
+    );
+    expect(queries.mercado).toContain("representação comercial e assessoria de vendas");
+    expect(queries.uso_dados).toContain("representação comercial e assessoria de vendas");
+    expect(queries.mercado).not.toContain("Serviços");
+
+    expect(research.identidade?.status).toBe("nao_encontrada");
+    expect(findSimilar).not.toHaveBeenCalled();
+    expect(research.sections.map((s) => s.key)).not.toContain("concorrentes_similares");
+  });
+
+  it("rejeita sugestão do juiz que carrega o nome com identidade fraca e usa o perfil", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("divergente"), {
+      feedback: {
+        tentativa: 2,
+        instrucoes: "refazer",
+        problemas: [],
+        criterios_reprovados: ["identidade_empresa"],
+        queries_sugeridas: [
+          { key: "concorrentes", query: "Grupo Silva concorrentes Votorantim" },
+        ],
+        descartar_fontes: [],
+      },
+    });
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toContain("representação comercial");
+    expect(conc.query).not.toContain("Grupo Silva");
+  });
+
+  it("identidade fraca rebaixa o homônimo achado na web e não o usa como fonte nem no prompt do analista", async () => {
+    const homonimo = "https://grupo-silva-tecnologia.com.br";
+    const search = vi.fn((query: string) =>
+      query.startsWith('"Grupo Silva"')
+        ? Promise.resolve({
+            results: [
+              {
+                title: "Grupo Silva Tecnologia",
+                url: homonimo,
+                text: "Grupo Silva Serviços em Votorantim, SP",
+              },
+            ],
+          })
+        : Promise.resolve({ results: [] }),
+    );
+    const log = vi.fn();
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log,
+    });
+    const payload = payloadComPerfilFraco("insuficiente");
+
+    const research = await agent.run(payload);
+
+    expect(research.identidade?.status).toBe("nao_encontrada");
+    expect(research.identidade?.site).toBeUndefined();
+    expect(research.identidade?.descricao).toBeUndefined();
+    expect(research.identidade?.fontes).toEqual([]);
+    expect(research.sources).not.toContain(homonimo);
+
+    const linha = String(log.mock.calls.at(-1)?.[0]);
+    expect(linha).toContain("perfil_identidade_fraca");
+    expect(linha).not.toContain("Grupo Silva");
+
+    const generateObject = vi.fn().mockResolvedValue({
+      object: { resumo: "x", dores: [], contexto_concorrentes: [] },
+    });
+    const analyst = createAnalystAgent({
+      llm: {} as never,
+      generateObject,
+      skillLoader: () => "skill",
+    });
+    await analyst.run({ research, payload });
+
+    const prompt = String(generateObject.mock.calls[0][0].prompt);
+    expect(prompt).toContain("Não atribua à empresa fatos");
+  });
+
+  it("sem tipos_concorrente/clientes_alvo e identidade fraca, o fallback de concorrentes não usa o nome", async () => {
+    const search = vi.fn((query: string) =>
+      query.startsWith('"Grupo Silva"')
+        ? Promise.resolve({
+            results: [
+              {
+                title: "Grupo Silva Serviços",
+                url: "https://grupo-silva-votorantim.com.br",
+                text: "Grupo Silva, serviços em Votorantim, SP",
+              },
+            ],
+          })
+        : Promise.resolve({ results: [] }),
+    );
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const payload = payloadComPerfilFraco("insuficiente");
+    payload.perfil_negocio!.perfil = {
+      ...payload.perfil_negocio!.perfil,
+      tipos_concorrente: [],
+      clientes_alvo: "",
+    };
+
+    await agent.run(payload);
+
+    const chamadas = search.mock.calls.map(([query]) => String(query));
+    const comNome = chamadas.filter((query) => query.includes("Grupo Silva"));
+    expect(comNome).toHaveLength(1);
+    expect(comNome[0].startsWith('"Grupo Silva"')).toBe(true);
+  });
+
+  it("descarta sugestões do juiz de mercado/uso_dados/indicadores que carregam o nome", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("insuficiente"), {
+      feedback: {
+        tentativa: 2,
+        instrucoes: "refazer",
+        problemas: [],
+        criterios_reprovados: ["coerencia"],
+        queries_sugeridas: [
+          { key: "mercado", query: "Grupo Silva mercado representação comercial" },
+          { key: "uso_dados", query: "Grupo Silva dados BI" },
+          { key: "indicadores", query: "Grupo Silva KPIs" },
+        ],
+        descartar_fontes: [],
+      },
+    });
+
+    const queries = Object.fromEntries(
+      research.sections.map((section) => [section.key, section.query]),
+    );
+    for (const key of ["mercado", "uso_dados", "indicadores"]) {
+      expect(queries[key]).not.toContain("Grupo Silva");
+    }
+    expect(queries.mercado).toContain("representação comercial e assessoria de vendas");
+  });
+
+  it("com identidade confirmada a sugestão do juiz de mercado com o nome é mantida", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("confirmada"), {
+      feedback: {
+        tentativa: 2,
+        instrucoes: "refazer",
+        problemas: [],
+        criterios_reprovados: ["coerencia"],
+        queries_sugeridas: [
+          { key: "mercado", query: "Grupo Silva mercado representação comercial" },
+        ],
+        descartar_fontes: [],
+      },
+    });
+
+    expect(research.sections.find((s) => s.key === "mercado")!.query).toBe(
+      "Grupo Silva mercado representação comercial",
+    );
+  });
+
+  it("B3: sem nome mas com perfil confirmado ainda cria a seção concorrentes com o modelo de negócio", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("insuficiente", { nome: null }));
+
+    expect(research.sections.map((s) => s.key)).toContain("concorrentes");
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toContain("representação comercial");
+    expect(conc.query).not.toContain("Grupo Silva");
+  });
+
+  it("B3: concorrentes rodam antes do planejador e sobrevivem ao prazo esgotado", async () => {
+    let current = 1_000;
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const generate = vi.fn(async () => {
+      current += 121_000;
+      return { text: JSON.stringify(PLANO_PADRAO), finishReason: "stop" };
+    });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      llm: {} as never,
+      generate: generate as never,
+      now: () => current,
+      loadSkill: () => ({ metodologia: "deep-research@7", conteudo: "m" }),
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("insuficiente"));
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.status).toBe("ok");
+    expect(conc.query).toContain("representação comercial");
+    expect(research.aprofundamento?.encerramento).toBe("tempo_esgotado");
+  });
+});
+
 describe("createResearcherAgent — deep research", () => {
   it("executa as 3 chamadas de LLM e devolve achados com fontes em 2 rodadas", async () => {
     const { agent, generate, search } = agentComDeepResearch();
@@ -1972,14 +2256,16 @@ describe("createResearcherAgent com país", () => {
     expect(conc.query).toBe("leading Indústria companies Toronto, Japan");
   });
 
-  it("não monta concorrentes sem nome de empresa (PAIS-21)", async () => {
+  it("sem nome e sem perfil mantém a seção concorrentes com erro (PAIS-21, B3)", async () => {
     const research = await runWith(payloadComPais("CA", { nome: null }));
 
     expect(research.sections.map((s) => s.key)).toEqual([
       "mercado",
       "uso_dados",
       "indicadores",
+      "concorrentes",
     ]);
+    expect(research.sections.find((s) => s.key === "concorrentes")?.status).toBe("erro");
   });
 
   it("envia userLocation em toda busca (PAIS-23)", async () => {

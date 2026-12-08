@@ -33,7 +33,7 @@ const LOCALE_EN: ResearchLocale = {
 };
 
 const NAO_CONFIRMADA =
-  "A identidade da empresa NÃO foi confirmada: não formule perguntas sobre a empresa em si; pesquise apenas mercado, segmento, porte e região.";
+  "A identidade da empresa NÃO foi confirmada: não formule perguntas sobre a empresa em si nem use o nome dela nas queries; quando houver perfil confirmado pelo gerente, ancore a pesquisa de mercado no modelo de negócio do perfil, sem atribuir fatos à empresa.";
 
 function makePayload(overrides: Partial<AgentPayload> = {}): AgentPayload {
   return {
@@ -357,7 +357,8 @@ describe("bloco <perfil_negocio>", () => {
       expect(prompt).toContain("distribuição atacadista de alimentos");
     }
 
-    expect(planner).toContain("não pesquise faixas de faturamento ou porte");
+    expect(planner).toContain("não pesquise faturamento ou porte");
+    expect(planner).toContain("não atribua fatos à empresa");
   });
 
   it("não inclui o bloco sem perfil", () => {

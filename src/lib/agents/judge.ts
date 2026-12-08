@@ -7,7 +7,7 @@ import { computeJudgeDecision } from "./judge-rubric";
 import { loadJudgeSkill } from "./judge-skill";
 import { sanitizeUntrusted } from "./sanitize";
 import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
-import { usableProfile } from "./research-queries";
+import { profileForMarket } from "./research-queries";
 import {
   judgeLlmOutputSchema,
   type AgentPayload,
@@ -77,7 +77,7 @@ function sanitizeValue(value: string | null | undefined, max: number): string {
 
 function buildEmpresaBlock(payload: AgentPayload, locale?: JudgeLocale): string[] {
   const { empresa } = payload;
-  const perfil = usableProfile(payload);
+  const perfil = profileForMarket(payload);
   const { paisNome, idiomaNome } = locale ?? resolveResearchLocale(payload);
 
   const perfilLines = perfil
@@ -86,6 +86,7 @@ function buildEmpresaBlock(payload: AgentPayload, locale?: JudgeLocale): string[
         `- O que vende: ${sanitizeValue(perfil.perfil.o_que_vende.join(", "), 200)}`,
         `- Clientes: ${sanitizeValue(perfil.perfil.clientes_alvo, 200)}`,
         `- Site: ${sanitizeValue(perfil.site ?? empresa.site, 300)}`,
+        `- Identidade do perfil: ${perfil.identidade.status}`,
       ]
     : [
         `- Porte: ${sanitizeValue(empresa.porte, MAX_LOCATION_LEN)}`,

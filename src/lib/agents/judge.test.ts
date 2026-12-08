@@ -366,24 +366,29 @@ describe("juiz — perfil do negócio (MERC-14)", () => {
   });
 });
 
-describe("juiz — perfil não utilizável (review da lane K)", () => {
-  it("perfil com identidade insuficiente mantém porte e faturamento", async () => {
-    const perfil = makeEmpresaProfile();
-    perfil.identidade.status = "insuficiente";
-    const generate = vi.fn().mockResolvedValue({
-      text: JSON.stringify(makeOutput()),
-      finishReason: "stop",
-    });
+describe("juiz — perfil confirmado com identidade fraca (B4)", () => {
+  it("perfil insuficiente/divergente segue alimentando o juiz, com o status da identidade", async () => {
+    for (const status of ["insuficiente", "divergente"] as const) {
+      const perfil = makeEmpresaProfile();
+      perfil.identidade.status = status;
+      const generate = vi.fn().mockResolvedValue({
+        text: JSON.stringify(makeOutput()),
+        finishReason: "stop",
+      });
 
-    await judgeWith(generate).run({
-      research: makeResearch(),
-      payload: { ...makePayload(), perfil_negocio: perfil },
-      tentativa: 1,
-    });
+      await judgeWith(generate).run({
+        research: makeResearch(),
+        payload: { ...makePayload(), perfil_negocio: perfil },
+        tentativa: 1,
+      });
 
-    const prompt = String(generate.mock.calls[0][0].prompt);
-    expect(prompt).toContain("- Porte: 51 a 200");
-    expect(prompt).toContain("- Faturamento: R$ 5 a 50 milhões");
-    expect(prompt).not.toContain("- O que vende:");
+      const prompt = String(generate.mock.calls[0][0].prompt);
+      expect(prompt).toContain("- Modelo de negócio: distribuição atacadista de alimentos");
+      expect(prompt).toContain("- O que vende: alimentos, bebidas");
+      expect(prompt).toContain("- Clientes: supermercados e mercearias");
+      expect(prompt).toContain(`- Identidade do perfil: ${status}`);
+      expect(prompt).not.toContain("- Faturamento:");
+      expect(prompt).not.toContain("- Porte:");
+    }
   });
 });
