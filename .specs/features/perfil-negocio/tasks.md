@@ -281,7 +281,7 @@ T15
 - Lead AR: regra de UF não se aplica.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
