@@ -1320,6 +1320,62 @@ describe("createResearcherAgent — perfil confirmado com identidade fraca (B4)"
     expect(comNome[0].startsWith('"Grupo Silva"')).toBe(true);
   });
 
+  it("descarta sugestões do juiz de mercado/uso_dados/indicadores que carregam o nome", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("insuficiente"), {
+      feedback: {
+        tentativa: 2,
+        instrucoes: "refazer",
+        problemas: [],
+        criterios_reprovados: ["coerencia"],
+        queries_sugeridas: [
+          { key: "mercado", query: "Grupo Silva mercado representação comercial" },
+          { key: "uso_dados", query: "Grupo Silva dados BI" },
+          { key: "indicadores", query: "Grupo Silva KPIs" },
+        ],
+        descartar_fontes: [],
+      },
+    });
+
+    const queries = Object.fromEntries(
+      research.sections.map((section) => [section.key, section.query]),
+    );
+    for (const key of ["mercado", "uso_dados", "indicadores"]) {
+      expect(queries[key]).not.toContain("Grupo Silva");
+    }
+    expect(queries.mercado).toContain("representação comercial e assessoria de vendas");
+  });
+
+  it("com identidade confirmada a sugestão do juiz de mercado com o nome é mantida", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("confirmada"), {
+      feedback: {
+        tentativa: 2,
+        instrucoes: "refazer",
+        problemas: [],
+        criterios_reprovados: ["coerencia"],
+        queries_sugeridas: [
+          { key: "mercado", query: "Grupo Silva mercado representação comercial" },
+        ],
+        descartar_fontes: [],
+      },
+    });
+
+    expect(research.sections.find((s) => s.key === "mercado")!.query).toBe(
+      "Grupo Silva mercado representação comercial",
+    );
+  });
+
   it("B3: sem nome mas com perfil confirmado ainda cria a seção concorrentes com o modelo de negócio", async () => {
     const search = vi.fn().mockResolvedValue({ results: [] });
     const agent = createResearcherAgent({

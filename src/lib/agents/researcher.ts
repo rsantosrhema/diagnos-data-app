@@ -44,6 +44,7 @@ import {
   profileForMarket,
   sanitizeQueryPart,
   siteContentRead,
+  type MarketQueryKey,
 } from "./research-queries";
 import { identityFromProfile } from "./profile-identity";
 import { siteHost } from "@/lib/validation/site-url";
@@ -423,13 +424,26 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         },
       };
 
+      // A identidade da busca ainda não existe neste ponto: com perfil fraco
+      // (ou sem perfil) uma sugestão do juiz com o nome da empresa não pode
+      // virar query de mercado — vale a query do perfil.
+      const bloqueiaNomeSugestao = perfil === null || !identityConfirmed(payload);
+      const sugestaoDeMercado = (key: MarketQueryKey, padrao: string): string => {
+        const sugestao = sugeridas.get(key);
+        if (!sugestao) return padrao;
+        if (bloqueiaNomeSugestao && carriesCompanyName(sugestao, payload.empresa.nome)) {
+          return padrao;
+        }
+        return sugestao;
+      };
+
       const baseQueries = buildMarketQueries(
         payload,
         locale,
         new Date(now()).getFullYear(),
       ).map((item) => ({
         key: item.key,
-        query: sugeridas.get(item.key) ?? item.query,
+        query: sugestaoDeMercado(item.key, item.query),
       }));
 
       const [identityOutcome, domainOutcome, ...baseOutcomes] = await Promise.all([
