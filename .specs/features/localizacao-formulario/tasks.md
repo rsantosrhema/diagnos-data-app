@@ -127,8 +127,8 @@ T18
 **Requirement**: LOC-01
 
 **Done when**:
-- [ ] Um SVG por código existente no pacote; lista dos ausentes no corpo do commit
-- [ ] `public/flags/LICENSE` com a licença MIT do flag-icons
+- [x] Um SVG por código existente no pacote; lista dos ausentes no corpo do commit (nenhum ausente: 250 de 250)
+- [x] `public/flags/LICENSE` com a licença MIT do flag-icons
 
 **Tests**: none
 **Gate**: build
