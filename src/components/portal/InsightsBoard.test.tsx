@@ -86,12 +86,12 @@ describe("AnalysisPlaceholder", () => {
     ).toBeTruthy();
   });
 
-  it("falha mostra copy de erro e botão Reprocessar quando handler presente", () => {
+  it("falha mostra copy de erro e botão Gerar relatório quando handler presente", () => {
     render(<AnalysisPlaceholder status="falha" onReprocess={() => {}} />);
     expect(
       screen.getByText("Não foi possível concluir a análise"),
     ).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reprocessar" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Gerar relatório" })).toBeTruthy();
   });
 
   it("falha sem handler não renderiza botão", () => {
@@ -99,11 +99,11 @@ describe("AnalysisPlaceholder", () => {
     expect(
       screen.getByText("Não foi possível concluir a análise"),
     ).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reprocessar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gerar relatório" })).toBeNull();
   });
 
-  it("pendente não renderiza botão Reprocessar", () => {
+  it("pendente não renderiza botão Gerar relatório", () => {
     render(<AnalysisPlaceholder status="pendente" />);
-    expect(screen.queryByRole("button", { name: "Reprocessar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gerar relatório" })).toBeNull();
   });
 });

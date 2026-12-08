@@ -194,7 +194,7 @@ describe("DiagnosticPortal", () => {
     expect(screen.getByTestId("maturity-bar-1").style.opacity).toBe("1");
   });
 
-  it("falha com onReprocess oferece Reprocessar e chama o callback", () => {
+  it("falha com onReprocess oferece Gerar relatório e chama o callback", () => {
     const onReprocess = vi.fn();
     render(
       <DiagnosticPortal
@@ -204,11 +204,11 @@ describe("DiagnosticPortal", () => {
       />,
     );
     expect(screen.getByText("Não foi possível concluir a análise")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Reprocessar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Gerar relatório" }));
     expect(onReprocess).toHaveBeenCalledTimes(1);
   });
 
-  it("falha sem onReprocess não mostra o botão Reprocessar", () => {
+  it("falha sem onReprocess não mostra o botão Gerar relatório", () => {
     render(
       <DiagnosticPortal
         data={portalData({ analysisStatus: "falha", analysis: undefined, insights: undefined })}
@@ -216,7 +216,7 @@ describe("DiagnosticPortal", () => {
       />,
     );
     expect(screen.getByText("Não foi possível concluir a análise")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reprocessar" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Gerar relatório" })).toBeNull();
   });
 
   it("modo manager mostra identidade do lead e volta ao painel; público não", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const pushMock = vi.hoisted(() => vi.fn());
@@ -164,15 +164,21 @@ describe("Página portal do gerente", () => {
     render(<PortalPage />);
     await screen.findByText("Análise de mercado em processamento...");
     expect(screen.getByText("Estruturado")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reprocessar" })).toBeNull();
+    expect(
+      within(screen.getByTestId("analysis-placeholder")).queryByRole("button"),
+    ).toBeNull();
   });
 
-  it("falha mostra placeholder com botão Reprocessar que leva à revisão do perfil", async () => {
+  it("falha mostra placeholder com botão Gerar relatório que leva à revisão do perfil", async () => {
     mockPortal(portalFixture({ analysisStatus: "falha", analysis: undefined, insights: undefined }));
     const { default: PortalPage } = await import("./page");
     render(<PortalPage />);
     await screen.findByText("Não foi possível concluir a análise");
-    fireEvent.click(screen.getByRole("button", { name: "Reprocessar" }));
+    fireEvent.click(
+      within(screen.getByTestId("analysis-placeholder")).getByRole("button", {
+        name: "Gerar relatório",
+      }),
+    );
     await waitFor(() => {
       expect(pushMock).toHaveBeenCalledWith("/admin/leads/lead-1/perfil");
     });

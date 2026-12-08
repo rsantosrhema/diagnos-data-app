@@ -19,7 +19,7 @@ export function AnalysisPlaceholder({ status, onReprocess }: AnalysisPlaceholder
         </p>
         {onReprocess && (
           <button type="button" className="btn-primary mt-6" onClick={onReprocess}>
-            Reprocessar
+            Gerar relatório
           </button>
         )}
       </div>
