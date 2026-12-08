@@ -263,7 +263,7 @@ T18
 - `pais: "JP"` → ok (lista expandida).
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
