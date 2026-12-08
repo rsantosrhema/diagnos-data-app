@@ -425,7 +425,7 @@ T15
 - Perfil `gerado`, `sem_perfil`, inexistente, ou `findByLeadId` rejeitando → payload sem `perfil_negocio` e o job segue.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

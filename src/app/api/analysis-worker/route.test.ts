@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import type { BusinessProfileRow } from "@/lib/repository/business-profile-repo";
 
 const mockProcessNext = vi.fn();
 const mockFailStale = vi.fn();
@@ -7,6 +8,11 @@ const { mockVerifyInternalApiKey, mockGetJudgeSettings, capturedDeps } = vi.hois
   mockVerifyInternalApiKey: vi.fn(),
   mockGetJudgeSettings: vi.fn(),
   capturedDeps: { value: undefined as unknown },
+}));
+
+const repoMocks = vi.hoisted(() => ({
+  assessmentFindByLeadId: vi.fn(),
+  profileFindByLeadId: vi.fn(),
 }));
 
 const agentMocks = vi.hoisted(() => {
@@ -78,7 +84,13 @@ vi.mock("@/lib/auth/internal-key", () => ({
 
 vi.mock("@/lib/repository/assessment-repo", () => ({
   createAssessmentRepository: vi.fn().mockReturnValue({
-    findByLeadId: vi.fn().mockResolvedValue(null),
+    findByLeadId: repoMocks.assessmentFindByLeadId,
+  }),
+}));
+
+vi.mock("@/lib/repository/business-profile-repo", () => ({
+  createBusinessProfileRepository: vi.fn().mockReturnValue({
+    findByLeadId: repoMocks.profileFindByLeadId,
   }),
 }));
 
@@ -125,6 +137,8 @@ beforeEach(() => {
   mockVerifyInternalApiKey.mockReset();
   mockProcessNext.mockReset();
   mockFailStale.mockReset();
+  repoMocks.assessmentFindByLeadId.mockReset();
+  repoMocks.profileFindByLeadId.mockReset();
   agentMocks.getStageModelId.mockClear();
   agentMocks.getStageLlmModel.mockClear();
   agentMocks.getLlmModel.mockClear();
@@ -132,6 +146,8 @@ beforeEach(() => {
   agentMocks.createAnalystAgent.mockClear();
   agentMocks.createWriterAgent.mockClear();
   agentMocks.createCommercialAgent.mockClear();
+  repoMocks.assessmentFindByLeadId.mockResolvedValue(null);
+  repoMocks.profileFindByLeadId.mockResolvedValue(null);
   mockVerifyInternalApiKey.mockReturnValue(true);
   mockProcessNext.mockResolvedValue({ processed: true });
   mockFailStale.mockResolvedValue(0);
@@ -152,6 +168,111 @@ function makeRequest() {
       "x-internal-api-key": process.env.INTERNAL_API_KEY!,
     },
   });
+}
+
+const basePayload = {
+  versao: "1",
+  solicitante: { nome: "Ana Souza", cargo: "CFO" },
+  empresa: {
+    nome: "Empresa Exemplo",
+    porte: "Médio",
+    segmento: "Indústria",
+    funcionarios: "200",
+    faturamento: "R$ 50M",
+  },
+  contexto: {},
+  perfil_empresa: {},
+  respostas: [
+    {
+      dimensao_id: "governanca",
+      dimensao: "Governança",
+      pergunta: "Como a empresa governa os dados?",
+      nivel: 3,
+      peso: 10,
+      resposta: "Definido",
+    },
+  ],
+  resposta_comercial: { pergunta: "Quem decide?", resposta: "O CFO" },
+  score: { valor: 3, faixa: "Estruturado", descricao: "d" },
+  risco: { dimensao_id: "governanca", nivel: 2 },
+  desequilibrio: false,
+  consentimento: { aceito: true, texto: "aceito", aceito_em: "2026-12-08T10:00:00.000Z" },
+};
+
+const perfilConfirmado = {
+  descricao_curta: "Distribuidora de alimentos para o varejo do interior",
+  modelo_negocio: "distribuicao_atacado" as const,
+  modelo_negocio_detalhe: "Distribuição de alimentos",
+  o_que_vende: ["Alimentos secos"],
+  publico: "B2B" as const,
+  clientes_alvo: "Supermercados e atacarejos",
+  canais: ["Vendas diretas"],
+  palavras_chave_mercado: ["distribuicao de alimentos"],
+  tipos_concorrente: ["Distribuidoras regionais"],
+};
+
+const fontesPerfil = {
+  cnpj: {
+    status: "ok" as const,
+    dados: {
+      razao_social: "Empresa Exemplo Ltda",
+      nome_fantasia: "Empresa Exemplo",
+      cnae_principal: { codigo: "4632001", descricao: "Comércio atacadista de alimentos" },
+      cnaes_secundarios: [],
+      municipio: "Sorocaba",
+      uf: "SP",
+      situacao_cadastral: "ATIVA",
+      porte: "DEMAIS",
+      data_inicio_atividade: "2010-01-01",
+    },
+  },
+  site: {
+    status: "ok" as const,
+    url: "https://empresa.com.br",
+    titulo: "Empresa",
+    caracteres: 120,
+  },
+  frase: { status: "ok" as const },
+};
+
+function makeProfileRow(overrides: Partial<BusinessProfileRow> = {}): BusinessProfileRow {
+  return {
+    lead_id: "lead-1",
+    status: "confirmado",
+    origem: "llm",
+    fontes: fontesPerfil,
+    perfil_gerado: perfilConfirmado,
+    identidade: {
+      status: "confirmada",
+      confianca: 0.9,
+      justificativa: "Site e CNPJ coerentes",
+      fontes_coerentes: ["site", "cnpj"],
+      alertas: [],
+    },
+    perfil_editado: null,
+    editado_por: null,
+    editado_por_email: null,
+    editado_em: null,
+    perfil_confirmado: perfilConfirmado,
+    sem_perfil: false,
+    confirmado_por: "manager-1",
+    confirmado_por_email: "gerente@rhema.com",
+    confirmado_em: "2026-12-08T12:00:00.000Z",
+    modelo: "deepseek/deepseek-v4.1-flash",
+    erro: null,
+    entradas_editadas_por: null,
+    entradas_editadas_por_email: null,
+    entradas_editadas_em: null,
+    geracao_iniciada_em: null,
+    gerado_em: "2026-12-08T11:00:00.000Z",
+    modelo_negocio: "distribuicao_atacado",
+    pais: "BR",
+    uf: "SP",
+    municipio: "Sorocaba",
+    created_at: "2026-12-08T10:00:00.000Z",
+    updated_at: "2026-12-08T12:00:00.000Z",
+    ...overrides,
+  };
 }
 
 describe("POST /api/analysis-worker", () => {
@@ -453,5 +574,79 @@ describe("POST /api/analysis-worker", () => {
       expect.objectContaining({ llm: expect.anything() }),
     );
     expect(agentMocks.run).toHaveBeenLastCalledWith({}, options);
+  });
+
+  describe("perfil do negócio no payload", () => {
+    type Deps = {
+      payloadLoader: (leadId: string) => Promise<Record<string, unknown> | null>;
+      orchestrator: { research: (payload: unknown) => Promise<unknown> };
+    };
+
+    it("anexa o perfil confirmado e o pesquisador o recebe", async () => {
+      repoMocks.assessmentFindByLeadId.mockResolvedValue({ agent_payload: basePayload });
+      repoMocks.profileFindByLeadId.mockResolvedValue(makeProfileRow());
+
+      const { POST } = await import("./route");
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      const payload = await deps.payloadLoader("lead-1");
+      expect(payload?.perfil_negocio).toMatchObject({
+        confirmado_em: "2026-12-08T12:00:00.000Z",
+        editado_pelo_gerente: false,
+        site: "https://empresa.com.br",
+      });
+
+      agentMocks.run.mockClear();
+      await deps.orchestrator.research(payload);
+      expect(agentMocks.run).toHaveBeenCalledWith(
+        expect.objectContaining({ perfil_negocio: payload?.perfil_negocio }),
+      );
+    });
+
+    const casos: Array<[string, () => BusinessProfileRow | null]> = [
+      ["gerado", () => makeProfileRow({ status: "gerado" })],
+      ["sem_perfil", () => makeProfileRow({ sem_perfil: true })],
+      ["inexistente", () => null],
+      ["inválido", () => makeProfileRow({ perfil_confirmado: { modelo_negocio: "x" } })],
+    ];
+
+    for (const [rotulo, make] of casos) {
+      it(`segue sem perfil_negocio quando o perfil está ${rotulo} e registra o motivo`, async () => {
+        repoMocks.assessmentFindByLeadId.mockResolvedValue({ agent_payload: basePayload });
+        repoMocks.profileFindByLeadId.mockResolvedValue(make());
+        const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+        const { POST } = await import("./route");
+        const res = await POST(makeRequest());
+        expect(res.status).toBe(200);
+
+        const deps = capturedDeps.value as Deps;
+        const payload = await deps.payloadLoader("lead-1");
+        expect(payload).not.toBeNull();
+        expect(payload).not.toHaveProperty("perfil_negocio");
+
+        const linhas = infoSpy.mock.calls.map((args) => args.map(String).join(" "));
+        expect(linhas.some((l) => l.startsWith("[analysis-worker] perfil não anexado:"))).toBe(true);
+        infoSpy.mockRestore();
+      });
+    }
+
+    it("findByLeadId rejeitando não derruba o job nem anexa perfil", async () => {
+      repoMocks.assessmentFindByLeadId.mockResolvedValue({ agent_payload: basePayload });
+      repoMocks.profileFindByLeadId.mockRejectedValue(new Error("rpc down"));
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      const { POST } = await import("./route");
+      const res = await POST(makeRequest());
+      expect(res.status).toBe(200);
+      expect(mockProcessNext).toHaveBeenCalled();
+
+      const deps = capturedDeps.value as Deps;
+      const payload = await deps.payloadLoader("lead-1");
+      expect(payload).not.toBeNull();
+      expect(payload).not.toHaveProperty("perfil_negocio");
+      infoSpy.mockRestore();
+    });
   });
 });

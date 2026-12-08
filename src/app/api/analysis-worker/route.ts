@@ -5,6 +5,10 @@ import { createAssessmentRepository } from "@/lib/repository/assessment-repo";
 import { createMarketInsightsRepository } from "@/lib/repository/market-insights-repo";
 import { createAnalysisQueueRepository } from "@/lib/repository/analysis-queue-repo";
 import { createLeadRepository } from "@/lib/repository/lead-repo";
+import { createBusinessProfileRepository } from "@/lib/repository/business-profile-repo";
+import type { BusinessProfileRow } from "@/lib/repository/business-profile-repo";
+import { toAgentBusinessProfile } from "@/lib/business-profile/agent-input";
+import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
 import { createAnalysisService } from "@/lib/service/analysis-service";
 import { generateScreenerPdf } from "@/lib/report/report-generator";
 import { sendReportEmail } from "@/lib/email/send-report";
@@ -20,6 +24,14 @@ const MAX_JOBS_PER_RUN = 5;
 
 /** Tempo máximo que um job pode ficar na fila antes de ser marcado como falha. */
 const MAX_STALE_MINUTES = 30;
+
+/** Motivo de não anexar o perfil ao payload, sem expor dados da empresa. */
+function perfilAusenteMotivo(row: BusinessProfileRow | null): string {
+  if (!row) return "perfil ausente";
+  if (row.status !== "confirmado") return `perfil ${row.status}`;
+  if (row.sem_perfil) return "sem perfil";
+  return "perfil inválido";
+}
 
 /** Linha de observabilidade (MOD-08): IDs por etapa, sem chave nem URL. */
 function logStageModels(judgeEnabled: boolean): void {
@@ -66,6 +78,7 @@ export async function POST(req: Request) {
   const assessmentRepo = createAssessmentRepository(supabase);
   const queueRepo = createAnalysisQueueRepository(supabase);
   const insightsRepo = createMarketInsightsRepository(supabase);
+  const profileRepo = createBusinessProfileRepository(supabase);
   let judgeSettings: ReturnType<typeof getJudgeSettings>;
   try {
     judgeSettings = getJudgeSettings();
@@ -73,6 +86,22 @@ export async function POST(req: Request) {
     console.error("[analysis-worker] env do juiz inválida; juiz desligado nesta execução:", err);
     judgeSettings = { enabled: false, modelo: "", esforco: "high", maxRetries: 0 };
   }
+
+  const loadAgentProfile = async (leadId: string): Promise<AgentBusinessProfile | null> => {
+    try {
+      const profileRow = await profileRepo.findByLeadId(leadId);
+      const perfil = profileRow ? toAgentBusinessProfile(profileRow) : null;
+      if (!perfil) {
+        console.info(
+          `[analysis-worker] perfil não anexado: ${perfilAusenteMotivo(profileRow)}`,
+        );
+      }
+      return perfil;
+    } catch {
+      console.info("[analysis-worker] perfil não anexado: falha ao carregar perfil");
+      return null;
+    }
+  };
 
   const analysisService = createAnalysisService({
     queueRepo,
@@ -144,7 +173,8 @@ export async function POST(req: Request) {
         );
         return null;
       }
-      return parsed.data;
+      const perfil = await loadAgentProfile(leadId);
+      return perfil ? { ...parsed.data, perfil_negocio: perfil } : parsed.data;
     },
     leadRepo: createLeadRepository(supabase),
     generatePdf: generateScreenerPdf,
