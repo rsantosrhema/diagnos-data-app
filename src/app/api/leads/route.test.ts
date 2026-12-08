@@ -180,6 +180,24 @@ describe("POST /api/leads", () => {
     );
   });
 
+  it("sanitiza o stateName (trim e remoção de <>) antes do service", async () => {
+    mockCreateLead.mockResolvedValue({ ok: true, leadId: "lead-ar" });
+    const POST = await importRoute();
+    const res = await POST(
+      makeRequest({
+        ...VALID_BODY,
+        pais: "AR",
+        state: "B",
+        stateName: "  Buenos Aires  ",
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mockCreateLead).toHaveBeenCalledWith(
+      expect.objectContaining({ stateName: "Buenos Aires" }),
+    );
+  });
+
   it("retorna 400 com issues.state para código de subdivisão fora do padrão", async () => {
     const POST = await importRoute();
     const res = await POST(makeRequest({ ...VALID_BODY, pais: "AR", state: "A/B" }));
