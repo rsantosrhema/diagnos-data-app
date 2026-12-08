@@ -281,7 +281,7 @@ T15
 - Cada função chama a URL do proxy com método e corpo do contrato §1.11 (`fetch` mockado).
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
