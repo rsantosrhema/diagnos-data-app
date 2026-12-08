@@ -226,7 +226,7 @@ T7
 - Dois grupos com títulos exatos; grupo vazio não renderiza; análise antiga → só diretos.
 
 **Done when**:
-- [ ] `DiagnosticPortal.tsx` alterado no mesmo commit; test cases passando
+- [x] `DiagnosticPortal.tsx` alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick
