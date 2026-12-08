@@ -80,7 +80,13 @@ function renderPerfilBlock(perfil: AgentBusinessProfile | null | undefined): str
     tipos_concorrente: dados.tipos_concorrente.map(limpar),
   };
 
-  return [PERFIL_HEADER, "<perfil_negocio>", JSON.stringify(json), "</perfil_negocio>", ""];
+  // O perfil vem do site/LLM e não pode fechar a tag: os escapes JSON \u003c
+  // e \u003e preservam o dado sem produzir "<" ou ">" literais no prompt.
+  const serializado = JSON.stringify(json)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e");
+
+  return [PERFIL_HEADER, "<perfil_negocio>", serializado, "</perfil_negocio>", ""];
 }
 
 function renderBaseline(sections: ResearchSection[]): string {

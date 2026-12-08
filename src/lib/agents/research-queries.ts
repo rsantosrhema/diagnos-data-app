@@ -27,8 +27,9 @@ export function usableProfile(payload: AgentPayload): AgentBusinessProfile | nul
 }
 
 function segmentLabel(segmento: string | null): string {
-  if (!segmento || segmento === "Outro") return "mercado";
-  return sanitizeQueryPart(segmento) ?? "mercado";
+  // Rótulo neutro: "mercado" aqui geraria "mercado de mercado" no template.
+  if (!segmento || segmento === "Outro") return "diversos setores";
+  return sanitizeQueryPart(segmento) ?? "diversos setores";
 }
 
 function clampQuery(query: string): string {

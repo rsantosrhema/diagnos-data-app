@@ -211,7 +211,24 @@ describe("buildMarketQueries", () => {
       LOCALE_BR,
       2026,
     );
-    expect(outro[0].query).toContain("mercado de mercado no Brasil");
+    expect(outro[0].query).toBe(
+      "mercado de diversos setores no Brasil: tamanho, crescimento e tendências 2026",
+    );
+    expect(outro[1].query).toBe(
+      "como empresas de diversos setores usam dados, BI e analytics: casos e desafios",
+    );
+    expect(outro[2].query).toBe(
+      "principais indicadores (KPIs) de desempenho em diversos setores",
+    );
+    for (const { query } of outro) expect(query).not.toContain("mercado de mercado");
+
+    const semSegmento = buildMarketQueries(
+      makePayload({ empresa: { ...makePayload().empresa, segmento: null } }),
+      LOCALE_BR,
+      2026,
+    );
+    for (const { query } of semSegmento) expect(query).not.toContain("mercado de mercado");
+    expect(semSegmento[0].query).toContain("mercado de diversos setores");
   });
 
   it("trata identidade divergente como sem perfil", () => {
