@@ -312,7 +312,7 @@ T18
 - Resposta sem `subdivisoes` array → `ApiError` 502.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
