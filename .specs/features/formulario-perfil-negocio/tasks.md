@@ -253,7 +253,7 @@ T9
 - Fallback sem `leadId` (cria lead) → tratado como BR.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
