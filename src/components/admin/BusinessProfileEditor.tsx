@@ -201,6 +201,9 @@ export function BusinessProfileEditor({
       }
       const nextErrors = collectErrors(parsed.error.issues);
       setErrors(nextErrors);
+      // A página controlada recebe `null` no ramo inválido; marcar o último valor
+      // emitido como null evita que o efeito de sincronização apague o rascunho.
+      lastEmitted.current = JSON.stringify(null);
       onChange(null, nextErrors);
     },
     [onChange],

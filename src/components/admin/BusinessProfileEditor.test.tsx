@@ -30,6 +30,21 @@ function renderEditor(overrides: Partial<React.ComponentProps<typeof BusinessPro
   return { onChange };
 }
 
+function ControlledEditor() {
+  const [value, setValue] = React.useState<BusinessProfile | null>(PERFIL);
+  return (
+    <div>
+      <BusinessProfileEditor
+        value={value}
+        segmento={null}
+        disabled={false}
+        onChange={(perfil) => setValue(perfil)}
+      />
+      <output data-testid="value">{JSON.stringify(value)}</output>
+    </div>
+  );
+}
+
 describe("BusinessProfileEditor", () => {
   it("renderiza todos os campos com o valor inicial e o modelo com rótulo PT", () => {
     renderEditor();
@@ -100,5 +115,41 @@ describe("BusinessProfileEditor", () => {
     expect(
       (screen.getByRole("button", { name: "Adicionar O que vende" }) as HTMLButtonElement).disabled,
     ).toBe(true);
+  });
+
+  it("preserva o rascunho quando uma edição invalida o perfil (componente controlado)", () => {
+    render(<ControlledEditor />);
+
+    fireEvent.change(screen.getByLabelText("Descrição curta"), { target: { value: "" } });
+
+    expect(screen.getByRole("alert").textContent).toBe(
+      "Descreva o negócio entre 10 e 300 caracteres",
+    );
+    expect((screen.getByLabelText("Clientes-alvo") as HTMLInputElement).value).toBe(
+      PERFIL.clientes_alvo,
+    );
+    expect((screen.getByLabelText("O que vende 1") as HTMLInputElement).value).toBe(
+      "Alimentos secos",
+    );
+
+    const descricaoCorrigida = "Descrição corrigida do negócio depois do erro";
+    fireEvent.change(screen.getByLabelText("Descrição curta"), {
+      target: { value: descricaoCorrigida },
+    });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect((screen.getByLabelText("Clientes-alvo") as HTMLInputElement).value).toBe(
+      PERFIL.clientes_alvo,
+    );
+    expect((screen.getByLabelText("Palavras-chave de mercado 1") as HTMLInputElement).value).toBe(
+      "distribuicao de alimentos",
+    );
+
+    const emitted = JSON.parse(
+      screen.getByTestId("value").textContent ?? "null",
+    ) as BusinessProfile | null;
+    expect(emitted?.descricao_curta).toBe(descricaoCorrigida);
+    expect(emitted?.modelo_negocio).toBe(PERFIL.modelo_negocio);
+    expect(emitted?.o_que_vende).toEqual(PERFIL.o_que_vende);
   });
 });
