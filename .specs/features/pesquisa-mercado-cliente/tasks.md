@@ -223,7 +223,7 @@ T8
 - Doc não contém "faturamento" nem "porte" nos critérios `aderencia_segmento_pais` e `coerencia`; contém as 5 chaves de `queries_sugeridas`.
 
 **Done when**:
-- [ ] `judge-rubric.ts` e `docs/agents/skills/juiz-mercado.md` alterados no mesmo commit; test cases passando
+- [x] `judge-rubric.ts` e `docs/agents/skills/juiz-mercado.md` alterados no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick

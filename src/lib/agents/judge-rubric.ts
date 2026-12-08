@@ -1,4 +1,4 @@
-export const JUDGE_RUBRIC_VERSION = "juiz-mercado@1";
+export const JUDGE_RUBRIC_VERSION = "juiz-mercado@2";
 
 export const JUDGE_CRITERION_IDS = [
   "identidade_empresa",
@@ -33,7 +33,7 @@ export const JUDGE_RUBRIC: readonly JudgeCriterion[] = [
     nome: "Aderência a segmento e país",
     peso: 15,
     eliminatorio: false,
-    pergunta: "As evidências tratam do segmento, porte e país do lead?",
+    pergunta: "As evidências tratam do modelo de negócio do lead (o que vende e para quem) e do país?",
   },
   {
     id: "coerencia",
@@ -41,7 +41,7 @@ export const JUDGE_RUBRIC: readonly JudgeCriterion[] = [
     peso: 15,
     eliminatorio: false,
     pergunta:
-      "Os dados se sustentam entre si (faturamento, porte, segmento, concorrentes) sem contradição?",
+      "Os dados se sustentam entre si (modelo de negócio, mercado, concorrentes) sem contradição?",
   },
   {
     id: "clareza",

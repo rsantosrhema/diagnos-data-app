@@ -75,16 +75,27 @@ function sanitizeValue(value: string | null | undefined, max: number): string {
 }
 
 function buildEmpresaBlock(payload: AgentPayload, locale?: JudgeLocale): string[] {
-  const { empresa } = payload;
+  const { empresa, perfil_negocio: perfil } = payload;
   const { paisNome, idiomaNome } = locale ?? resolveResearchLocale(payload);
+
+  const perfilLines = perfil
+    ? [
+        `- Modelo de negócio: ${sanitizeValue(perfil.perfil.modelo_negocio_detalhe, MAX_LOCATION_LEN)}`,
+        `- O que vende: ${sanitizeValue(perfil.perfil.o_que_vende.join(", "), 200)}`,
+        `- Clientes: ${sanitizeValue(perfil.perfil.clientes_alvo, 200)}`,
+        `- Site: ${sanitizeValue(perfil.site ?? empresa.site, 300)}`,
+      ]
+    : [
+        `- Porte: ${sanitizeValue(empresa.porte, MAX_LOCATION_LEN)}`,
+        `- Faturamento: ${sanitizeValue(empresa.faturamento, MAX_LOCATION_LEN)}`,
+      ];
 
   return [
     "<dados_empresa>",
     `- Nome: ${sanitizeValue(empresa.nome, 200)}`,
     `- Segmento: ${sanitizeValue(empresa.segmento, MAX_LOCATION_LEN)}`,
-    `- Porte: ${sanitizeValue(empresa.porte, MAX_LOCATION_LEN)}`,
+    ...perfilLines,
     `- Funcionários: ${sanitizeValue(empresa.funcionarios, MAX_LOCATION_LEN)}`,
-    `- Faturamento: ${sanitizeValue(empresa.faturamento, MAX_LOCATION_LEN)}`,
     `- Cidade: ${sanitizeValue(empresa.cidade, MAX_LOCATION_LEN)}`,
     `- Estado: ${sanitizeValue(empresa.estado, MAX_LOCATION_LEN)}`,
     `- País: ${paisNome}`,

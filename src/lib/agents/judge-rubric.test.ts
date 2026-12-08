@@ -129,3 +129,31 @@ describe("renderRubricText", () => {
     expect(text).toContain("70");
   });
 });
+
+describe("rubrica v2 — modelo de negócio (MERC-15)", () => {
+  function criterio(id: JudgeCriterionId) {
+    return JUDGE_RUBRIC.find((c) => c.id === id)!;
+  }
+
+  it("a versão é juiz-mercado@2", () => {
+    expect(JUDGE_RUBRIC_VERSION).toBe("juiz-mercado@2");
+  });
+
+  it("aderencia_segmento_pais fala de modelo de negócio (o que vende e para quem) e país", () => {
+    expect(criterio("aderencia_segmento_pais").pergunta).toBe(
+      "As evidências tratam do modelo de negócio do lead (o que vende e para quem) e do país?",
+    );
+  });
+
+  it("coerencia cita modelo de negócio, mercado e concorrentes sem faturamento nem porte", () => {
+    expect(criterio("coerencia").pergunta).toBe(
+      "Os dados se sustentam entre si (modelo de negócio, mercado, concorrentes) sem contradição?",
+    );
+    expect(criterio("coerencia").pergunta).not.toMatch(/faturamento|porte/i);
+  });
+
+  it("mantém ids e pesos da rubrica v1", () => {
+    expect(JUDGE_RUBRIC.map((c) => c.id)).toEqual([...JUDGE_CRITERION_IDS]);
+    expect(JUDGE_RUBRIC.reduce((acc, c) => acc + c.peso, 0)).toBe(100);
+  });
+});
