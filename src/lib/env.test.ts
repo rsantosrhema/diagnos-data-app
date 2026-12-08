@@ -68,3 +68,56 @@ describe("EnvSchema do agente juiz", () => {
     expect(() => getEnv()).toThrow();
   });
 });
+
+describe("EnvSchema — modelos de LLM por etapa", () => {
+  beforeEach(() => {
+    resetEnvCacheForTests();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    resetEnvCacheForTests();
+  });
+
+  it("aplica o default novo de LLM_MODEL sem a variável", () => {
+    setEnv();
+    expect(getEnv().LLM_MODEL).toBe("deepseek/deepseek-v4.1-flash");
+  });
+
+  it("trata string vazia e só espaços como ausente nas variáveis de etapa", () => {
+    for (const key of ["LLM_PROFILE_MODEL", "LLM_RESEARCH_MODEL", "LLM_ANALYST_MODEL", "LLM_WRITER_MODEL"]) {
+      for (const empty of ["", "   "]) {
+        resetEnvCacheForTests();
+        vi.unstubAllEnvs();
+        setEnv({ [key]: empty });
+        expect(getEnv()[key as keyof ReturnType<typeof getEnv>]).toBeUndefined();
+      }
+    }
+  });
+
+  it("trata LLM_JUDGE_MODEL vazio como ausente", () => {
+    setEnv({ LLM_JUDGE_MODEL: "   " });
+    expect(getEnv().LLM_JUDGE_MODEL).toBeUndefined();
+  });
+
+  it("lê as 4 variáveis novas do process.env", () => {
+    setEnv({
+      LLM_PROFILE_MODEL: "perfil/modelo",
+      LLM_RESEARCH_MODEL: "pesquisa/modelo",
+      LLM_ANALYST_MODEL: "minimax/minimax-m4",
+      LLM_WRITER_MODEL: "redator/modelo",
+    });
+
+    const env = getEnv();
+
+    expect(env.LLM_PROFILE_MODEL).toBe("perfil/modelo");
+    expect(env.LLM_RESEARCH_MODEL).toBe("pesquisa/modelo");
+    expect(env.LLM_ANALYST_MODEL).toBe("minimax/minimax-m4");
+    expect(env.LLM_WRITER_MODEL).toBe("redator/modelo");
+  });
+
+  it("não lê chaves de modelo desconhecidas (subset por ENV_KEYS)", () => {
+    setEnv({ LLM_UNKNOWN_MODEL: "x/desconhecido" });
+    expect(getEnv()).not.toHaveProperty("LLM_UNKNOWN_MODEL");
+  });
+});

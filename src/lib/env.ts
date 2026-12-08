@@ -1,12 +1,21 @@
 import "server-only";
 import { z } from "zod";
 
+const optionalModel = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z.string().trim().min(1).optional(),
+);
+
 const EnvSchema = z
   .object({
     LLM_BASE_URL: z.string().url(),
     LLM_API_KEY: z.string().min(1),
-    LLM_MODEL: z.string().min(1).default("deepseek/deepseek-v4-flash"),
-    LLM_JUDGE_MODEL: z.string().min(1).optional(),
+    LLM_MODEL: z.string().min(1).default("deepseek/deepseek-v4.1-flash"),
+    LLM_PROFILE_MODEL: optionalModel,
+    LLM_RESEARCH_MODEL: optionalModel,
+    LLM_ANALYST_MODEL: optionalModel,
+    LLM_WRITER_MODEL: optionalModel,
+    LLM_JUDGE_MODEL: optionalModel,
     LLM_JUDGE_REASONING_EFFORT: z
       .enum(["provider-default", "none", "minimal", "low", "medium", "high", "xhigh"])
       .default("high"),
@@ -41,6 +50,10 @@ const ENV_KEYS = [
   "LLM_BASE_URL",
   "LLM_API_KEY",
   "LLM_MODEL",
+  "LLM_PROFILE_MODEL",
+  "LLM_RESEARCH_MODEL",
+  "LLM_ANALYST_MODEL",
+  "LLM_WRITER_MODEL",
   "LLM_JUDGE_MODEL",
   "LLM_JUDGE_REASONING_EFFORT",
   "LLM_JUDGE_MAX_RETRIES",

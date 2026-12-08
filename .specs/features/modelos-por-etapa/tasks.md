@@ -69,7 +69,7 @@ T4
 - Chaves desconhecidas continuam fora (subset por `ENV_KEYS`).
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
