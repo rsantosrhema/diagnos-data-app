@@ -375,7 +375,7 @@ T15
 - Rótulos exatos "Perfil gerado", "Falha no perfil", "Perfil confirmado"; `isLogInfoStep("perfil")` true, `("perfil_falha")` false.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
