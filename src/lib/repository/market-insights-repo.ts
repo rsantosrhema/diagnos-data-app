@@ -48,7 +48,10 @@ export type AnalysisJobLogStep =
   | "email_failed"
   | "requeue"
   | "judge"
-  | "research_retry";
+  | "research_retry"
+  | "perfil"
+  | "perfil_falha"
+  | "perfil_confirmado";
 
 export function createMarketInsightsRepository(supabase: SupabaseClient) {
   return {

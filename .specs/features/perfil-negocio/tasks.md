@@ -159,7 +159,7 @@ T15
 - `logEvent("id", "perfil", "msg", 10)` insere `step: "perfil"`.
 
 **Done when**:
-- [ ] Teste passando
+- [x] Teste passando
 
 **Tests**: unit
 **Gate**: quick
