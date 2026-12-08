@@ -368,4 +368,34 @@ describe("Página de revisão do perfil", () => {
     fireEvent.click(screen.getByRole("button", { name: "Regerar perfil com os novos dados" }));
     await waitFor(() => expect(generateBusinessProfile).toHaveBeenCalledWith("lead-1", true));
   });
+
+  it("salvar site e CNPJ não descarta edições do perfil ainda não salvas", async () => {
+    vi.mocked(getBusinessProfile).mockResolvedValue({ profile: dto() });
+    vi.mocked(updateBusinessProfileInputs).mockResolvedValue({ profile: dto() });
+
+    const { default: ReviewPage } = await import("./page");
+    render(<ReviewPage />);
+
+    await screen.findByText("Confirmada");
+
+    const descricaoEditada = "Descrição editada mas ainda não salva pelo gerente";
+    fireEvent.change(screen.getByLabelText("Descrição curta"), {
+      target: { value: descricaoEditada },
+    });
+    fireEvent.change(screen.getByLabelText("Site"), { target: { value: "novo-site.com.br" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar site e CNPJ" }));
+
+    await waitFor(() =>
+      expect(updateBusinessProfileInputs).toHaveBeenCalledWith("lead-1", {
+        companySite: "https://novo-site.com.br",
+        cnpj: "11222333000181",
+      }),
+    );
+    expect((screen.getByLabelText("Descrição curta") as HTMLTextAreaElement).value).toBe(
+      descricaoEditada,
+    );
+    expect((screen.getByLabelText("Clientes-alvo") as HTMLInputElement).value).toBe(
+      PERFIL.clientes_alvo,
+    );
+  });
 });

@@ -376,7 +376,11 @@ export default function BusinessProfileReviewPage() {
         companySite: site.url,
         cnpj: cnpjValue,
       });
-      applyProfile(profile);
+      // Não usa applyProfile: as edições do perfil ainda não salvas na tela
+      // precisam sobreviver ao salvamento de site/CNPJ.
+      setData(profile);
+      setInputSite(profile.entradas.site ?? "");
+      setInputCnpj(formatProfileCnpj(profile.entradas.cnpj) ?? "");
       setInputsSaved(true);
       pushToast("success", "Site e CNPJ atualizados");
     } catch (err) {
