@@ -332,7 +332,7 @@ T15
 - `GET` 404 → "Diagnóstico não encontrado" e nenhum `generate`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
