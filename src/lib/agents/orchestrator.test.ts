@@ -591,13 +591,13 @@ describe("runResearchWithReview — maxRetries não finito", () => {
 });
 
 describe("runResearchWithReview — orçamento total de tempo", () => {
-  it("estoura 300 s no ciclo: encerra com a melhor tentativa sem refazer a pesquisa", async () => {
+  it("estoura 200 s no ciclo: encerra com a melhor tentativa sem refazer a pesquisa", async () => {
     const payload = makePayload();
     const research = researchCom("R1");
     const researchFn = vi.fn().mockResolvedValue(research);
     let relogio = 0;
     const judge = vi.fn().mockImplementation(async () => {
-      relogio = 301_000;
+      relogio = 201_000;
       return makeAssessment(Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3])));
     });
     const eventos: ResearchReviewEvent[] = [];
@@ -622,6 +622,61 @@ describe("runResearchWithReview — orçamento total de tempo", () => {
     expect(result.review.tentativa_escolhida).toBe(1);
     expect(result.review.tentativas).toBe(1);
     expect(eventos.some((event) => event.type === "retry")).toBe(false);
+  });
+
+  it("estoura 200 s depois da 2ª tentativa: não começa a 2ª refação e escolhe a melhor", async () => {
+    const payload = makePayload();
+    const r1 = researchCom("R1");
+    const r2 = researchCom("R2");
+    const researchFn = vi.fn().mockResolvedValueOnce(r1).mockResolvedValueOnce(r2);
+    const score65 = makeAssessment({
+      identidade_empresa: 4,
+      aderencia_segmento_pais: 3,
+      coerencia: 3,
+      clareza: 3,
+      fontes_verificaveis: 3,
+      relevancia_diagnostico: 3,
+    });
+    const score60 = makeAssessment(
+      Object.fromEntries(JUDGE_CRITERION_IDS.map((id) => [id, 3])),
+    );
+    let relogio = 0;
+    // 1ª tentativa fecha em 150 s (refaz); 2ª tentativa fecha em 300 s (> 200 s).
+    const judge = vi
+      .fn()
+      .mockImplementationOnce(async () => {
+        relogio = 150_000;
+        return score65;
+      })
+      .mockImplementationOnce(async () => {
+        relogio = 300_000;
+        return score60;
+      });
+    const eventos: ResearchReviewEvent[] = [];
+
+    const result = await runResearchWithReview(
+      {
+        research: researchFn,
+        judge,
+        maxRetries: 2,
+        now: () => relogio,
+        onEvent: (event) => {
+          eventos.push(event);
+        },
+      },
+      payload,
+    );
+
+    expect(researchFn).toHaveBeenCalledTimes(2);
+    expect(judge).toHaveBeenCalledTimes(2);
+    expect(researchFn).toHaveBeenLastCalledWith(payload, {
+      feedback: expect.objectContaining({ tentativa: 2 }),
+    });
+    expect(eventos.filter((event) => event.type === "retry")).toHaveLength(1);
+    expect(result.research).toBe(r1);
+    expect(result.review.status).toBe("baixa_confianca");
+    expect(result.review.tentativa_escolhida).toBe(1);
+    expect(result.review.score).toBe(65);
   });
 });
 

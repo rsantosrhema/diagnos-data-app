@@ -235,7 +235,7 @@ beforeEach(() => {
     enabled: true,
     modelo: "modelo-forte",
     esforco: "high",
-    maxRetries: 2,
+    maxRetries: 1,
   });
   for (const mock of Object.values(agentMocks)) {
     if (typeof mock === "function" && "mockClear" in mock) mock.mockClear();
@@ -269,7 +269,7 @@ function makeRequest() {
 }
 
 describe("POST /api/analysis-worker — orçamento de tempo do job", () => {
-  it("com 120 s de pesquisa, 1 refação de 60 s, juiz, analista e redator típicos, o Arsenal NÃO é pulado", async () => {
+  it("caso mediano com 1 refação (120 s + 60 s + juiz, analista e redator típicos): o Arsenal NÃO é pulado", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(clock.ms);
 

@@ -25,7 +25,7 @@ const EnvSchema = z
     LLM_JUDGE_REASONING_EFFORT: z
       .enum(["provider-default", "none", "minimal", "low", "medium", "high", "xhigh"])
       .default("high"),
-    LLM_JUDGE_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(2),
+    LLM_JUDGE_MAX_RETRIES: z.coerce.number().int().min(0).max(3).default(1),
     LLM_JUDGE_ENABLED: z
       .enum(["true", "false"])
       .default("true")

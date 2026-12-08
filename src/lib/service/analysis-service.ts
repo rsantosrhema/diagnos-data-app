@@ -494,7 +494,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
         research: (p, options) =>
           options ? orchestrator.research(p, options) : orchestrator.research(p),
         judge: orchestrator.judge,
-        maxRetries: deps.judgeMaxRetries ?? 2,
+        maxRetries: deps.judgeMaxRetries ?? 1,
         judgeInfo: deps.judgeInfo,
         onEvent,
       },

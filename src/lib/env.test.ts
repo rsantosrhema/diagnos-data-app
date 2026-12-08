@@ -32,7 +32,7 @@ describe("EnvSchema do agente juiz", () => {
     const env = getEnv();
 
     expect(env.LLM_JUDGE_REASONING_EFFORT).toBe("high");
-    expect(env.LLM_JUDGE_MAX_RETRIES).toBe(2);
+    expect(env.LLM_JUDGE_MAX_RETRIES).toBe(1);
     expect(env.LLM_JUDGE_ENABLED).toBe(true);
     expect(env.LLM_JUDGE_MODEL).toBeUndefined();
   });
