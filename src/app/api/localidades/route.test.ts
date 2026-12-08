@@ -72,11 +72,14 @@ async function importGet() {
   return GET;
 }
 
-async function serviceError() {
+async function serviceError(
+  message = "Serviço de localidades indisponível",
+  status = 502,
+) {
   const { LocalidadesServiceError } = await import(
     "@/lib/service/localidades-service"
   );
-  return new LocalidadesServiceError("Serviço de localidades indisponível", 502);
+  return new LocalidadesServiceError(message, status);
 }
 
 describe("GET /api/localidades", () => {
@@ -203,6 +206,20 @@ describe("GET /api/localidades", () => {
         expect(body.error).toBe("Estado inválido");
       }
       expect(mockListCities).not.toHaveBeenCalled();
+    });
+
+    it("retorna 400 quando o estado não existe no país (LOC-16)", async () => {
+      mockListCities.mockRejectedValue(
+        await serviceError("Estado inválido para o país", 400),
+      );
+      const GET = await importGet();
+
+      const res = await GET(makeRequest("?pais=AR&estado=Z"));
+
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.error).toBe("Estado inválido para o país");
+      expect(mockListCities).toHaveBeenCalledWith("AR", "Z");
     });
 
     it("retorna 502 quando o service falha (LOC-16)", async () => {

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi } from "vitest";
-import { PAIS_CODES } from "@/lib/geo/countries";
 import { ESTADOS } from "@/lib/localidades/estados";
 import {
   createLocalidadesService,
@@ -224,6 +223,7 @@ describe("listSubdivisions", () => {
 describe("listCities", () => {
   it("deduplica, apara e ordena as cidades do pacote (LOC-14)", async () => {
     const csc = mockCsc();
+    csc.getStatesOfCountry.mockResolvedValue([{ iso2: "B", name: "Buenos Aires" }]);
     csc.getCitiesOfState.mockResolvedValue([
       { name: " La Plata " },
       { name: "Buenos Aires" },
@@ -237,6 +237,32 @@ describe("listCities", () => {
       "La Plata",
     ]);
     expect(csc.getCitiesOfState).toHaveBeenCalledWith("AR", "B");
+  });
+
+  it("rejeita estado que não existe no país antes de buscar cidades (LOC-16)", async () => {
+    const csc = mockCsc();
+    csc.getStatesOfCountry.mockResolvedValue([{ iso2: "B", name: "Buenos Aires" }]);
+    const service = createLocalidadesService({ csc, now: () => 31 });
+
+    await expect(service.listCities("AR", "Z")).rejects.toMatchObject({
+      name: "LocalidadesServiceError",
+      status: 400,
+      message: "Estado inválido para o país",
+    });
+    expect(csc.getCitiesOfState).not.toHaveBeenCalled();
+  });
+
+  it("rejeita UF que não existe no Brasil antes de consultar o IBGE (LOC-16)", async () => {
+    const csc = mockCsc();
+    const fetchImpl = mockFetch([{ nome: "Aracaju" }]);
+    const service = createLocalidadesService({ csc, fetchImpl, now: () => 32 });
+
+    await expect(service.listCities("BR", "XX")).rejects.toMatchObject({
+      status: 400,
+      message: "Estado inválido para o país",
+    });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(csc.getCitiesOfState).not.toHaveBeenCalled();
   });
 
   it("usa o IBGE para o Brasil (LOC-14)", async () => {
@@ -267,6 +293,7 @@ describe("listCities", () => {
   it("lança LocalidadesServiceError 502 quando o pacote falha (LOC-16)", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const csc = mockCsc();
+    csc.getStatesOfCountry.mockResolvedValue([{ iso2: "LIM", name: "Lima" }]);
     csc.getCitiesOfState.mockRejectedValue(new Error("dataset corrompido"));
     const service = createLocalidadesService({ csc, now: () => 60 });
 
@@ -279,6 +306,29 @@ describe("listCities", () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  it("não cacheia lista vazia de cidades (LOC-17)", async () => {
+    const csc = mockCsc();
+    csc.getStatesOfCountry.mockResolvedValue([{ iso2: "P", name: "Pichincha" }]);
+    csc.getCitiesOfState.mockResolvedValue([]);
+    const service = createLocalidadesService({ csc, now: () => 61 });
+
+    await expect(service.listCities("EC", "P")).resolves.toEqual([]);
+    await expect(service.listCities("EC", "P")).resolves.toEqual([]);
+
+    expect(csc.getCitiesOfState).toHaveBeenCalledTimes(2);
+  });
+
+  it("não cacheia lista vazia de municípios do IBGE (LOC-17)", async () => {
+    const csc = mockCsc();
+    const fetchImpl = mockFetch([]);
+    const service = createLocalidadesService({ csc, fetchImpl, now: () => 62 });
+
+    await expect(service.listCities("BR", "RR")).resolves.toEqual([]);
+    await expect(service.listCities("BR", "RR")).resolves.toEqual([]);
+
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -305,29 +355,25 @@ describe("cache 24 h / 300 chaves (LOC-17)", () => {
 
   it("remove a chave mais antiga ao passar de 300 chaves", async () => {
     const csc = mockCsc();
+    const subdivisoes = Array.from({ length: 301 }, (_, index) => ({
+      iso2: `S${index + 1}`,
+      name: `Subdivisão ${index + 1}`,
+    }));
+    csc.getStatesOfCountry.mockResolvedValue(subdivisoes);
     csc.getCitiesOfState.mockImplementation(async () => [{ name: "Cidade" }]);
     const service = createLocalidadesService({ csc, now: () => 70 });
 
-    const naoBrasil = PAIS_CODES.filter((code) => code !== "BR");
-    const chaves: (() => Promise<unknown>)[] = [];
-
-    for (const code of naoBrasil.slice(0, 150)) {
-      chaves.push(() => service.listCities(code, "S2"));
+    for (let index = 1; index <= 301; index += 1) {
+      await service.listCities("CO", `S${index}`);
     }
-    for (const code of naoBrasil.slice(0, 150)) {
-      chaves.push(() => service.listCities(code, "S3"));
-    }
-    expect(chaves).toHaveLength(300);
-
-    for (const carregar of chaves) await carregar();
-    await service.listCities(naoBrasil[150]!, "S2");
 
     const chamadasAntes = csc.getCitiesOfState.mock.calls.length;
+    expect(chamadasAntes).toBe(301);
 
-    await chaves[1]!();
+    await service.listCities("CO", "S301");
     expect(csc.getCitiesOfState.mock.calls.length).toBe(chamadasAntes);
 
-    await chaves[0]!();
+    await service.listCities("CO", "S1");
     expect(csc.getCitiesOfState.mock.calls.length).toBe(chamadasAntes + 1);
   });
 });

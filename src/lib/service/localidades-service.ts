@@ -34,6 +34,10 @@ const UNAVAILABLE_MESSAGE = "Serviço de localidades indisponível";
 
 const SUBDIVISION_CODE_PATTERN = /^[A-Z0-9]{1,10}$/;
 
+const INVALID_STATE_MESSAGE = "Estado inválido para o país";
+
+const UF_CODES = new Set<string>(ESTADOS.map((estado) => estado.sigla));
+
 const municipiosResponseSchema = z.array(
   z.object({ nome: z.string() }).passthrough(),
 );
@@ -65,6 +69,9 @@ function readCache<T>(key: string, now: number): T | null {
 }
 
 function writeCache(key: string, value: unknown, now: number): void {
+  // Lista vazia não é resposta: pode ser falha silenciosa da fonte e não deve
+  // ficar 24 h em cache (a tela e o cadastro precisam tentar de novo).
+  if (Array.isArray(value) && value.length === 0) return;
   if (!cache.has(key) && cache.size >= CACHE_MAX_KEYS) {
     const oldest = cache.keys().next().value;
     if (oldest !== undefined) cache.delete(oldest);
@@ -176,44 +183,66 @@ export function createLocalidadesService(
     return normalizeCities(cities.map((city) => city?.name));
   }
 
+  async function listSubdivisions(pais: PaisCode): Promise<Subdivision[]> {
+    const key = `sub:${pais}`;
+    const cached = readCache<Subdivision[]>(key, now());
+    if (cached) return cached.map((subdivision) => ({ ...subdivision }));
+
+    const subdivisions =
+      pais === "BR"
+        ? ESTADOS.map(({ sigla, nome }) => ({ codigo: sigla, nome })).sort(
+            (a, b) => collator.compare(a.nome, b.nome),
+          )
+        : await fetchSubdivisions(pais);
+
+    writeCache(key, subdivisions, now());
+    return subdivisions.map((subdivision) => ({ ...subdivision }));
+  }
+
+  async function assertKnownState(
+    pais: PaisCode,
+    codigo: string,
+  ): Promise<void> {
+    if (pais === "BR") {
+      if (!UF_CODES.has(codigo)) {
+        throw new LocalidadesServiceError(INVALID_STATE_MESSAGE, 400);
+      }
+      return;
+    }
+
+    const subdivisions = await listSubdivisions(pais);
+    if (!subdivisions.some((subdivision) => subdivision.codigo === codigo)) {
+      throw new LocalidadesServiceError(INVALID_STATE_MESSAGE, 400);
+    }
+  }
+
+  async function listCities(pais: PaisCode, codigo: string): Promise<string[]> {
+    const estado = codigo.trim().toUpperCase();
+    await assertKnownState(pais, estado);
+
+    const key = `cid:${pais}:${estado}`;
+    const cached = readCache<string[]>(key, now());
+    if (cached) return [...cached];
+
+    if (pais === "BR") {
+      try {
+        return await listMunicipios(estado as UF);
+      } catch (err) {
+        if (!(err instanceof LocalidadesServiceError)) throw err;
+        const fallback = await fetchCitiesFromCsc("BR", estado);
+        writeCache(key, fallback, now());
+        return [...fallback];
+      }
+    }
+
+    const cidades = await fetchCitiesFromCsc(pais, estado);
+    writeCache(key, cidades, now());
+    return [...cidades];
+  }
+
   return {
     listMunicipios,
-
-    async listSubdivisions(pais: PaisCode): Promise<Subdivision[]> {
-      const key = `sub:${pais}`;
-      const cached = readCache<Subdivision[]>(key, now());
-      if (cached) return cached.map((subdivision) => ({ ...subdivision }));
-
-      const subdivisions =
-        pais === "BR"
-          ? ESTADOS.map(({ sigla, nome }) => ({ codigo: sigla, nome })).sort(
-              (a, b) => collator.compare(a.nome, b.nome),
-            )
-          : await fetchSubdivisions(pais);
-
-      writeCache(key, subdivisions, now());
-      return subdivisions.map((subdivision) => ({ ...subdivision }));
-    },
-
-    async listCities(pais: PaisCode, codigo: string): Promise<string[]> {
-      const key = `cid:${pais}:${codigo}`;
-      const cached = readCache<string[]>(key, now());
-      if (cached) return [...cached];
-
-      if (pais === "BR") {
-        try {
-          return await listMunicipios(codigo as UF);
-        } catch (err) {
-          if (!(err instanceof LocalidadesServiceError)) throw err;
-          const fallback = await fetchCitiesFromCsc("BR", codigo);
-          writeCache(key, fallback, now());
-          return [...fallback];
-        }
-      }
-
-      const cidades = await fetchCitiesFromCsc(pais, codigo);
-      writeCache(key, cidades, now());
-      return [...cidades];
-    },
+    listSubdivisions,
+    listCities,
   };
 }
