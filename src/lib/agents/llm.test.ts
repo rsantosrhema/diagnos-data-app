@@ -45,6 +45,7 @@ import {
   getStageReasoningEffort,
   isProviderUnavailableError,
 } from "./llm";
+import { LlmEmptyOutputError } from "./llm-json";
 
 describe("getJudgeLlmModel", () => {
   beforeEach(() => {
@@ -351,6 +352,15 @@ describe("isProviderUnavailableError", () => {
       ),
     ).toBe(true);
     expect(isProviderUnavailableError(new Error("service unavailable"))).toBe(true);
+  });
+
+  it("reconhece saída vazia do modelo como falha do provedor, mesmo aninhada na causa", () => {
+    expect(isProviderUnavailableError(new LlmEmptyOutputError("length"))).toBe(true);
+    expect(
+      isProviderUnavailableError(
+        new Error("analista falhou", { cause: new LlmEmptyOutputError("stop") }),
+      ),
+    ).toBe(true);
   });
 
   it("não confunde erro de validação, resposta ruim ou ausência de erro com queda do provedor", () => {

@@ -1,6 +1,7 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { wrapLanguageModel } from "ai";
 import { getEnv } from "@/lib/env";
+import { isLlmProviderFailureError } from "./llm-json";
 import type { LanguageModel, LanguageModelMiddleware } from "ai";
 import type { Env, JudgeReasoningEffort, StageReasoningEffort } from "@/lib/env";
 
@@ -151,13 +152,16 @@ function isRetryableStatus(status: number): boolean {
 
 /**
  * Indica que a falha veio do provedor (5xx/408/429, `isRetryable` do
- * AI_APICallError ou mensagem de indisponibilidade), e não de validação de
- * conteúdo ou de requisição inválida (400/401/422). Percorre a cadeia
- * `err.cause` e, para AI_RetryError, o `lastError`/`errors` do SDK.
+ * AI_APICallError, mensagem de indisponibilidade ou saída vazia/tempo esgotado
+ * do modelo), e não de validação de conteúdo ou de requisição inválida
+ * (400/401/422). Percorre a cadeia `err.cause` e, para AI_RetryError, o
+ * `lastError`/`errors` do SDK.
  */
 export function isProviderUnavailableError(error: unknown): boolean {
   const visit = (value: unknown, depth: number): boolean => {
     if (value === undefined || value === null || depth > MAX_CAUSE_DEPTH) return false;
+
+    if (isLlmProviderFailureError(value)) return true;
 
     const status = statusOf(value);
     if (status !== null) return isRetryableStatus(status);

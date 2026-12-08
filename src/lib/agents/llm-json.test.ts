@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { z } from "zod";
 import type { LanguageModel } from "ai";
-import { extractJson, generateValidatedJson, LlmJsonError } from "./llm-json";
+import { extractJson, generateValidatedJson, LlmEmptyOutputError, LlmJsonError } from "./llm-json";
 
 const llm = {} as LanguageModel;
 const schema = z.object({ bullets: z.array(z.string()) }).strict();
@@ -63,12 +63,51 @@ describe("generateValidatedJson", () => {
     expect(generate.mock.calls[1][0].prompt).toContain("cortada");
   });
 
-  it("refaz quando a resposta vem vazia (tokens gastos no raciocínio)", async () => {
-    const generate = fakeGenerate({ text: "" }, { text: '{"bullets":[]}' });
+  it("não repete quando a saída vem vazia e propaga saída vazia (fallback imediato)", async () => {
+    const generate = fakeGenerate({ text: "" });
 
     await expect(
       generateValidatedJson({ llm, prompt: "p", schema, maxOutputTokens: 100, generate }),
-    ).resolves.toEqual({ bullets: [] });
+    ).rejects.toBeInstanceOf(LlmEmptyOutputError);
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("finish length com content vazio também é saída vazia e não repete", async () => {
+    const generate = fakeGenerate({ text: "", finishReason: "length" });
+
+    const erro = await generateValidatedJson({
+      llm,
+      prompt: "p",
+      schema,
+      maxOutputTokens: 100,
+      generate,
+    }).catch((err: unknown) => err);
+
+    expect(erro).toBeInstanceOf(LlmEmptyOutputError);
+    expect((erro as Error).message).toContain("finish=length");
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("saída vazia depois de um re-prompt também não repete", async () => {
+    const generate = fakeGenerate({ text: '{"bullets":[1]}' }, { text: "" });
+
+    await expect(
+      generateValidatedJson({ llm, prompt: "p", schema, maxOutputTokens: 100, generate }),
+    ).rejects.toBeInstanceOf(LlmEmptyOutputError);
+    expect(generate).toHaveBeenCalledTimes(2);
+  });
+
+  it("content parcial com finish length continua repetindo com pedido de concisão", async () => {
+    const generate = fakeGenerate(
+      { text: '{"bullets":["cort', finishReason: "length" },
+      { text: "" },
+    );
+
+    await expect(
+      generateValidatedJson({ llm, prompt: "p", schema, maxOutputTokens: 100, generate }),
+    ).rejects.toBeInstanceOf(LlmEmptyOutputError);
+    expect(generate).toHaveBeenCalledTimes(2);
+    expect(generate.mock.calls[1][0].prompt).toContain("cortada");
   });
 
   it("refaz enviando os campos inválidos quando o schema falha", async () => {

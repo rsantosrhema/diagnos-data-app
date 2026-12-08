@@ -4,10 +4,41 @@ import type { ZodType, ZodTypeDef } from "zod";
 import type { JudgeReasoningEffort } from "@/lib/env";
 
 export class LlmJsonError extends Error {
-  constructor(message: string) {
-    super(message);
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
     this.name = "LlmJsonError";
   }
+}
+
+/**
+ * Falha do provedor que não melhora repetindo no mesmo modelo: o worker deve
+ * trocar imediatamente para o modelo de fallback (ver `isProviderUnavailableError`).
+ */
+export class LlmProviderFailureError extends LlmJsonError {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "LlmProviderFailureError";
+  }
+}
+
+/** Modelo de raciocínio gastou todo o orçamento de saída e devolveu content vazio. */
+export class LlmEmptyOutputError extends LlmProviderFailureError {
+  constructor(finishReason: string) {
+    super(
+      finishReason === "length"
+        ? "O modelo gastou o orçamento de saída em raciocínio e devolveu saída vazia (finish=length)"
+        : "O modelo devolveu saída vazia",
+    );
+    this.name = "LlmEmptyOutputError";
+  }
+}
+
+const PROVIDER_FAILURE_NAMES = new Set(["LlmProviderFailureError", "LlmEmptyOutputError"]);
+
+export function isLlmProviderFailureError(error: unknown): boolean {
+  if (error instanceof LlmProviderFailureError) return true;
+  if (typeof error !== "object" || error === null || !("name" in error)) return false;
+  return PROVIDER_FAILURE_NAMES.has(String((error as { name: unknown }).name));
 }
 
 export type GenerateTextFn = (options: {
@@ -73,6 +104,10 @@ export async function generateValidatedJson<T>(opts: GenerateValidatedJsonOption
       ...(opts.reasoning !== undefined ? { reasoning: opts.reasoning } : {}),
       ...(opts.abortSignal !== undefined ? { abortSignal: opts.abortSignal } : {}),
     });
+
+    // Saída vazia (inclusive com finish=length): repetir no mesmo modelo não
+    // resolve — o erro sobe e o worker troca para o fallback na hora.
+    if (text.trim() === "") throw new LlmEmptyOutputError(finishReason);
 
     if (finishReason === "length") {
       lastError = "Resposta do LLM foi cortada por limite de tokens";
