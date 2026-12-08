@@ -4,6 +4,7 @@ import { leadSchema, sanitizeText } from "@/lib/schemas/lead";
 import { verifyInternalApiKey } from "@/lib/auth/internal-key";
 import { createLeadRepository } from "@/lib/repository/lead-repo";
 import { createLeadService, LeadServiceError } from "@/lib/service/lead-service";
+import { createLocalidadesService } from "@/lib/service/localidades-service";
 
 export async function POST(req: Request) {
   if (!verifyInternalApiKey(req)) {
@@ -30,7 +31,10 @@ export async function POST(req: Request) {
   }
 
   const supabase = getServiceClient();
-  const leadService = createLeadService({ leadRepo: createLeadRepository(supabase) });
+  const leadService = createLeadService({
+    leadRepo: createLeadRepository(supabase),
+    localidades: createLocalidadesService(),
+  });
 
   try {
     const result = await leadService.createLead({
@@ -42,6 +46,8 @@ export async function POST(req: Request) {
       city: sanitizeText(parsed.data.city),
       pais: parsed.data.pais,
       state: parsed.data.state ?? null,
+      stateName: parsed.data.stateName ?? null,
+      cityManual: parsed.data.cityManual,
     });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {

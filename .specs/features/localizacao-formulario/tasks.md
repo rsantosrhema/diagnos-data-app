@@ -290,7 +290,7 @@ T18
 - Lead existente (reuso por e-mail) recebe os mesmos valores via `updateLocation`.
 
 **Done when**:
-- [ ] `src/app/api/leads/route.ts` alterado no mesmo commit; test cases passando
+- [x] `src/app/api/leads/route.ts` alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick
