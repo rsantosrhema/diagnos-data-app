@@ -44,19 +44,32 @@ describe("lead-storage", () => {
       ...BASE_LEAD,
       city: "São Paulo",
       state: "SP",
+      pais: "BR",
     });
   });
 
   it("lê rascunho antigo sem cidade e estado devolvendo strings vazias", () => {
     storeLead(BASE_LEAD);
 
-    expect(readStoredLead()).toEqual({ ...BASE_LEAD, city: "", state: "" });
+    expect(readStoredLead()).toEqual({ ...BASE_LEAD, city: "", state: "", pais: "BR" });
   });
 
   it("ignora cidade e estado que não são strings", () => {
     storeLead({ ...BASE_LEAD, city: 42, state: null });
 
-    expect(readStoredLead()).toEqual({ ...BASE_LEAD, city: "", state: "" });
+    expect(readStoredLead()).toEqual({ ...BASE_LEAD, city: "", state: "", pais: "BR" });
+  });
+
+  it("lê o país gravado no lead", () => {
+    storeLead({ ...BASE_LEAD, city: "Toronto", pais: "CA" });
+
+    expect(readStoredLead()?.pais).toBe("CA");
+  });
+
+  it("ignora país vazio e devolve BR", () => {
+    storeLead({ ...BASE_LEAD, pais: "   " });
+
+    expect(readStoredLead()?.pais).toBe("BR");
   });
 
   it("retorna null para JSON inválido", () => {

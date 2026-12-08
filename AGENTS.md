@@ -2,6 +2,8 @@
 
 This file is the **system prompt** for any code agent (OpenCode, Claude Code, Cursor, etc.) working on this repository. Read it fully before making changes. It defines the product, the architecture, and the conventions every agent must follow.
 
+> **Dev-first rule:** every feature, fix and migration is branched from `dev`, merged into `dev`, and validated on the dev environment before anything reaches `main` (production). Never push or merge to `main`. Details in section 13 and `docs/rules/git-workflow.md`.
+
 ---
 
 ## 1. Project Overview
@@ -10,8 +12,8 @@ This file is the **system prompt** for any code agent (OpenCode, Claude Code, Cu
 
 The product flow is:
 
-1. **Landing page** - the visitor fills the lead form (name, company, phone, email, role) and is redirected straight to the screener. Duplicate emails reuse the existing pending lead; a completed email is rejected (409).
-2. **Multi-step form** - the lead answers a contract-driven questionnaire (company profile + 10 DAMA-DMBOK dimensions + 1 commercial question + consent). Each dimension has 5 levels (CMMI-like).
+1. **Landing page** - the visitor fills the lead form (name, company, phone, email, role, país) and is redirected straight to the screener. Duplicate emails reuse the existing pending lead; a completed email is rejected (409).
+2. **Multi-step form** - the lead answers a contract-driven questionnaire (company profile + 10 DAMA-DMBOK2 dimensions + 1 commercial question + consent). Each dimension has 5 levels (1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado).
 3. **Deterministic scoring** - the answers are scored with a fixed formula (weighted aggregate), producing a score band and per-dimension levels. No LLM is involved in the screener.
 4. **Persistence** - the lead, the raw answers, and the computed diagnostic are stored in **Supabase**. No PDF is generated at this point.
 5. **On-demand report** - the **commercial manager**, via the admin panel (`/admin`), clicks "Gerar relatório" for a lead; the analysis pipeline (agents + PDF + email via Resend) runs in the background worker.
@@ -41,15 +43,19 @@ The questionnaire content is data-driven: it lives in `docs/snapshot-maturidade-
 ```
 diagnos-data-app/
 ├── AGENTS.md                     # This file - agent system prompt
+├── CLAUDE.md                     # Claude Code entry point (imports AGENTS.md)
+├── .claude/settings.json         # Claude Code shared permissions (blocks pushes to main)
 ├── .opencode/                    # OpenCode configuration
-│   ├── opencode.json             # OpenCode project config
-│   └── command/init.md           # /init command (bootstrap/onboard)
+│   ├── opencode.json             # OpenCode project config (permissions, MCP)
+│   └── command/                  # /init (bootstrap/onboard), /pr (PR into dev)
 ├── docs/
 │   ├── decisions/                # ADRs (Architecture Decision Records)
 │   ├── rules/                    # Detailed development rules
 │   │   ├── security.md           # Security rules (auth, env vars, Supabase)
 │   │   ├── validation.md         # Validation rules (Zod patterns, boundaries)
-│   │   └── architecture.md       # Architecture rules (layers, server/client)
+│   │   ├── architecture.md       # Architecture rules (layers, server/client)
+│   │   └── git-workflow.md       # Dev-first branching, environments, migrations
+│   ├── comercial/                # Catálogo de serviços e grupos de objeção (dados versionados)
 │   ├── snapshot-maturidade-dados.json  # Single source of truth for the questionnaire
 │   ├── architecture.md           # High-level architecture notes
 │   └── data-model.md             # Living schema reference (Supabase)
@@ -69,6 +75,7 @@ diagnos-data-app/
 │   │       └── admin-proxy/      # admin proxy routes
 │   ├── components/               # shared React components (logo, wave divider)
 │   ├── lib/
+│   │   ├── agents/               # LLM agents (research, analyst, writer); commercial*.ts = Arsenal Comercial
 │   │   ├── api/                  # typed client functions (submitLead, submitScreener, ...)
 │   │   ├── auth/                 # internal-key verification, proxy, manager guard
 │   │   ├── dto/                  # safe response shapes
@@ -124,18 +131,42 @@ client → /api/public-proxy/screener → (injects x-internal-api-key) → /api/
 
 - Manager logs into `/admin` (Supabase Auth) and clicks "Gerar relatório" on a lead row.
 - `POST /api/admin-proxy/analysis/reprocess` → `/api/admin/analysis/reprocess` → `adminService.generateReport` validates the lead (status `concluido`/`analisado`/`falha`/`analise_pendente` + has diagnostic) and enqueues a job in the pgmq queue `analysis_jobs`.
-- The worker (`/api/analysis-worker`, triggered by Vercel cron every 5 min with `CRON_SECRET`) pops the job, runs the agent pipeline (`src/lib/agents/`: researcher via Exa, analyst + writer via LLM), persists to `market_insights`, generates the enriched PDF (`src/lib/report/report-generator.ts`) and emails it to the manager (`src/lib/email/send-report.ts`, Resend).
+- The worker (`/api/analysis-worker`, triggered by Vercel cron every 5 min with `CRON_SECRET`) pops the job, runs the agent pipeline (`src/lib/agents/`: researcher via Exa, judge (rubrica `docs/agents/skills/juiz-mercado.md`, até `LLM_JUDGE_MAX_RETRIES` refações), analyst + writer via LLM), persists to `market_insights` (including `research_review`), generates the enriched PDF (`src/lib/report/report-generator.ts`) and emails it to the manager (`src/lib/email/send-report.ts`, Resend). The researcher uses `resolveResearchLocale` (`src/lib/agents/research-locale.ts`) to search in the lead company's predominant language and country; the report itself remains in Brazilian Portuguese (pt-BR).
+- The researcher runs the deep-research methodology from `docs/agents/skills/deep-research.md` (with an embedded fallback methodology when the file is unavailable).
+- Identity is confirmed before any fact is attributed: company name + segment + location, recorded as `identidade.status` (`confirmada` / `provavel` / `nao_encontrada`); the corporate e-mail domain is a weak signal only and never becomes a search term.
+- Fixed limits per researcher execution: at most **14 Exa searches**, **3 LLM calls** and **120 s**. Hitting a limit degrades safely (`encerramento`: `completo`, `orcamento_esgotado`, `tempo_esgotado`, `falha_llm`) without failing the pipeline.
+- Findings reach the analyst with sources filtered against the URLs actually returned by Exa.
+- After the writer, the worker also runs the commercial agent (`src/lib/agents/commercial.ts`, skill SPIN + catalog) and persists the result in `market_insights.arsenal`; the PDF carries 3 extra Arsenal Comercial pages after the diagnostic ones. If the commercial agent fails, the report still goes out without the Arsenal pages.
 
 ---
 
-## 5. Domain Model (DAMA-DMBOK)
+## 5. Domain Model (DAMA-DMBOK2)
 
-Maturity is assessed across **10 dimensions** defined in `docs/snapshot-maturidade-dados.json` (mapped to DAMA-DMBOK knowledge areas / DCAM / DMBOK), e.g.: Governança e Responsabilidade, Arquitetura e Integração, Qualidade de Dados, Metadados e Rastreabilidade, Dados Mestres e Cadastros, Segurança e Conformidade (LGPD), Consumo e Autonomia Analítica, IA/Modelos/Analytics Avançado, Time e Capacidade.
+**DAMA-DMBOK2, cap. 15 (Data Management Maturity Assessment) is the single methodological reference** for the diagnostic. Contract, PDF, and portal cite no other maturity model.
 
-- **Levels** per dimension (1–5, CMMI-like): Inexistente → Ad hoc → Definido → Gerenciado → Otimizado (labels defined per question in the JSON).
+Maturity is assessed across **10 dimensions** defined in `docs/snapshot-maturidade-dados.json`, each mapped to a DMBOK2 knowledge area in its `area_dmbok` field:
+
+| Dimension | DMBOK2 knowledge area (`area_dmbok`) |
+| --- | --- |
+| Governança e Responsabilidade | Data Governance |
+| Patrocínio Executivo e Business Case | Data Governance (Data Strategy) |
+| Arquitetura e Integração | Data Architecture / Data Integration |
+| Qualidade de Dados | Data Quality |
+| Metadados e Rastreabilidade | Metadata Management |
+| Dados Mestres e Cadastros | Reference & Master Data |
+| Segurança e Conformidade (LGPD) | Data Security |
+| Consumo e Autonomia Analítica | Data Warehousing & BI |
+| IA, Modelos e Analytics Avançado | Big Data & Data Science |
+| Time e Capacidade | Data Management Organization & Role Expectations |
+
+- **Levels** per dimension (1–5, DMBOK2 cap. 15 scale): 1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado (labels in `meta.escala_niveis`; the per-question descriptions are in the JSON).
 - **Score**: `score_final = Σ(nivel_dimensão × peso_dimensão) / 100` (weights in the JSON).
-- **Bands** (from `scoring.faixas`): Inicial, Emergente, Estruturado, Gerenciado, Otimizado.
+- **Bands**: always the limits of `scoring.faixas`, the same for every segment - Inicial [1.0,1.8), Emergente [1.8,2.6), Estruturado [2.6,3.4), Gerenciado [3.4,4.2), Otimizado [4.2,5.0]. `recalibrated_bands` limits are never used for classification.
+- **Sector specificity** comes only from the segment/porte weight multipliers in `docs/scoring-calibration.json`. The sector texts stay as the stage descriptions (`descricao` of the band with the same `rotulo`), never as different limits.
+- **Method positioning** (verbatim, `meta.referencia`): "Índice proprietário da Rhema Data, estruturado sobre as áreas de conhecimento do DAMA-DMBOK2 e sua abordagem de avaliação de maturidade (cap. 15), com pesos ajustados ao segmento e ao porte da empresa. Instrumento de triagem por autoavaliação; não é certificação."
+- **User-facing texts** (index label, scale legend, method note, weight and score formats) come from `src/lib/maturity/methodology.ts`. PDF and portal consume that module and never hardcode the strings.
 - **Reporting rules**: report the band not a precise decimal; highlight the lowest dimension as the top risk; flag imbalance when >3 levels separate max vs min; flag C-level optimism internally.
+- **Arsenal Comercial**: material interno do gerente, gerado pelo agente comercial e entregue só no PDF (download do admin e e-mail ao comercial); nunca aparece no portal `/r` nem em rota pública.
 
 ---
 
@@ -159,6 +190,12 @@ INTERNAL_API_KEY=
 
 # Vercel Cron secret sent by the scheduler to /api/analysis-worker.
 CRON_SECRET=
+
+# Agente juiz da pesquisa (server-only). Esforço padrão high; refações padrão 2.
+LLM_JUDGE_MODEL=
+LLM_JUDGE_REASONING_EFFORT=high
+LLM_JUDGE_MAX_RETRIES=2
+LLM_JUDGE_ENABLED=true
 ```
 
 `NEXT_PUBLIC_*` vars are bundled into client JS — NEVER put secrets there.
@@ -332,6 +369,7 @@ Route (thin) → Service (logic) → Repository (data) → DTO (safe shape)
 - OpenCode config lives in `.opencode/opencode.json`.
 - The `/init` command (`.opencode/command/init.md`) bootstraps and onboards the project. Run it when starting fresh.
 - After editing any `.opencode/**` file, **restart OpenCode** for changes to take effect.
+- Claude Code reads `CLAUDE.md` (which imports this file) and `.claude/settings.json`. Orca uses `origin/dev` as the default base ref for new worktrees (section 13).
 
 ---
 
@@ -353,3 +391,38 @@ A task is done when:
 - [ ] Tests pass (if tests exist for the touched area).
 - [ ] `npm run lint` and `npm run build` pass.
 - [ ] No secrets are committed; env vars are documented in `.env.example`.
+- [ ] Work was branched from `origin/dev`, the PR targets `dev`, and the change was verified on the dev URL after the auto deploy (section 13).
+- [ ] Nothing was pushed or merged to `main`; migrations were applied to the dev database only.
+---
+
+## 13. Git Workflow & Environments (dev-first)
+
+> Full details: `docs/rules/git-workflow.md`
+
+Two long-lived branches, two isolated environments (separate Coolify apps, Supabase databases and secrets):
+
+| | Branch | URL | Deploy |
+| --- | --- | --- | --- |
+| **dev** (staging) | `dev` | http://w3fh1crzxtmzioaxsvp16rpz.187.127.55.238.sslip.io | Automatic on push/merge to `dev` |
+| **prod** | `main` | https://diagnosdata.rhemadata.com | Manual, by the owner |
+
+### 13.1 Rules
+
+- All work (feature, fix, refactor, migration, docs) branches from `origin/dev` as `feat/<slug>` or `fix/<slug>`, and is merged into `dev` through a PR with base `dev`.
+- After the merge, check the Coolify deployment and test the change on the dev URL before calling it done.
+- `dev` → `main` is a separate promotion PR, opened and merged only when the owner asks.
+- **Never** commit, push, merge or force-push to `main`. Never open a PR with base `main` on your own initiative.
+- **Never** deploy, restart, roll back or change env vars on the prod Coolify app, or run SQL/migrations on the prod database, without explicit instruction in the current conversation. Coolify MCP actions target the dev app.
+- Migrations must apply on an empty database and are applied to the dev Supabase first.
+- New env vars go to `.env.example` and to both Coolify apps. Local `.env.local` points at the dev Supabase, never prod.
+- No tokens or passwords in tracked files; reference env vars instead.
+
+### 13.2 Typical sequence
+
+```bash
+git fetch origin && git switch -c feat/<slug> origin/dev
+# ...work, then
+npm run lint && npm run typecheck && npm run test
+git push -u origin feat/<slug>
+gh pr create --base dev
+```

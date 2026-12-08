@@ -22,6 +22,7 @@ export const portalDTOSchema = z
         company: z.string(),
         city: z.string().nullable().optional(),
         state: z.string().nullable().optional(),
+        pais: z.string().nullable().optional(),
       })
       .strict(),
     score: z
@@ -34,6 +35,8 @@ export const portalDTOSchema = z
           name: z.string(),
           nivel: z.number().int().min(1).max(5),
           peso: z.number().positive(),
+          pesoPadrao: z.number().positive(),
+          areaDmbok: z.string(),
           score: z.number(),
           pergunta: z.string(),
           resposta: z.string(),
@@ -57,6 +60,7 @@ export const portalDTOSchema = z
 
 export const managerPortalDTOSchema = portalDTOSchema.extend({
   email: z.string(),
+  phone: z.string(),
   share: z
     .object({
       active: z.boolean(),

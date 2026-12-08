@@ -3,25 +3,295 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 2,
+  "next_id": 18,
   "lessons": [
     {
-      "id": "L-001",
-      "key": "spec_precision_gap::repository layer sql state transitions queue read marks processando attempts 1 have no js unit test cover rpc bodies or assert them via integration instead of relying on code review",
-      "text": "Repository-layer SQL state transitions (queue read marks processando / attempts+1) have no JS unit test; cover RPC bodies or assert them via integration instead of relying on code review",
-      "signal": "spec_precision_gap",
-      "scope": "",
+      "id": "L-002",
+      "key": "surviving_mutant::when a spec says an external verdict can never raise a deterministic ceiling assert it from the highest risk starting state provavel with sim not only from the lowest state",
+      "text": "When a spec says an external verdict can never raise a deterministic ceiling, assert it from the highest-risk starting state (provavel with sim), not only from the lowest state",
+      "signal": "surviving_mutant",
+      "scope": "agents",
       "status": "candidate",
       "features": [
-        "report-observability"
+        "deep-research"
       ],
       "recurrence": 1,
       "harmful": 0,
       "evidence": [
-        "validation.md"
+        "mutant M2 identity.ts applyLlmVerdict (agents)"
       ],
-      "created": "2026-08-31T15:54:20Z",
-      "last_seen": "2026-08-31T15:54:20Z"
+      "created": "2026-12-07T21:54:59Z",
+      "last_seen": "2026-12-07T21:54:59Z"
+    },
+    {
+      "id": "L-003",
+      "key": "surviving_mutant::assert every numeric option the spec fixes on external search calls numresults maxcharacters on the exact call not only on the first call type",
+      "text": "Assert every numeric option the spec fixes on external search calls (numResults, maxCharacters) on the exact call, not only on the first call type",
+      "signal": "surviving_mutant",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "deep-research"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutants M21,M22 researcher.ts roundOptions (agents)"
+      ],
+      "created": "2026-12-07T21:54:59Z",
+      "last_seen": "2026-12-07T21:54:59Z"
+    },
+    {
+      "id": "L-004",
+      "key": "spec_precision_gap::when an allowlist of citable urls is built from every url seen exclude urls already judged to belong to the wrong entity and test the homonym case end to end",
+      "text": "When an allowlist of citable URLs is built from every URL seen, exclude URLs already judged to belong to the wrong entity and test the homonym case end to end",
+      "signal": "spec_precision_gap",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "deep-research"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "spec Goal 2 vs AC11; researcher.ts:364 (agents)"
+      ],
+      "created": "2026-12-07T21:54:59Z",
+      "last_seen": "2026-12-07T21:54:59Z"
+    },
+    {
+      "id": "L-005",
+      "key": "surviving_mutant::when the same guard is applied at several call sites add a test per call site so removing one site fails a test",
+      "text": "When the same guard is applied at several call sites, add a test per call site so removing one site fails a test",
+      "signal": "surviving_mutant",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "deep-research"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutant N5 researcher.ts dropCompanyQuestions on novas_buscas (agents)"
+      ],
+      "created": "2026-12-07T22:05:09Z",
+      "last_seen": "2026-12-07T22:05:09Z"
+    },
+    {
+      "id": "L-006",
+      "key": "spec_precision_gap::compute every worked numeric example with the real formula before writing it into design tasks or test plans",
+      "text": "Compute every worked numeric example with the real formula before writing it into design, tasks or test plans",
+      "signal": "spec_precision_gap",
+      "scope": "specs",
+      "status": "candidate",
+      "features": [
+        "agente-juiz"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        ".specs/features/agente-juiz/design.md:162 (specs)"
+      ],
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-007",
+      "key": "surviving_mutant::test threshold comparisons with a value exactly at the boundary not only below and above it",
+      "text": "Test threshold comparisons with a value exactly at the boundary, not only below and above it",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "agente-juiz"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M11 src/lib/agents/research-feedback.ts:32 (tests)"
+      ],
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-008",
+      "key": "surviving_mutant::test every input clamp or cap with a value beyond the cap not only values inside the range",
+      "text": "Test every input clamp or cap with a value beyond the cap, not only values inside the range",
+      "signal": "surviving_mutant",
+      "scope": "tests",
+      "status": "candidate",
+      "features": [
+        "agente-juiz"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M22 src/lib/agents/orchestrator.ts:92 (tests)"
+      ],
+      "created": "2026-12-07T21:45:13Z",
+      "last_seen": "2026-12-07T21:45:13Z"
+    },
+    {
+      "id": "L-009",
+      "key": "surviving_mutant::when a spec says an option goes on every external search call assert it in one test per call type identity domain base rounds with the llm and corporate domain paths enabled not only on the default path",
+      "text": "When a spec says an option goes on every external search call, assert it in one test per call type (identity, domain, base, rounds) with the LLM and corporate-domain paths enabled, not only on the default path",
+      "signal": "surviving_mutant",
+      "scope": "agents",
+      "status": "candidate",
+      "features": [
+        "integracao-f1-f2-f3"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "mutants M3,M4 researcher.ts userLocation (agents)"
+      ],
+      "created": "2026-12-07T22:22:57Z",
+      "last_seen": "2026-12-07T22:22:57Z"
+    },
+    {
+      "id": "L-010",
+      "key": "ac_gap::test fixed page count layout requirements with content at the schema maximum not only typical content or cap the schema to what the layout fits",
+      "text": "Test fixed-page-count layout requirements with content at the schema maximum, not only typical content, or cap the schema to what the layout fits",
+      "signal": "ac_gap",
+      "scope": "report-pdf",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "ARS-27/ARS-37 report-generator.test.ts:496; /tmp/arsenal-fix/worst.pdf pages=9 (report-pdf)"
+      ],
+      "created": "2026-11-24T21:14:46Z",
+      "last_seen": "2026-11-24T21:14:46Z"
+    },
+    {
+      "id": "L-011",
+      "key": "surviving_mutant::when a derived value combines several data files test the mixed state case not only the all same case",
+      "text": "When a derived value combines several data files, test the mixed-state case, not only the all-same case",
+      "signal": "surviving_mutant",
+      "scope": "catalog",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M15 src/lib/comercial/catalog.ts:94 (catalog)"
+      ],
+      "created": "2026-11-24T21:14:46Z",
+      "last_seen": "2026-11-24T21:14:46Z"
+    },
+    {
+      "id": "L-012",
+      "key": "surviving_mutant::every spec edge case needs a test at the layer that could skip the behavior not only at the leaf unit",
+      "text": "Every spec edge case needs a test at the layer that could skip the behavior, not only at the leaf unit",
+      "signal": "surviving_mutant",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M20 src/lib/service/analysis-service.ts:128 (services)"
+      ],
+      "created": "2026-11-24T21:14:46Z",
+      "last_seen": "2026-11-24T21:14:46Z"
+    },
+    {
+      "id": "L-013",
+      "key": "spec_precision_gap::assert measured durations with fake timers or specify a minimum not expect any number",
+      "text": "Assert measured durations with fake timers or specify a minimum, not expect.any(Number)",
+      "signal": "spec_precision_gap",
+      "scope": "services",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "ARS-19 analysis-service.test.ts:691 (services)"
+      ],
+      "created": "2026-11-24T21:14:46Z",
+      "last_seen": "2026-11-24T21:14:46Z"
+    },
+    {
+      "id": "L-014",
+      "key": "surviving_mutant::assert spec defined numeric limits as literals in tests never by importing the constant under test",
+      "text": "Assert spec-defined numeric limits as literals in tests, never by importing the constant under test",
+      "signal": "surviving_mutant",
+      "scope": "schemas",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "N4a-N4h .. N4b agents/commercial-types.ts:9-11 (limits changed to old values survive full suite 889 passed) (schemas)"
+      ],
+      "created": "2026-11-24T21:44:18Z",
+      "last_seen": "2026-11-24T21:44:18Z"
+    },
+    {
+      "id": "L-015",
+      "key": "surviving_mutant::assert truncation lands on a word boundary with a multi word input not only that length and suffix are right",
+      "text": "Assert truncation lands on a word boundary with a multi-word input, not only that length and suffix are right",
+      "signal": "surviving_mutant",
+      "scope": "schemas",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "N5 src/lib/agents/commercial-types.ts:25 (truncation without word boundary survives) (schemas)"
+      ],
+      "created": "2026-11-24T21:44:18Z",
+      "last_seen": "2026-11-24T21:44:18Z"
+    },
+    {
+      "id": "L-016",
+      "key": "surviving_mutant::when a route injects an agent into the service through a dynamic import add a route test that the injected function exists and builds the agent with the shared llm because the service skips a missing agent silently",
+      "text": "When a route injects an agent into the service through a dynamic import, add a route test that the injected function exists and builds the agent with the shared LLM, because the service skips a missing agent silently",
+      "signal": "surviving_mutant",
+      "scope": "src/app/api/analysis-worker",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M9 src/app/api/analysis-worker/route.ts:106 (src/app/api/analysis-worker)"
+      ],
+      "created": "2026-12-07T23:09:29Z",
+      "last_seen": "2026-12-07T23:09:29Z"
+    },
+    {
+      "id": "L-017",
+      "key": "surviving_mutant::assert a safety time budget with literal millisecond values and a cap below the queue visibility timeout not by adding the exported constant under test",
+      "text": "Assert a safety time budget with literal millisecond values and a cap below the queue visibility timeout, not by adding the exported constant under test",
+      "signal": "surviving_mutant",
+      "scope": "src/lib/service",
+      "status": "candidate",
+      "features": [
+        "arsenal-comercial"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "S2 src/lib/service/analysis-service.ts:41 (src/lib/service)"
+      ],
+      "created": "2026-12-07T23:15:53Z",
+      "last_seen": "2026-12-07T23:15:53Z"
     }
   ]
 }

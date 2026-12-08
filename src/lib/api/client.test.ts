@@ -98,6 +98,7 @@ describe("submitLead", () => {
     phone: "11999999999",
     email: "ana@acme.com",
     role: "Diretora de Dados",
+    pais: "BR",
     city: "São Paulo",
     state: "SP",
   };
@@ -116,9 +117,26 @@ describe("submitLead", () => {
     expect(init.method).toBe("POST");
     expect(JSON.parse(init.body as string)).toEqual({
       ...baseLead,
+      pais: "BR",
       city: "São Paulo",
       state: "SP",
     });
+  });
+
+  it("envia pais no corpo do cadastro", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    await submitLead({
+      ...baseLead,
+      pais: "CA",
+      city: "Toronto",
+      state: undefined,
+    });
+
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
+    expect(body.pais).toBe("CA");
+    expect(body.city).toBe("Toronto");
+    expect(body).not.toHaveProperty("state");
   });
 
   it("repassa o honeypot website quando presente", async () => {

@@ -7,6 +7,8 @@ import type { AnalysisQueueRepository } from "@/lib/repository/analysis-queue-re
 import type { AdminLogEntryDTO } from "@/lib/dto/admin";
 import type { AgentPayload } from "@/lib/schemas/agent-payload";
 import type { GeneratePdfInput } from "@/lib/service/screen-service";
+import { buildPdfInput } from "@/lib/report/build-pdf-input";
+import { makeArsenal } from "@/lib/agents/commercial-fixture";
 
 function mockLeadRepo(overrides: Partial<LeadRepository> = {}): LeadRepository {
   return {
@@ -445,10 +447,69 @@ describe("AdminService", () => {
       expect(generatePdf).toHaveBeenCalledTimes(1);
       const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
       expect(input.respondentName).toBe("Alice");
-      expect(input.dimensionScores).toEqual([{ name: "Governança", nivel: 3, peso: 10 }]);
+      // MET-26: id fora do contrato cai para o peso informado e área vazia.
+      expect(input.dimensionScores).toEqual([
+        { name: "Governança", nivel: 3, peso: 10, pesoPadrao: 10, areaDmbok: "" },
+      ]);
       expect(input.band.rotulo).toBe("Estruturado");
       expect(input.analysis?.resumo).toBe("resumo");
       expect(input.insights?.bullets).toHaveLength(1);
+    });
+
+    it("dimensionScores carregam peso padrão e área DMBOK2, com fallback para id desconhecido (MET-26)", async () => {
+      const generatePdf = vi.fn().mockResolvedValue({ pdf: Buffer.from("pdf"), filename: "diagnostico-alice.pdf" });
+      const payloadComDuasDimensoes: AgentPayload = {
+        ...agentPayload,
+        respostas: [
+          {
+            dimensao_id: "d07",
+            dimensao: "Segurança e Conformidade (LGPD)",
+            pergunta: "p",
+            nivel: 3,
+            peso: 13,
+            resposta: "r",
+          },
+          {
+            dimensao_id: "x99",
+            dimensao: "Dimensão Legada",
+            pergunta: "p",
+            nivel: 2,
+            peso: 7,
+            resposta: "r",
+          },
+        ],
+      };
+      const service = createAdminServiceForTest({
+        leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(lead) }),
+        assessmentRepo: mockAssessmentRepo({
+          findByLeadId: vi.fn().mockResolvedValue({
+            ...assessment,
+            agent_payload: payloadComDuasDimensoes,
+          }),
+        }),
+        marketInsightsRepo: mockMarketInsightsRepo({ findByLeadId: vi.fn().mockResolvedValue(analyzedInsights) }),
+        generatePdf,
+      });
+
+      await service.getReportPdf("l1");
+
+      const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
+      expect(input.dimensionScores).toEqual([
+        {
+          name: "Segurança e Conformidade (LGPD)",
+          nivel: 3,
+          peso: 13,
+          pesoPadrao: 10,
+          areaDmbok: "Data Security",
+        },
+        {
+          name: "Dimensão Legada",
+          nivel: 2,
+          peso: 7,
+          pesoPadrao: 7,
+          areaDmbok: "",
+        },
+      ]);
     });
 
     function serviceWithLead(leadOverride: Partial<LeadRow>) {
@@ -470,6 +531,19 @@ describe("AdminService", () => {
       return { service, generatePdf };
     }
 
+    it("passa location com país ao PDF para lead estrangeiro (PAIS-30)", async () => {
+      const { service, generatePdf } = serviceWithLead({
+        city: "Toronto",
+        state: null,
+        pais: "CA",
+      });
+
+      await service.getReportPdf("l1");
+
+      const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
+      expect(input.location).toEqual({ city: "Toronto", state: null, pais: "CA" });
+    });
+
     it("passa location ao PDF quando o lead tem cidade e estado (LOC-16)", async () => {
       const { service, generatePdf } = serviceWithLead({ city: "São Paulo", state: "SP" });
 
@@ -477,7 +551,7 @@ describe("AdminService", () => {
 
       expect(generatePdf).toHaveBeenCalledTimes(1);
       const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
-      expect(input.location).toEqual({ city: "São Paulo", state: "SP" });
+      expect(input.location).toEqual({ city: "São Paulo", state: "SP", pais: "BR" });
     });
 
     it("omite a chave location para lead legado sem cidade e estado (LOC-16)", async () => {
@@ -537,7 +611,11 @@ describe("AdminService", () => {
       await service.getReportPdf("l1");
 
       const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
-      expect(input.location).toEqual({ city: "São José do Rio Preto", state: "SP" });
+      expect(input.location).toEqual({
+        city: "São José do Rio Preto",
+        state: "SP",
+        pais: "BR",
+      });
     });
 
     it("mantém os campos existentes do PDF sem localização (regressão LOC-16)", async () => {
@@ -558,12 +636,132 @@ describe("AdminService", () => {
       ]);
       expect(input.respondentName).toBe("Alice");
       expect(input.band).toEqual({ rotulo: "Estruturado", descricao: "desc" });
-      expect(input.dimensionScores).toEqual([{ name: "Governança", nivel: 3, peso: 10 }]);
+      expect(input.dimensionScores).toEqual([
+        { name: "Governança", nivel: 3, peso: 10, pesoPadrao: 10, areaDmbok: "" },
+      ]);
       expect(input.riskDimension).toEqual({ name: "Governança", nivel: 3 });
       expect(input.imbalance).toBe(false);
       expect(input.commercialAnswer).toBe("a");
       expect(input.analysis?.resumo).toBe("resumo");
       expect(input.insights?.bullets).toHaveLength(1);
+    });
+
+    it("passa o Arsenal persistido ao PDF quando ele valida no schema (ARS-38)", async () => {
+      const arsenal = makeArsenal();
+      const generatePdf = vi
+        .fn()
+        .mockResolvedValue({ pdf: Buffer.from("pdf"), filename: "diagnostico-alice.pdf" });
+      const service = createAdminServiceForTest({
+        leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(lead) }),
+        assessmentRepo: mockAssessmentRepo({ findByLeadId: vi.fn().mockResolvedValue(assessment) }),
+        marketInsightsRepo: mockMarketInsightsRepo({
+          findByLeadId: vi.fn().mockResolvedValue({ ...analyzedInsights, arsenal }),
+        }),
+        generatePdf,
+      });
+
+      await service.getReportPdf("l1");
+
+      const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
+      expect(input.arsenal).toEqual(arsenal);
+    });
+
+    it("arsenal nulo gera o PDF sem a chave arsenal e resolve (ARS-39)", async () => {
+      const generatePdf = vi
+        .fn()
+        .mockResolvedValue({ pdf: Buffer.from("pdf"), filename: "diagnostico-alice.pdf" });
+      const service = createAdminServiceForTest({
+        leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(lead) }),
+        assessmentRepo: mockAssessmentRepo({ findByLeadId: vi.fn().mockResolvedValue(assessment) }),
+        marketInsightsRepo: mockMarketInsightsRepo({
+          findByLeadId: vi.fn().mockResolvedValue({ ...analyzedInsights, arsenal: null }),
+        }),
+        generatePdf,
+      });
+
+      await expect(service.getReportPdf("l1")).resolves.toMatchObject({
+        filename: "diagnostico-alice.pdf",
+      });
+      const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
+      expect("arsenal" in input).toBe(false);
+    });
+
+    it("arsenal ausente no registro gera o PDF sem a chave arsenal (ARS-39)", async () => {
+      const generatePdf = vi
+        .fn()
+        .mockResolvedValue({ pdf: Buffer.from("pdf"), filename: "diagnostico-alice.pdf" });
+      const service = createAdminServiceForTest({
+        leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(lead) }),
+        assessmentRepo: mockAssessmentRepo({ findByLeadId: vi.fn().mockResolvedValue(assessment) }),
+        marketInsightsRepo: mockMarketInsightsRepo({
+          findByLeadId: vi.fn().mockResolvedValue(analyzedInsights),
+        }),
+        generatePdf,
+      });
+
+      await service.getReportPdf("l1");
+
+      const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
+      expect("arsenal" in input).toBe(false);
+    });
+
+    it("arsenal com serviço fora do catálogo é ignorado sem lançar (ARS-39)", async () => {
+      const invalido = {
+        ...makeArsenal(),
+        servico_recomendado: {
+          ...makeArsenal().servico_recomendado,
+          servico_id: "inexistente",
+        },
+      };
+      const generatePdf = vi
+        .fn()
+        .mockResolvedValue({ pdf: Buffer.from("pdf"), filename: "diagnostico-alice.pdf" });
+      const service = createAdminServiceForTest({
+        leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(lead) }),
+        assessmentRepo: mockAssessmentRepo({ findByLeadId: vi.fn().mockResolvedValue(assessment) }),
+        marketInsightsRepo: mockMarketInsightsRepo({
+          findByLeadId: vi.fn().mockResolvedValue({ ...analyzedInsights, arsenal: invalido }),
+        }),
+        generatePdf,
+      });
+
+      await expect(service.getReportPdf("l1")).resolves.toMatchObject({
+        filename: "diagnostico-alice.pdf",
+      });
+      const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
+      expect("arsenal" in input).toBe(false);
+    });
+
+    it("o input do PDF é igual ao buildPdfInput compartilhado (ARS-40)", async () => {
+      const arsenal = makeArsenal();
+      const generatePdf = vi
+        .fn()
+        .mockResolvedValue({ pdf: Buffer.from("pdf"), filename: "diagnostico-alice.pdf" });
+      const service = createAdminServiceForTest({
+        leadRepo: mockLeadRepo({
+          findById: vi.fn().mockResolvedValue({ ...lead, city: "São Paulo", state: "SP" }),
+        }),
+        assessmentRepo: mockAssessmentRepo({ findByLeadId: vi.fn().mockResolvedValue(assessment) }),
+        marketInsightsRepo: mockMarketInsightsRepo({
+          findByLeadId: vi.fn().mockResolvedValue({ ...analyzedInsights, arsenal }),
+        }),
+        generatePdf,
+      });
+
+      await service.getReportPdf("l1");
+
+      const input = generatePdf.mock.calls[0][0] as GeneratePdfInput;
+      expect(input).toEqual(
+        buildPdfInput(
+          agentPayload,
+          {
+            analysis: { resumo: "resumo", dores: [], contexto_concorrentes: [] },
+            insights: { bullets: [{ texto: "b", prioridade: "alta" }] },
+            arsenal,
+          },
+          { city: "São Paulo", state: "SP", pais: "BR" },
+        ),
+      );
     });
 
     it("lança 404 quando o lead não existe", async () => {

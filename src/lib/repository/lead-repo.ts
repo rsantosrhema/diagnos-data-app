@@ -11,6 +11,7 @@ export interface LeadRow {
   created_at: string;
   city?: string | null;
   state?: string | null;
+  pais?: string | null;
 }
 
 export interface LeadProfileRow {
@@ -27,7 +28,7 @@ export function createLeadRepository(supabase: SupabaseClient) {
     async findById(id: string): Promise<LeadRow | null> {
       const { data, error } = await supabase
         .from("leads")
-        .select("id, name, company, email, phone, role, status, created_at, city, state")
+        .select("id, name, company, email, phone, role, status, created_at, city, state, pais")
         .eq("id", id)
         .maybeSingle();
       if (error) throw error;
@@ -37,7 +38,7 @@ export function createLeadRepository(supabase: SupabaseClient) {
     async findByEmail(email: string): Promise<LeadRow | null> {
       const { data, error } = await supabase
         .from("leads")
-        .select("id, name, company, email, phone, role, status, created_at, city, state")
+        .select("id, name, company, email, phone, role, status, created_at, city, state, pais")
         .eq("email", email)
         .maybeSingle();
       if (error) throw error;
@@ -62,7 +63,8 @@ export function createLeadRepository(supabase: SupabaseClient) {
       email: string;
       role: string;
       city?: string;
-      state?: string;
+      state?: string | null;
+      pais?: string;
     }): Promise<string> {
       const { data, error } = await supabase
         .from("leads")
@@ -74,6 +76,7 @@ export function createLeadRepository(supabase: SupabaseClient) {
           role: params.role,
           city: params.city ?? null,
           state: params.state ?? null,
+          pais: params.pais ?? "BR",
           status: "pendente",
         })
         .select("id")
@@ -82,10 +85,17 @@ export function createLeadRepository(supabase: SupabaseClient) {
       return data.id;
     },
 
-    async updateLocation(id: string, location: { city: string; state: string }): Promise<void> {
+    async updateLocation(
+      id: string,
+      location: { city: string; state: string | null; pais?: string },
+    ): Promise<void> {
       const { error } = await supabase
         .from("leads")
-        .update({ city: location.city, state: location.state })
+        .update({
+          city: location.city,
+          state: location.state,
+          pais: location.pais ?? "BR",
+        })
         .eq("id", id);
       if (error) throw error;
     },

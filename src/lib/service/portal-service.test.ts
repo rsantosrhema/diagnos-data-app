@@ -6,6 +6,8 @@ import type { MarketInsightsRepository } from "@/lib/repository/market-insights-
 import type { ShareTokenRepository } from "@/lib/repository/share-token-repo";
 import { SCREENER_CONTRACT } from "@/lib/screener/contract";
 import { createHash } from "node:crypto";
+import { makeArsenal } from "@/lib/agents/commercial-fixture";
+import { managerPortalDTOSchema } from "@/lib/dto/portal";
 
 const LEAD_1_EMAIL = "joao@corp.com";
 const LEAD_1_PHONE = "11999999999";
@@ -234,6 +236,7 @@ describe("PortalService.getForManager", () => {
       company: "Corp",
       city: null,
       state: null,
+      pais: null,
     });
     expect(dto.email).toBe(LEAD_1_EMAIL);
     expect(dto.score).toEqual({
@@ -276,6 +279,29 @@ describe("PortalService.getForManager", () => {
     expect(dto.lead.state).toBe("SP");
   });
 
+  it("expõe o país do lead no DTO do gerente (PAIS-31)", async () => {
+    const service = buildService({
+      leadRepo: {
+        findById: vi
+          .fn()
+          .mockResolvedValue({ ...LEAD_ROW, city: "Toronto", state: null, pais: "CA" }),
+      },
+    });
+
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.lead.pais).toBe("CA");
+    expect(managerPortalDTOSchema.safeParse(dto).success).toBe(true);
+  });
+
+  it("expõe país nulo para lead antigo sem país (PAIS-31)", async () => {
+    const service = buildService();
+
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.lead.pais).toBeNull();
+  });
+
   it("mantém city e state nulos para lead antigo sem localização (LOC-15, LOC-18)", async () => {
     const service = buildService();
 
@@ -298,6 +324,44 @@ describe("PortalService.getForManager", () => {
 
     expect(dto.lead.city).toBe("Campinas");
     expect(dto.lead.state).toBeNull();
+  });
+
+  it("preenche pesoPadrao e areaDmbok da dimensão pelo contrato (MET-27)", async () => {
+    const service = buildService({
+      assessmentRepo: {
+        findByLeadId: vi.fn().mockResolvedValue({
+          ...ASSESSMENT_ROW,
+          agent_payload: {
+            ...AGENT_PAYLOAD,
+            respostas: [
+              {
+                dimensao_id: "d07",
+                dimensao: "Segurança e Conformidade (LGPD)",
+                pergunta: "Como a segurança e a conformidade são tratadas?",
+                nivel: 3,
+                peso: 13,
+                resposta: "Políticas formais aplicadas.",
+              },
+            ],
+          },
+        }),
+      },
+    });
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.dimensions[0]?.peso).toBe(13);
+    expect(dto.dimensions[0]?.pesoPadrao).toBe(10);
+    expect(dto.dimensions[0]?.areaDmbok).toBe("Data Security");
+  });
+
+  it("usa o peso recebido e área vazia quando a dimensão não está no contrato (MET-27)", async () => {
+    const service = buildService();
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.dimensions[0]?.id).toBe("dim_governanca");
+    expect(dto.dimensions[0]?.peso).toBe(12);
+    expect(dto.dimensions[0]?.pesoPadrao).toBe(12);
+    expect(dto.dimensions[0]?.areaDmbok).toBe("");
   });
 
   it("inclui analysis, insights e sources quando status é analisado", async () => {
@@ -513,6 +577,7 @@ describe("PortalService.getByToken", () => {
       "company",
       "id",
       "name",
+      "pais",
       "state",
     ]);
     expect("email" in dto.lead).toBe(false);
@@ -662,5 +727,68 @@ describe("PortalService.revokeShareToken", () => {
     await expect(service.getByToken("qualquer-token")).rejects.toMatchObject({
       status: 404,
     });
+  });
+});
+
+describe("PortalService - Arsenal confidencial (ARS-41)", () => {
+  const arsenal = makeArsenal();
+
+  function expectNoArsenal(dto: unknown): void {
+    expect(Object.keys(dto as object)).not.toContain("arsenal");
+    const json = JSON.stringify(dto);
+    expect(json).not.toContain(arsenal.servico_recomendado.justificativa);
+    expect(json).not.toContain(arsenal.objecoes[0]?.contorno);
+    expect(json).not.toContain(arsenal.perguntas[0]?.texto);
+    expect(json).not.toContain("ARSENAL");
+  }
+
+  it("não expõe o arsenal no DTO do gerente", async () => {
+    const service = buildService({
+      insightsRepo: {
+        findByLeadId: vi.fn().mockResolvedValue({
+          ...INSIGHTS_ROW_ANALISADO,
+          arsenal,
+        }),
+      },
+    });
+
+    const dto = await service.getForManager("lead-1");
+
+    expectNoArsenal(dto);
+  });
+
+  it("não expõe o arsenal no DTO público do token", async () => {
+    const service = buildService({
+      insightsRepo: {
+        findByLeadId: vi.fn().mockResolvedValue({
+          ...INSIGHTS_ROW_ANALISADO,
+          arsenal,
+        }),
+      },
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue(ACTIVE_TOKEN_ROW),
+      },
+    });
+
+    const dto = await service.getByToken(RAW_TEST_TOKEN);
+
+    expectNoArsenal(dto);
+  });
+
+  it("também não expõe nada quando o arsenal persistido é null", async () => {
+    const service = buildService({
+      insightsRepo: {
+        findByLeadId: vi.fn().mockResolvedValue({
+          ...INSIGHTS_ROW_ANALISADO,
+          arsenal: null,
+        }),
+      },
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue(ACTIVE_TOKEN_ROW),
+      },
+    });
+
+    expectNoArsenal(await service.getForManager("lead-1"));
+    expectNoArsenal(await service.getByToken(RAW_TEST_TOKEN));
   });
 });

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SCREENER_CONTRACT } from "./contract";
 import { computeScores } from "./scoring";
+import type { ScreenerResult } from "./scoring";
 import { buildAgentPayload } from "./agent-payload";
 import type { AgentPayloadInput } from "./agent-payload";
 import { agentPayloadSchema } from "../schemas/agent-payload";
@@ -87,6 +88,36 @@ describe("buildAgentPayload", () => {
     }
   });
 
+  describe("peso ajustado ao setor (MET-35)", () => {
+    it("grava o peso de result.dimensionScores, não o peso base do contrato", () => {
+      const base = makeInput();
+      const adjusted: ScreenerResult = {
+        ...base.result,
+        dimensionScores: base.result.dimensionScores.map((d) =>
+          d.id === "d07" ? { ...d, peso: 13 } : d,
+        ),
+      };
+
+      const payload = buildAgentPayload({ ...base, result: adjusted });
+      const d07 = payload.respostas.find((r) => r.dimensao_id === "d07");
+
+      expect(SCREENER_CONTRACT.dimensoes.find((d) => d.id === "d07")?.peso).toBe(10);
+      expect(d07?.peso).toBe(13);
+    });
+
+    it("cai para o peso do contrato quando a dimensão não está no resultado", () => {
+      const base = makeInput();
+      const withoutD07: ScreenerResult = {
+        ...base.result,
+        dimensionScores: base.result.dimensionScores.filter((d) => d.id !== "d07"),
+      };
+
+      const payload = buildAgentPayload({ ...base, result: withoutD07 });
+
+      expect(payload.respostas.find((r) => r.dimensao_id === "d07")?.peso).toBe(10);
+    });
+  });
+
   it("contém resposta_comercial", () => {
     const payload = buildAgentPayload(makeInput());
     expect(payload.resposta_comercial.pergunta.length).toBeGreaterThan(0);
@@ -155,6 +186,22 @@ describe("buildAgentPayload", () => {
       expect(withState.empresa.estado).toBe("RJ");
     });
 
+    it("grava pais e idioma derivado da localização", () => {
+      const payload = buildAgentPayload(
+        makeInput({ location: { cidade: "Toronto", estado: null, pais: "CA" } }),
+      );
+      expect(payload.empresa.pais).toBe("CA");
+      expect(payload.empresa.idioma).toBe("en");
+      expect(agentPayloadSchema.safeParse(payload).success).toBe(true);
+    });
+
+    it("usa BR e pt-BR quando não há localização", () => {
+      const payload = buildAgentPayload(makeInput());
+      expect(payload.empresa.pais).toBe("BR");
+      expect(payload.empresa.idioma).toBe("pt-BR");
+      expect(agentPayloadSchema.safeParse(payload).success).toBe(true);
+    });
+
     it("valida no agentPayloadSchema com e sem localização", () => {
       const withLocation = buildAgentPayload(
         makeInput({ location: { cidade: "São José do Rio Preto", estado: "SP" } }),
@@ -163,6 +210,22 @@ describe("buildAgentPayload", () => {
 
       expect(agentPayloadSchema.safeParse(withLocation).success).toBe(true);
       expect(agentPayloadSchema.safeParse(withoutLocation).success).toBe(true);
+    });
+  });
+
+  describe("dominio_email", () => {
+    it("grava o domínio corporativo informado", () => {
+      const payload = buildAgentPayload(
+        makeInput({ emailDomain: "gruposilva.com.br" }),
+      );
+      expect(payload.empresa.dominio_email).toBe("gruposilva.com.br");
+    });
+
+    it("grava null quando o domínio não é informado ou é genérico", () => {
+      expect(buildAgentPayload(makeInput()).empresa.dominio_email).toBeNull();
+      expect(
+        buildAgentPayload(makeInput({ emailDomain: null })).empresa.dominio_email,
+      ).toBeNull();
     });
   });
 });

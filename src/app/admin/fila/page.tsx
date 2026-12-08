@@ -10,6 +10,7 @@ import {
   formatDuration,
   formatTime,
   isLogErrorStep,
+  isLogInfoStep,
 } from "../components";
 
 export default function AdminFilaPage() {
@@ -76,8 +77,8 @@ export default function AdminFilaPage() {
 
   const statusDot = (step: string) => {
     if (isLogErrorStep(step)) return "bg-[#b23a34]";
-    if (["started", "researcher", "analyst", "writer"].includes(step)) return "bg-[#2f6fa8]";
-    if (["enqueued", "requeue"].includes(step)) return "bg-[#a9741a]";
+    if (["started", "researcher", "analyst", "writer", "judge", "arsenal"].includes(step)) return "bg-[#2f6fa8]";
+    if (["enqueued", "requeue", "research_retry"].includes(step)) return "bg-[#a9741a]";
     return "bg-[#2e7d57]";
   };
 
@@ -214,8 +215,14 @@ export default function AdminFilaPage() {
                       <span> · </span>
                       <LogStepLabel step={log.step} />
                     </p>
-                    {log.message && isLogErrorStep(log.step) && (
-                      <p className="mt-0.5 text-xs text-[#b23a34]">{log.message}</p>
+                    {log.message && (isLogErrorStep(log.step) || isLogInfoStep(log.step)) && (
+                      <p
+                        className={`mt-0.5 text-xs ${
+                          isLogErrorStep(log.step) ? "text-[#b23a34]" : "text-[#6e6e73]"
+                        }`}
+                      >
+                        {log.message}
+                      </p>
                     )}
                   </div>
                   <span className="ml-auto shrink-0 text-xs tabular-nums text-[#707077]">

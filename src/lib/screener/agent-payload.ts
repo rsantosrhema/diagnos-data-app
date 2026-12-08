@@ -1,5 +1,6 @@
 import type { ScreenerContract } from "./contract";
 import type { ScreenerResult } from "./scoring";
+import { getCountry } from "@/lib/geo/countries";
 
 // --- Types ---
 
@@ -7,7 +8,8 @@ export interface AgentPayloadInput {
   contract: ScreenerContract;
   respondent: { name: string; role: string };
   company?: { name?: string; size?: string };
-  location?: { cidade: string | null; estado: string | null };
+  location?: { cidade: string | null; estado: string | null; pais?: string | null };
+  emailDomain?: string | null;
   profileAnswers?: Record<string, string>;
   contextAnswers: Record<string, string>;
   dimensionAnswers: { dimensionId: string; nivel: number }[];
@@ -27,6 +29,9 @@ export interface AgentPayload {
     faturamento: string | null;
     cidade?: string | null;
     estado?: string | null;
+    pais?: string | null;
+    idioma?: string | null;
+    dominio_email?: string | null;
   };
   contexto: Record<string, string>;
   perfil_empresa: Record<string, string>;
@@ -54,12 +59,15 @@ export function buildAgentPayload(input: AgentPayloadInput): AgentPayload {
     company,
     location,
     profileAnswers,
+    emailDomain,
     contextAnswers,
     dimensionAnswers,
     commercialAnswer,
     result,
     consent,
   } = input;
+
+  const adjustedWeights = new Map(result.dimensionScores.map((d) => [d.id, d.peso]));
 
   const respostas = dimensionAnswers.map((a) => {
     const dim = contract.dimensoes.find((d) => d.id === a.dimensionId)!;
@@ -69,12 +77,13 @@ export function buildAgentPayload(input: AgentPayloadInput): AgentPayload {
       dimensao: dim.nome,
       pergunta: dim.pergunta,
       nivel: a.nivel,
-      peso: dim.peso,
+      peso: adjustedWeights.get(dim.id) ?? dim.peso,
       resposta: opcao?.texto ?? "",
     };
   });
 
   const profileAnswersFlat = profileAnswers ?? {};
+  const pais = location?.pais ?? "BR";
 
   return {
     versao: "1.0",
@@ -87,6 +96,9 @@ export function buildAgentPayload(input: AgentPayloadInput): AgentPayload {
       faturamento: profileAnswersFlat.perfil_03 ?? null,
       cidade: location?.cidade ?? null,
       estado: location?.estado ?? null,
+      pais,
+      idioma: getCountry(pais)?.idioma ?? "pt-BR",
+      dominio_email: emailDomain ?? null,
     },
     contexto: { ...contextAnswers },
     perfil_empresa: { ...profileAnswersFlat },
