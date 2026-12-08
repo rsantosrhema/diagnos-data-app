@@ -154,7 +154,7 @@ T18
 - `csc` lançando → `LocalidadesServiceError` 502.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
