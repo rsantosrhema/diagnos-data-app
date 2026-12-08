@@ -1,6 +1,6 @@
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
-import { sanitizeUntrusted } from "./sanitize";
+import { stripControlChars } from "./sanitize";
 import { QUERY_TEMPLATES } from "./research-query-templates";
 import type { ResearchLocale } from "./research-locale";
 
@@ -8,14 +8,23 @@ const MAX_QUERY_CHARS = 200;
 
 export type MarketQueryKey = "mercado" | "uso_dados" | "indicadores";
 
+// Corte em fronteira de palavra/frase, sem reticências: "… rede de..." no meio
+// da query polui a busca do Exa (N2), e o teto de tamanho continua valendo.
+function cutAtWordBoundary(value: string, max: number): string {
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd();
+}
+
 export function sanitizeQueryPart(value: string | null | undefined, max = 80): string | null {
   if (typeof value !== "string") return null;
-  // sanitizeUntrusted keeps LF/TAB; collapsing whitespace keeps the query on a
-  // single line and aspas soltas não quebram o trecho entre aspas da identidade.
-  const sanitized = sanitizeUntrusted(value, max)
-    .replace(/"/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  // stripControlChars + collapse whitespace keeps the query on a single line
+  // and aspas soltas não quebram o trecho entre aspas da identidade.
+  const sanitized = cutAtWordBoundary(
+    stripControlChars(value).replace(/"/g, " ").replace(/\s+/g, " ").trim(),
+    max,
+  );
   return sanitized.length > 0 ? sanitized : null;
 }
 

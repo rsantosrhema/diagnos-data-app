@@ -128,6 +128,24 @@ describe("sanitizeQueryPart", () => {
     const saida = sanitizeQueryPart("a".repeat(200), 50);
     expect(saida?.length).toBeLessThanOrEqual(53);
   });
+
+  it("corta em fronteira de palavra, sem reticências e sem partir a palavra (N2)", () => {
+    const fonte = "representação comercial e assessoria de vendas para pequenas e médias empresas";
+    const saida = sanitizeQueryPart(fonte, 40);
+
+    expect(saida).not.toBeNull();
+    expect(saida!.length).toBeLessThanOrEqual(40);
+    expect(saida).not.toContain("...");
+    expect(fonte.startsWith(saida!)).toBe(true);
+    expect([" ", undefined]).toContain(fonte[saida!.length] as string | undefined);
+    expect(saida!.endsWith(" ")).toBe(false);
+  });
+
+  it("corta sem reticências até quando não há espaço para quebrar", () => {
+    const saida = sanitizeQueryPart("palavramuitolongasemespaco".repeat(10), 20);
+
+    expect(saida).toBe("palavramuitolongasem");
+  });
 });
 
 describe("profileForMarket e identityConfirmed (B4)", () => {
@@ -345,7 +363,26 @@ describe("buildMarketQueries", () => {
       expect(query.length).toBeLessThanOrEqual(200);
       expect(query).not.toMatch(/\s$/);
       expect(query).toMatch(/[\p{L}\p{N})]$/u);
+      expect(query).not.toContain("...");
     }
+  });
+
+  it("não corta o assunto no meio da palavra quando o perfil tem detalhe longo (N2)", () => {
+    const detalhe =
+      "holding comercial de vendas que atua com representação comercial e assessoria de vendas para pequenas e médias empresas da região de Sorocaba e Votorantim em São Paulo, Brasil";
+    const queries = buildMarketQueries(
+      makePayload({ perfil_negocio: perfilNegocio({}, { modelo_negocio_detalhe: detalhe }) }),
+      LOCALE_BR,
+      2026,
+    );
+
+    const mercado = queries[0].query;
+    const assunto = mercado.slice("mercado de ".length, mercado.indexOf(" no Brasil:"));
+
+    expect(mercado).not.toContain("...");
+    expect(detalhe.startsWith(assunto)).toBe(true);
+    expect([" ", undefined]).toContain(detalhe[assunto.length] as string | undefined);
+    expect(assunto.endsWith(" ")).toBe(false);
   });
 
   it("usa só a palavra-chave existente no uso_dados", () => {
