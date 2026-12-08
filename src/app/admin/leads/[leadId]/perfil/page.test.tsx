@@ -288,6 +288,29 @@ describe("Página de revisão do perfil", () => {
     await waitFor(() => expect(generateBusinessProfile).toHaveBeenCalledTimes(2));
   });
 
+  it("falha ao regerar mantém o perfil em tela e oferece tentar de novo", async () => {
+    vi.mocked(getBusinessProfile).mockResolvedValue({ profile: dto() });
+    vi.mocked(generateBusinessProfile).mockRejectedValue(new ApiError("Erro interno", 500));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+
+    const { default: ReviewPage } = await import("./page");
+    render(<ReviewPage />);
+
+    await screen.findByText("Confirmada");
+    fireEvent.click(screen.getByRole("button", { name: "Regerar perfil" }));
+
+    await waitFor(() => expect(generateBusinessProfile).toHaveBeenCalledWith("lead-1", true));
+    await screen.findByText("Erro interno");
+
+    expect(screen.getByText("Confirmada")).toBeTruthy();
+    expect((screen.getByLabelText("Descrição curta") as HTMLTextAreaElement).value).toBe(
+      PERFIL.descricao_curta,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Tentar gerar novamente" }));
+    await waitFor(() => expect(generateBusinessProfile).toHaveBeenCalledTimes(2));
+  });
+
   it("salvar edição envia o perfil e confirma o toast", async () => {
     vi.mocked(getBusinessProfile).mockResolvedValue({ profile: dto() });
     vi.mocked(saveBusinessProfile).mockResolvedValue({ profile: dto() });

@@ -230,6 +230,11 @@ export default function BusinessProfileReviewPage() {
 
   const startedRef = useRef(false);
   const retryRef = useRef<number | null>(null);
+  const dataRef = useRef<BusinessProfileDTO | null>(null);
+
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
 
   const pushToast = useCallback((kind: Toast["kind"], message: string) => {
     const id = ++toastSeq;
@@ -287,7 +292,8 @@ export default function BusinessProfileReviewPage() {
           return;
         }
         setGenerateError(messageOf(err, "Não foi possível gerar o perfil do negócio."));
-        setPhase("erro");
+        // Um perfil já em tela nunca é descartado por uma falha de regeração.
+        setPhase(dataRef.current ? "pronto" : "erro");
       }
     },
     [leadId, applyProfile, reloadAndApply],
@@ -498,6 +504,19 @@ export default function BusinessProfileReviewPage() {
 
         {phase === "pronto" && data && (
           <>
+            {generateError && (
+              <div className="mt-6 rounded-xl bg-[#fbe9e8] px-4 py-3" role="alert">
+                <p className="text-sm text-[#b23a34]">{generateError}</p>
+                <button
+                  type="button"
+                  className="mt-2 text-sm font-medium text-[#b23a34] underline disabled:opacity-50"
+                  disabled={actionsDisabled}
+                  onClick={() => void runGenerate(true)}
+                >
+                  Tentar gerar novamente
+                </button>
+              </div>
+            )}
             <section className="rd-card mt-8 p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="rd-h text-lg">Entradas do lead</h2>
