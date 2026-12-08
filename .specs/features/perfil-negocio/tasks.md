@@ -118,8 +118,8 @@ T15
 **Requirement**: PERF-20, PERF-21
 
 **Done when**:
-- [ ] CHECK de `analysis_job_logs.step` contém os 16 steps atuais + `perfil`, `perfil_falha`, `perfil_confirmado`
-- [ ] Arquivo inteiro roda duas vezes seguidas no Supabase local sem erro (registre a saída no commit)
+- [x] CHECK de `analysis_job_logs.step` contém os 16 steps atuais + `perfil`, `perfil_falha`, `perfil_confirmado`
+- [x] Arquivo inteiro roda duas vezes seguidas no Supabase local sem erro (registre a saída no commit)
 
 **Tests**: none
 **Gate**: build
