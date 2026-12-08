@@ -9,6 +9,7 @@ erDiagram
     leads ||--o| diagnostics : "tem"
     leads ||--o| assessment_responses : "tem"
     leads ||--o| market_insights : "tem"
+    leads ||--o| business_profiles : "tem"
 
     leads {
         uuid id PK
@@ -17,13 +18,17 @@ erDiagram
         text phone "nullable"
         citext email UK
         text role
-        text status "pendente | concluido"
+        text status "pendente | concluido | analise_pendente | analisado | falha"
         boolean consent
         timestamptz consent_at "nullable"
         timestamptz created_at
         text city "nullable"
-        text state "nullable, check 27 UFs"
+        text state "nullable, ^[A-Z0-9]{1,10}$"
+        text state_name "nullable, nome da subdivisão"
         text pais "default BR, ISO alfa-2"
+        text business_description "nullable, 30-1500"
+        text company_site "nullable, <=300"
+        text cnpj "nullable, 14 chars 0-9A-Z"
     }
     diagnostics {
         uuid id PK
@@ -64,6 +69,22 @@ erDiagram
         integer attempts
         jsonb arsenal "nullable, Arsenal Comercial"
     }
+    business_profiles {
+        uuid lead_id PK "FK -> leads"
+        text status "gerando | gerado | confirmado | falha"
+        text origem "llm | legado"
+        jsonb fontes
+        jsonb perfil_gerado "nullable"
+        jsonb identidade "nullable"
+        jsonb perfil_editado "nullable"
+        jsonb perfil_confirmado "nullable"
+        boolean sem_perfil
+        text modelo_negocio "nullable"
+        text pais "nullable"
+        text uf "nullable"
+        text municipio "nullable"
+        timestamptz confirmado_em "nullable"
+    }
     leads ||--o| analysis_job_logs : "registra"
     analysis_job_logs {
         uuid id PK
@@ -92,6 +113,7 @@ O modelo gira em torno de **`leads`** (o cliente). Cada lead pode ter:
 - **Um `assessment_response`** — respostas completas da autoavaliação + `agent_payload` consumido pelos agentes de análise (1:1).
 - **Um `diagnostic`** — resultado do diagnóstico (1:1).
 - **Um `market_insights`** — resultado do pipeline de agentes (research, analysis, insights + fontes) por lead (1:1), preenchido em background pelo worker de análise quando o gerente clica em "Gerar relatório".
+- **Um `business_profile`** — perfil do negócio gerado a partir de frase, site e CNPJ do lead e revisado/confirmado pelo gerente antes da pesquisa (1:1).
 
 > As tabelas `access_tokens`, `sessions` e `session_drafts` do fluxo antigo de token foram removidas na migration `0008_remove_token_flow` (junto com a RPC `mark_expired_tokens` e o status `token_gerado` de leads).
 
@@ -111,21 +133,60 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 | `phone` | `text` | nullable |
 | `email` | `citext` | not null, **unique** (case-insensitive) |
 | `role` | `text` | not null |
-| `status` | `text` | not null, default `'pendente'`, **check** in (`pendente`,`concluido`) |
+| `status` | `text` | not null, default `'pendente'`, **check** in (`pendente`,`concluido`,`analise_pendente`,`analisado`,`falha`) |
 | `consent` | `boolean` | not null, default `false` |
 | `consent_at` | `timestamptz` | nullable |
 | `created_at` | `timestamptz` | not null, default `now()` |
 | `city` | `text` | nullable (cidade da empresa) |
-| `state` | `text` | nullable, **check** nas 27 UFs (`leads_state_uf_check`) |
-| `pais` | `text` | not null, default `'BR'`, **check** `^[A-Z]{2}$` (`leads_pais_format_check`) e `pais = 'BR' or state is null` (`leads_state_only_br_check`) |
+| `state` | `text` | nullable, **check** `^[A-Z0-9]{1,10}$` (`leads_state_format_check`); código da subdivisão sem prefixo do país, maiúsculo |
+| `state_name` | `text` | nullable, **check** `char_length(state_name) <= 120` (`leads_state_name_len_check`) |
+| `pais` | `text` | not null, default `'BR'`, **check** `^[A-Z]{2}$` (`leads_pais_format_check`) |
+| `business_description` | `text` | nullable, **check** `char_length between 30 and 1500` (`leads_business_description_len_check`) |
+| `company_site` | `text` | nullable, **check** `char_length <= 300` (`leads_company_site_len_check`) |
+| `cnpj` | `text` | nullable, **check** `^[0-9A-Z]{12}[0-9]{2}$` (`leads_cnpj_format_check`); numérico ou alfanumérico, só leads BR |
 
-**Ciclo de status**: `pendente` (cadastro na landing) → `concluido` (submit do screener). Leads `pendente` podem ser reutilizados por novo cadastro do mesmo email; leads `concluido` são bloqueados (409).
+**Ciclo de status**: `pendente` (cadastro na landing) → `concluido` (submit do screener) → `analise_pendente` (relatório enfileirado) → `analisado`/`falha` (fim do pipeline). Leads `pendente` podem ser reutilizados por novo cadastro do mesmo email; leads `concluido` são bloqueados (409). O CHECK foi recriado em `0022_perfil_negocio` para aceitar todos os valores que o código grava ou lê (`analise_pendente` quebrava a constraint de `0008`).
 
-**Localização**: `city` e `state` vêm do cadastro da landing (obrigatórios na aplicação) e alimentam o contexto de busca de concorrentes. São **nullable** porque leads antigos não têm localização e não há backfill. `state` guarda a sigla da UF e tem **check** (`leads_state_uf_check`) restrito às 27 UFs. Migration: `0018_lead_location`.
+**Localização**: `city` e `state` vêm do cadastro da landing (obrigatórios na aplicação) e alimentam o contexto de busca de concorrentes. São **nullable** porque leads antigos não têm localização e não há backfill. Desde `0022_perfil_negocio`, `state` guarda o código da subdivisão de **qualquer país** (`SP`, `B`, `CA`; sem prefixo do país) e `state_name` guarda o nome (`São Paulo`, `Buenos Aires`); o antigo `leads_state_uf_check` (27 UFs) foi removido e substituído por `leads_state_format_check`. Migrations: `0018_lead_location`, `0022_perfil_negocio`.
 
-**País**: `pais` guarda o código ISO 3166-1 alfa-2 da empresa (default `'BR'`, que cobre os leads antigos). É obrigatório na aplicação e validado contra a lista de `src/lib/geo/countries.ts`; o idioma predominante é **derivado** dessa lista (não há coluna `idioma` em `leads`) e vai como snapshot no `agent_payload`. `state` é nulo quando `pais` é diferente de `BR`. Migration: `0019_lead_pais`.
+**País**: `pais` guarda o código ISO 3166-1 alfa-2 da empresa (default `'BR'`, que cobre os leads antigos). É obrigatório na aplicação e validado contra a lista de `src/lib/geo/countries.ts`; o idioma predominante é **derivado** dessa lista (não há coluna `idioma` em `leads`) e vai como snapshot no `agent_payload`. O antigo `leads_state_only_br_check` (`state` nulo fora do BR) foi removido em `0022_perfil_negocio`, quando o estado passou a ser aceito para qualquer país. Migrations: `0019_lead_pais`, `0022_perfil_negocio`.
+
+**Negócio**: `business_description` (frase do lead sobre o que vende e para quem), `company_site` (URL normalizada, sempre `https`) e `cnpj` (normalizado, 14 caracteres) identificam o negócio sem ambiguidade e alimentam o perfil do negócio. São `null` em leads que concluíram o diagnóstico antes da feature; o gerente pode corrigir site e CNPJ no admin (`updateCompanyIdentifiers`). Migration: `0022_perfil_negocio`.
 
 **RLS**: habilitado, sem policies (service-role only).
+
+### `business_profiles`
+
+| Coluna | Tipo | Constraints |
+| --- | --- | --- |
+| `lead_id` | `uuid` | **PK**, **FK** → `leads(id)` `on delete cascade` (1:1) |
+| `status` | `text` | not null, **check** in (`gerando`,`gerado`,`confirmado`,`falha`) |
+| `origem` | `text` | not null, default `'llm'`, **check** in (`llm`,`legado`) |
+| `fontes` | `jsonb` | not null, default `'{}'` (status e dados de CNPJ, site e frase) |
+| `perfil_gerado` | `jsonb` | nullable (saída validada do agente) |
+| `identidade` | `jsonb` | nullable (status, confiança, justificativa, fontes coerentes, alertas) |
+| `perfil_editado` | `jsonb` | nullable (edição do gerente) |
+| `editado_por` / `editado_por_email` / `editado_em` | `uuid` / `text` / `timestamptz` | nullable (autoria da edição) |
+| `perfil_confirmado` | `jsonb` | nullable (congelado na confirmação) |
+| `sem_perfil` | `boolean` | not null, default `false` |
+| `confirmado_por` / `confirmado_por_email` / `confirmado_em` | `uuid` / `text` / `timestamptz` | nullable (autoria da confirmação) |
+| `modelo` | `text` | nullable (id do modelo que gerou) |
+| `erro` | `text` | nullable (mensagem genérica em `falha`) |
+| `entradas_editadas_por` / `entradas_editadas_por_email` / `entradas_editadas_em` | `uuid` / `text` / `timestamptz` | nullable (autoria da correção de site/CNPJ do lead) |
+| `geracao_iniciada_em` / `gerado_em` | `timestamptz` | nullable |
+| `modelo_negocio` / `pais` / `uf` / `municipio` | `text` | nullable (chave de reaproveitamento na Fase 2) |
+| `created_at` | `timestamptz` | not null, default `now()` |
+| `updated_at` | `timestamptz` | not null, default `now()` |
+
+**Índices**: `business_profiles_reuse_idx` (`modelo_negocio`, `pais`, `uf`) parcial em `status = 'confirmado'`.
+
+**Estados**: `gerando` → `gerado`/`falha`; `gerado`/`confirmado`/`falha` → `gerado` (edição) ou `confirmado` (confirmação). O estado do perfil vive **só** nesta tabela; nenhum status novo de lead é criado.
+
+**RPC de idempotência**: `public.business_profile_begin_generation(p_lead_id uuid) returns boolean` (`security definer`, `execute` só para `service_role`) faz o upsert para `gerando` e devolve `false` quando já existe geração em andamento há menos de 3 minutos — só uma chamada concorrente passa.
+
+**RLS**: habilitado, sem policies (service-role only). Migration: `0022_perfil_negocio`.
+
+> `qsa` (quadro de sócios) **nunca** é persistido nem enviado a LLM: a integração da BrasilAPI descarta o campo no parse e o schema `cnpjDadosSchema` é estrito e não o conhece.
 
 ### `diagnostics`
 
@@ -169,6 +230,16 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 | `empresa.dominio_email` | `text` nullable / opcional | domínio corporativo extraído do e-mail do lead, sempre em **minúsculas** (ex.: `gruposilva.com.br`). `null` quando o e-mail usa um provedor genérico — gmail, hotmail, outlook, yahoo, yahoo.com.br, icloud, live, msn, bol, uol, terra, ig, protonmail, proton, aol, gmx, zoho, yandex (**18 provedores**, `src/lib/agents/email-domain.ts`). **Ausente** (`undefined`) em leads gravados antes do campo existir. |
 
 Sinal **fraco**: serve apenas para desambiguar a identidade da empresa no researcher e **nunca** vira termo de busca (`query`). Como vive dentro do `jsonb`, leads antigos permanecem válidos sem backfill nem migration.
+
+**Outros campos novos no `jsonb`** (todos opcionais; payloads antigos seguem válidos):
+
+| Campo | Tipo | Valores / observações |
+| --- | --- | --- |
+| `empresa.estado_nome` | `text` nullable | nome da subdivisão (`Buenos Aires`, `São Paulo`); `empresa.estado` continua sendo o código (`B`, `SP`) |
+| `empresa.descricao_negocio` | `text` nullable, ≤ 1500 | frase do lead sobre o que vende e para quem |
+| `empresa.site` | `text` nullable, ≤ 300 | URL normalizada (`https://host[/caminho]`) |
+| `empresa.cnpj` | `text` nullable | 14 caracteres `^[0-9A-Z]{12}[0-9]{2}$`, só lead BR |
+| `perfil_negocio` | `jsonb` opcional | perfil confirmado (perfil, identidade, CNPJ, site, autoria e `confirmado_em`). **Nunca** é gravado em `assessment_responses`: o worker o anexa em memória no momento da análise |
 
 ### `market_insights`
 
@@ -235,7 +306,7 @@ Ambos são **opcionais** no `jsonb`: registros criados antes da feature continua
 | --- | --- | --- |
 | `id` | `uuid` | PK, default `gen_random_uuid()` |
 | `lead_id` | `uuid` | not null, **FK** → `leads(id)` `on delete cascade` |
-| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`,`pdf_failed`,`email_failed`,`requeue`,`judge`,`research_retry`,`arsenal`,`arsenal_failed`) |
+| `step` | `text` | not null, **check** in (`enqueued`,`started`,`researcher`,`analyst`,`writer`,`pdf`,`email`,`completed`,`failed`,`pdf_failed`,`email_failed`,`requeue`,`judge`,`research_retry`,`arsenal`,`arsenal_failed`,`perfil`,`perfil_falha`,`perfil_confirmado`) |
 | `message` | `text` | nullable (ex.: mensagem de erro no `failed`) |
 | `duration_ms` | `integer` | nullable (duração da etapa, quando aplicável) |
 | `created_at` | `timestamptz` | not null, default `now()` |
@@ -244,7 +315,7 @@ Ambos são **opcionais** no `jsonb`: registros criados antes da feature continua
 
 **RLS**: habilitado, sem policies (service-role only).
 
-**Ciclo de eventos**: `enqueued` (no enqueue) → `started`/`researcher`/`judge`/`research_retry`/`analyst`/`writer`/`arsenal`/`pdf`/`email` (durante o processamento) → `completed` (sucesso) ou `failed` (falha, com a mensagem de erro). O juiz registra um step `judge` por tentativa avaliada (inclusive `erro: ...`) e `research_retry` a cada refação pedida. Uma falha do agente comercial não interrompe o job: registra `arsenal_failed` com a mensagem e o fluxo segue para `pdf`/`email`.
+**Ciclo de eventos**: `enqueued` (no enqueue) → `started`/`researcher`/`judge`/`research_retry`/`analyst`/`writer`/`arsenal`/`pdf`/`email` (durante o processamento) → `completed` (sucesso) ou `failed` (falha, com a mensagem de erro). O juiz registra um step `judge` por tentativa avaliada (inclusive `erro: ...`) e `research_retry` a cada refação pedida. Uma falha do agente comercial não interrompe o job: registra `arsenal_failed` com a mensagem e o fluxo segue para `pdf`/`email`. Fora do pipeline, o gerente gera o perfil do negócio (`perfil`) ou vê a falha (`perfil_falha`) e a confirmação (`perfil_confirmado`).
 
 ### `share_tokens`
 

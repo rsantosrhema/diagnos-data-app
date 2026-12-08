@@ -403,7 +403,7 @@ T15
 **Requirement**: PERF-21
 
 **Done when**:
-- [ ] Seções escritas, com a nota de que `qsa` nunca é persistido
+- [x] Seções escritas, com a nota de que `qsa` nunca é persistido
 
 **Tests**: none
 **Gate**: build
