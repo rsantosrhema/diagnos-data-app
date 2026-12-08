@@ -129,8 +129,8 @@ T9
 **Design ref**: contrato §1.1
 
 **Done when**:
-- [ ] Bloco 1 do §1.1 escrito literalmente
-- [ ] `npm run typecheck` verde (sem teste: migration é validada no smoke)
+- [x] Bloco 1 do §1.1 escrito literalmente
+- [x] `npm run typecheck` verde (sem teste: migration é validada no smoke)
 
 **Tests**: none
 **Gate**: build
