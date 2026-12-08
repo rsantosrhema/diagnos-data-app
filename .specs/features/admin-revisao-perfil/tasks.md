@@ -464,7 +464,7 @@ T15
 - Proxy com `leadId` não UUID → 400 sem `fetch`.
 
 **Done when**:
-- [ ] Proxy no mesmo commit; test cases passando
+- [x] Proxy no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick
