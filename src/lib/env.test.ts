@@ -109,6 +109,19 @@ describe("EnvSchema — esforço de raciocínio por etapa (N1)", () => {
     }
   });
 
+  it("aceita provider-default em todas as etapas, inclusive no analista", () => {
+    resetEnvCacheForTests();
+    vi.unstubAllEnvs();
+    setEnv({
+      LLM_PROFILE_REASONING_EFFORT: "provider-default",
+      LLM_ANALYST_REASONING_EFFORT: "provider-default",
+    });
+
+    const env = getEnv();
+    expect(env.LLM_PROFILE_REASONING_EFFORT).toBe("provider-default");
+    expect(env.LLM_ANALYST_REASONING_EFFORT).toBe("provider-default");
+  });
+
   it("rejeita valores fora de low|medium|high", () => {
     for (const invalido of ["xhigh", "none", "max", "alto"]) {
       resetEnvCacheForTests();

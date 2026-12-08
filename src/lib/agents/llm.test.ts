@@ -188,10 +188,12 @@ describe("getStageReasoningEffort", () => {
       ...envState,
       LLM_PROFILE_REASONING_EFFORT: "",
       LLM_RESEARCH_REASONING_EFFORT: "provider-default",
+      LLM_ANALYST_REASONING_EFFORT: "provider-default",
     });
 
     expect(getStageReasoningEffort("profile")).toBeUndefined();
     expect(getStageReasoningEffort("research")).toBeUndefined();
+    expect(getStageReasoningEffort("analyst")).toBeUndefined();
   });
 
   it("sem variável na etapa não envia", () => {

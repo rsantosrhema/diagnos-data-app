@@ -13,14 +13,15 @@ const defaultModel = z.preprocess(
 
 const stageReasoningEffort = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-  z.enum(["low", "medium", "high"]).optional(),
+  z.enum(["low", "medium", "high", "provider-default"]).optional(),
 );
 
 // Modelos de raciocínio gastam o orçamento de saída pensando; o analista
 // devolve content vazio com finish_reason=length sem esforço baixo (N1).
+// Vazio usa o default "low"; "provider-default" desliga o envio.
 const analystReasoningEffort = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
-  z.enum(["low", "medium", "high"]).default("low"),
+  z.enum(["low", "medium", "high", "provider-default"]).default("low"),
 );
 
 const EnvSchema = z
