@@ -10,11 +10,13 @@ import {
   generateBusinessProfile,
   getBusinessProfile,
   saveBusinessProfile,
+  updateBusinessProfileInputs,
 } from "@/lib/api/business-profile-client";
 import { BusinessProfileEditor } from "@/components/admin/BusinessProfileEditor";
 import type { BusinessProfile, ProfileIdentity } from "@/lib/business-profile/schema";
 import type { BusinessProfileDTO } from "@/lib/dto/business-profile";
-import { formatCnpj } from "@/lib/validation/cnpj";
+import { formatCnpj, isValidCnpj, normalizeCnpj } from "@/lib/validation/cnpj";
+import { normalizeCompanySite } from "@/lib/validation/site-url";
 
 type Phase = "carregando" | "gerando" | "pronto" | "erro";
 type PageError = "unauthorized" | "notfound" | "generic";
@@ -102,6 +104,25 @@ function messageOf(err: unknown, fallback: string): string {
 function formatProfileCnpj(value: string | null): string | null {
   if (!value) return null;
   return CNPJ_SHAPE.test(value) ? formatCnpj(value) : value;
+}
+
+function maskCnpj(value: string): string {
+  const chars = value
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .slice(0, 14);
+  const parts = [
+    chars.slice(0, 2),
+    chars.slice(2, 5),
+    chars.slice(5, 8),
+    chars.slice(8, 12),
+    chars.slice(12, 14),
+  ];
+  return parts.reduce((acc, part, index) => {
+    if (!part) return acc;
+    const separator = [".", ".", "/", "-"][index - 1] ?? "";
+    return `${acc}${separator}${part}`;
+  });
 }
 
 function emptyData(leadId: string): BusinessProfileDTO {
@@ -202,6 +223,10 @@ export default function BusinessProfileReviewPage() {
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [inputSite, setInputSite] = useState("");
+  const [inputCnpj, setInputCnpj] = useState("");
+  const [inputErrors, setInputErrors] = useState<Record<string, string>>({});
+  const [inputsSaved, setInputsSaved] = useState(false);
 
   const startedRef = useRef(false);
   const retryRef = useRef<number | null>(null);
@@ -218,6 +243,9 @@ export default function BusinessProfileReviewPage() {
     setData(profile);
     setPerfil(profile.perfil);
     setErrors({});
+    setInputSite(profile.entradas.site ?? "");
+    setInputCnpj(formatProfileCnpj(profile.entradas.cnpj) ?? "");
+    setInputsSaved(false);
   }, []);
 
   const reloadAndApply = useCallback(async (): Promise<boolean> => {
@@ -320,6 +348,39 @@ export default function BusinessProfileReviewPage() {
       pushToast("success", "Perfil salvo");
     } catch (err) {
       pushToast("error", messageOf(err, "Não foi possível salvar o perfil"));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleSaveInputs(event: React.FormEvent) {
+    event.preventDefault();
+    const nextErrors: Record<string, string> = {};
+
+    const site = normalizeCompanySite(inputSite);
+    if (!site.ok) nextErrors.companySite = "Informe um site válido (ex.: empresa.com.br)";
+
+    const cnpjNormalized = isBrazil ? normalizeCnpj(inputCnpj) : "";
+    const cnpjValue = cnpjNormalized ? cnpjNormalized : null;
+    if (isBrazil && cnpjValue && !isValidCnpj(cnpjValue)) {
+      nextErrors.cnpj = "Informe um CNPJ válido";
+    }
+
+    setInputErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+    if (!site.ok) return;
+
+    setBusy("inputs");
+    try {
+      const { profile } = await updateBusinessProfileInputs(leadId, {
+        companySite: site.url,
+        cnpj: cnpjValue,
+      });
+      applyProfile(profile);
+      setInputsSaved(true);
+      pushToast("success", "Site e CNPJ atualizados");
+    } catch (err) {
+      pushToast("error", messageOf(err, "Não foi possível salvar site e CNPJ"));
     } finally {
       setBusy(null);
     }
@@ -456,6 +517,88 @@ export default function BusinessProfileReviewPage() {
                   </DataRow>
                 )}
               </dl>
+            </section>
+
+            <section className="rd-card mt-6 p-6">
+              <h2 className="rd-h text-lg">Site e CNPJ do lead</h2>
+              <p className="mt-1 text-sm text-[#6e6e73]">
+                Corrija as informações usadas como fonte do perfil e regere com os novos dados.
+              </p>
+              {data.entradasEditadasEm && (
+                <p className="mt-2 text-xs text-[#707077]">
+                  Corrigido por {data.entradasEditadasPorEmail ?? "gerente"} em{" "}
+                  {new Date(data.entradasEditadasEm).toLocaleString("pt-BR")}.
+                </p>
+              )}
+
+              <form className="mt-5 grid gap-4 md:grid-cols-2" onSubmit={handleSaveInputs} noValidate>
+                <div>
+                  <label htmlFor="lead-site" className="rd-label">Site</label>
+                  <input
+                    id="lead-site"
+                    type="text"
+                    inputMode="url"
+                    autoComplete="url"
+                    className={`rd-input font-medium ${inputErrors.companySite ? "error" : ""}`}
+                    value={inputSite}
+                    maxLength={300}
+                    placeholder="www.suaempresa.com.br"
+                    disabled={actionsDisabled}
+                    onChange={(event) => setInputSite(event.target.value)}
+                    onBlur={() => {
+                      const normalized = normalizeCompanySite(inputSite);
+                      if (normalized.ok) setInputSite(normalized.url);
+                    }}
+                  />
+                  {inputErrors.companySite && (
+                    <p role="alert" className="mt-1 text-xs text-[#b23a34]">
+                      {inputErrors.companySite}
+                    </p>
+                  )}
+                </div>
+
+                {isBrazil && (
+                  <div>
+                    <label htmlFor="lead-cnpj" className="rd-label">CNPJ</label>
+                    <input
+                      id="lead-cnpj"
+                      type="text"
+                      autoComplete="off"
+                      className={`rd-input font-medium ${inputErrors.cnpj ? "error" : ""}`}
+                      value={inputCnpj}
+                      maxLength={18}
+                      placeholder="00.000.000/0000-00"
+                      disabled={actionsDisabled}
+                      onChange={(event) => setInputCnpj(maskCnpj(event.target.value))}
+                    />
+                    {inputErrors.cnpj && (
+                      <p role="alert" className="mt-1 text-xs text-[#b23a34]">
+                        {inputErrors.cnpj}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+                  <button
+                    type="submit"
+                    className="rd-btn rd-btn--sm"
+                    disabled={actionsDisabled}
+                  >
+                    {busy === "inputs" ? "Salvando…" : "Salvar site e CNPJ"}
+                  </button>
+                  {inputsSaved && (
+                    <button
+                      type="button"
+                      className="rounded-full border border-rhema-lavender-light bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all duration-300 hover:border-rhema-primary hover:text-rhema-primary disabled:opacity-50"
+                      disabled={actionsDisabled}
+                      onClick={() => void runGenerate(true)}
+                    >
+                      Regerar perfil com os novos dados
+                    </button>
+                  )}
+                </div>
+              </form>
             </section>
 
             {data.fontes && (

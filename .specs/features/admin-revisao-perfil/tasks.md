@@ -488,7 +488,7 @@ T15
 - Cliente chama `PUT /api/admin-proxy/business-profile/<id>/inputs`.
 
 **Done when**:
-- [ ] Cliente alterado no mesmo commit; test cases passando
+- [x] Cliente alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick

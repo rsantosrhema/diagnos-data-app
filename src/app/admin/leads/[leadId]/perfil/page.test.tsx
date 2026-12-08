@@ -14,6 +14,7 @@ vi.mock("@/lib/api/business-profile-client", () => ({
   getBusinessProfile: vi.fn(),
   generateBusinessProfile: vi.fn(),
   saveBusinessProfile: vi.fn(),
+  updateBusinessProfileInputs: vi.fn(),
   confirmBusinessProfile: vi.fn(),
 }));
 
@@ -34,6 +35,7 @@ import {
   generateBusinessProfile,
   getBusinessProfile,
   saveBusinessProfile,
+  updateBusinessProfileInputs,
 } from "@/lib/api/business-profile-client";
 import { ApiError, getManagerPortal } from "@/lib/api/client";
 import type { BusinessProfile } from "@/lib/business-profile/schema";
@@ -298,5 +300,72 @@ describe("Página de revisão do perfil", () => {
 
     await waitFor(() => expect(saveBusinessProfile).toHaveBeenCalledWith("lead-1", PERFIL));
     await screen.findByText("Perfil salvo");
+  });
+
+  it("mostra site e CNPJ atuais formatados para lead BR", async () => {
+    vi.mocked(getBusinessProfile).mockResolvedValue({ profile: dto() });
+
+    const { default: ReviewPage } = await import("./page");
+    render(<ReviewPage />);
+
+    await screen.findByText("Confirmada");
+    expect((screen.getByLabelText("Site") as HTMLInputElement).value).toBe(
+      "https://empresa.com.br",
+    );
+    expect((screen.getByLabelText("CNPJ") as HTMLInputElement).value).toBe("11.222.333/0001-81");
+  });
+
+  it("lead fora do Brasil não mostra o campo CNPJ", async () => {
+    vi.mocked(getBusinessProfile).mockResolvedValue({ profile: dto() });
+    vi.mocked(getManagerPortal).mockResolvedValue({
+      lead: { id: "lead-1", name: "Ana", company: "Acme SA", pais: "AR" },
+    } as never);
+
+    const { default: ReviewPage } = await import("./page");
+    render(<ReviewPage />);
+
+    await screen.findByText("Confirmada");
+    await waitFor(() => expect(screen.queryByLabelText("CNPJ")).toBeNull());
+    expect(screen.getByLabelText("Site")).toBeTruthy();
+  });
+
+  it("CNPJ inválido mostra erro no campo e não chama a rota", async () => {
+    vi.mocked(getBusinessProfile).mockResolvedValue({ profile: dto() });
+
+    const { default: ReviewPage } = await import("./page");
+    render(<ReviewPage />);
+
+    await screen.findByText("Confirmada");
+    fireEvent.change(screen.getByLabelText("CNPJ"), {
+      target: { value: "11.222.333/0001-82" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar site e CNPJ" }));
+
+    await screen.findByText("Informe um CNPJ válido");
+    expect(updateBusinessProfileInputs).not.toHaveBeenCalled();
+  });
+
+  it("salva site e CNPJ normalizados, mostra o toast e oferece regerar", async () => {
+    vi.mocked(getBusinessProfile).mockResolvedValue({ profile: dto() });
+    vi.mocked(updateBusinessProfileInputs).mockResolvedValue({ profile: dto() });
+    vi.mocked(generateBusinessProfile).mockResolvedValue({ profile: dto() });
+
+    const { default: ReviewPage } = await import("./page");
+    render(<ReviewPage />);
+
+    await screen.findByText("Confirmada");
+    fireEvent.change(screen.getByLabelText("Site"), { target: { value: "empresa.com.br" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar site e CNPJ" }));
+
+    await waitFor(() =>
+      expect(updateBusinessProfileInputs).toHaveBeenCalledWith("lead-1", {
+        companySite: "https://empresa.com.br",
+        cnpj: "11222333000181",
+      }),
+    );
+    await screen.findByText("Site e CNPJ atualizados");
+
+    fireEvent.click(screen.getByRole("button", { name: "Regerar perfil com os novos dados" }));
+    await waitFor(() => expect(generateBusinessProfile).toHaveBeenCalledWith("lead-1", true));
   });
 });
