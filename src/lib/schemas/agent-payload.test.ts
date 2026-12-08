@@ -256,4 +256,58 @@ describe("agentPayloadSchema", () => {
       expect(parsed.empresa.cnpj).toBeNull();
     });
   });
+
+  describe("perfil_negocio (PERF/T4)", () => {
+    const PERFIL = {
+      descricao_curta: "Distribuidora atacadista de alimentos e bebidas para o varejo.",
+      modelo_negocio: "distribuicao_atacado",
+      modelo_negocio_detalhe: "distribuição atacadista de alimentos",
+      o_que_vende: ["alimentos", "bebidas"],
+      publico: "B2B",
+      clientes_alvo: "supermercados e mercearias",
+      canais: ["venda direta"],
+      palavras_chave_mercado: ["atacado alimentar"],
+      tipos_concorrente: ["distribuidoras atacadistas"],
+    };
+
+    const PERFIL_NEGOCIO = {
+      perfil: PERFIL,
+      identidade: {
+        status: "confirmada",
+        confianca: 0.85,
+        justificativa: "Site e CNPJ descrevem o mesmo negócio.",
+        fontes_coerentes: ["site", "cnpj"],
+        alertas: [],
+      },
+      cnpj: null,
+      site: "https://empresa.com.br",
+      editado_pelo_gerente: false,
+      confirmado_em: "2026-12-08T12:00:00Z",
+    };
+
+    it("aceita payload atual sem perfil_negocio", () => {
+      const result = agentPayloadSchema.safeParse(validPayload);
+      expect(result.success).toBe(true);
+      if (result.success) expect(result.data.perfil_negocio).toBeUndefined();
+    });
+
+    it("aceita payload com perfil_negocio válido", () => {
+      const result = agentPayloadSchema.safeParse({
+        ...validPayload,
+        perfil_negocio: PERFIL_NEGOCIO,
+      });
+      expect(result.success).toBe(true);
+    });
+
+    it("rejeita perfil_negocio com modelo_negocio inválido", () => {
+      const result = agentPayloadSchema.safeParse({
+        ...validPayload,
+        perfil_negocio: {
+          ...PERFIL_NEGOCIO,
+          perfil: { ...PERFIL, modelo_negocio: "tecnologia" },
+        },
+      });
+      expect(result.success).toBe(false);
+    });
+  });
 });

@@ -181,8 +181,8 @@ T15
 - Payload com perfil válido → válido; com `perfil.modelo_negocio` inválido → inválido.
 
 **Done when**:
-- [ ] Tipo em `src/lib/screener/agent-payload.ts` atualizado no mesmo commit
-- [ ] Test cases passando
+- [x] Tipo em `src/lib/screener/agent-payload.ts` atualizado no mesmo commit
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

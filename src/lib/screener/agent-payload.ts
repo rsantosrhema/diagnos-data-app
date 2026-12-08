@@ -1,5 +1,6 @@
 import type { ScreenerContract } from "./contract";
 import type { ScreenerResult } from "./scoring";
+import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
 import { getCountry } from "@/lib/geo/countries";
 
 // --- Types ---
@@ -58,6 +59,8 @@ export interface AgentPayload {
   risco: { dimensao_id: string; nivel: number };
   desequilibrio: boolean;
   consentimento: { aceito: boolean; texto: string; aceito_em: string };
+  /** Anexado em memória pelo worker (perfil confirmado); nunca persistido em assessment_responses. */
+  perfil_negocio?: AgentBusinessProfile;
 }
 
 // --- Builder ---

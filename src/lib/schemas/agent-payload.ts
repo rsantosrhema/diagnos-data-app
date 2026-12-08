@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { agentBusinessProfileSchema } from "@/lib/business-profile/schema";
 
 export const agentPayloadSchema = z
   .object({
@@ -60,6 +61,7 @@ export const agentPayloadSchema = z
       texto: z.string(),
       aceito_em: z.string().min(1),
     }),
+    perfil_negocio: agentBusinessProfileSchema.optional(),
   })
   .strict();
 
