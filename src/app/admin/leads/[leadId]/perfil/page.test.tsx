@@ -188,7 +188,9 @@ describe("Página de revisão do perfil", () => {
     await waitFor(() =>
       expect(confirmBusinessProfile).toHaveBeenCalledWith({ leadId: "lead-1", perfil: PERFIL }),
     );
-    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/admin/leads/lead-1"));
+    await waitFor(() =>
+      expect(pushMock).toHaveBeenCalledWith("/admin/leads/lead-1?enfileirado=1"),
+    );
   });
 
   it("409 ao confirmar mostra a mensagem do servidor e permanece na página", async () => {

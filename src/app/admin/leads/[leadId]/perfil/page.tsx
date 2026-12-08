@@ -406,8 +406,7 @@ export default function BusinessProfileReviewPage() {
     setBusy("confirm");
     try {
       await confirmBusinessProfile({ leadId, perfil });
-      pushToast("success", "Relatório enfileirado — atualizando automaticamente");
-      router.push(`/admin/leads/${leadId}`);
+      router.push(`/admin/leads/${leadId}?enfileirado=1`);
     } catch (err) {
       pushToast("error", messageOf(err, "Não foi possível confirmar o perfil"));
     } finally {
@@ -420,8 +419,7 @@ export default function BusinessProfileReviewPage() {
     setBusy("confirm");
     try {
       await confirmBusinessProfile({ leadId, semPerfil: true });
-      pushToast("success", "Relatório enfileirado — atualizando automaticamente");
-      router.push(`/admin/leads/${leadId}`);
+      router.push(`/admin/leads/${leadId}?enfileirado=1`);
     } catch (err) {
       pushToast("error", messageOf(err, "Não foi possível confirmar o perfil"));
     } finally {

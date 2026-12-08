@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   DiagnosticPortal,
@@ -116,6 +116,7 @@ export default function LeadPortalPage() {
   const params = useParams<{ leadId: string }>();
   const leadId = params?.leadId ?? "";
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const [data, setData] = useState<ManagerPortalResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -153,6 +154,15 @@ export default function LeadPortalPage() {
   useEffect(() => {
     load();
   }, [load, leadId]);
+
+  const notifiedRef = useRef(false);
+
+  useEffect(() => {
+    if (notifiedRef.current) return;
+    if (searchParams?.get("enfileirado") !== "1") return;
+    notifiedRef.current = true;
+    pushToast("success", "Relatório enfileirado — atualizando automaticamente");
+  }, [searchParams, pushToast]);
 
   const analysisStatus = data?.analysisStatus;
 

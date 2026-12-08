@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const pushMock = vi.hoisted(() => vi.fn());
+const searchParamsMock = vi.hoisted(() => ({ current: new URLSearchParams() }));
 
 vi.mock("@/lib/api/client", () => ({
   getManagerPortal: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("next/navigation", () => ({
   useParams: () => ({ leadId: "lead-1" }),
   useRouter: () => ({ push: pushMock }),
+  useSearchParams: () => searchParamsMock.current,
 }));
 
 vi.mock("../../../components/RhemaLogo", () => ({
@@ -116,6 +118,7 @@ function mockPortal(data: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  searchParamsMock.current = new URLSearchParams();
   (getManagerPortal as ReturnType<typeof vi.fn>).mockReset();
   Object.assign(navigator, {
     clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
@@ -185,6 +188,16 @@ describe("Página portal do gerente", () => {
       expect(pushMock).toHaveBeenCalledWith("/admin/leads/lead-1/perfil");
     });
     expect(generateReport).not.toHaveBeenCalled();
+  });
+
+  it("mostra o toast de relatório enfileirado ao chegar da revisão", async () => {
+    searchParamsMock.current = new URLSearchParams("enfileirado=1");
+    mockPortal(portalFixture());
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Relatório enfileirado — atualizando automaticamente");
+    expect(screen.getByText("João Silva")).toBeTruthy();
   });
 
   it("401 mostra estado oferecendo voltar ao /admin sem dados do lead", async () => {
