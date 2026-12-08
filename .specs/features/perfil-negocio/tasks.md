@@ -100,8 +100,8 @@ T15
 - `SEGMENTO_PARA_MODELO` cobre as 9 opções de `perfil_01` do contrato JSON.
 
 **Done when**:
-- [ ] Exports idênticos ao §1.2 (nomes e limites)
-- [ ] Test cases passando
+- [x] Exports idênticos ao §1.2 (nomes e limites)
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
