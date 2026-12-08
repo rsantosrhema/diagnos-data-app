@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import type { BusinessProfileRow } from "@/lib/repository/business-profile-repo";
 
 const mockProcessNext = vi.fn();
@@ -496,10 +496,18 @@ describe("POST /api/analysis-worker", () => {
   });
 
   describe("fallback de modelo quando o provedor cai (B6)", () => {
+    afterEach(() => {
+      // Uma falha antes do mockRestore deixaria o console.info mockado para os
+      // testes seguintes; garante a restauração mesmo em asserção quebrada.
+      const info = console.info as typeof console.info & { mockRestore?: () => void };
+      info.mockRestore?.();
+    });
+
     function providerError(): Error {
-      const err = new Error("Upstream model provider is temporarily unavailable");
-      err.name = "AI_APICallError";
-      return err;
+      return Object.assign(
+        new Error("Upstream model provider is temporarily unavailable"),
+        { name: "AI_APICallError", statusCode: 503, isRetryable: true },
+      );
     }
 
     type Deps = {
@@ -567,6 +575,28 @@ describe("POST /api/analysis-worker", () => {
         reasoning: "high",
       });
       expect(fallbackLine(infoSpy)).toContain("judge mock-judge-id -> mock-fallback-id");
+      infoSpy.mockRestore();
+    });
+
+    it("APICallError 400 (requisição inválida) propaga sem fallback", async () => {
+      agentMocks.analystRun.mockRejectedValue(
+        Object.assign(new Error("bad request"), {
+          name: "AI_APICallError",
+          statusCode: 400,
+          isRetryable: false,
+        }),
+      );
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+
+      const { POST } = await import("./route");
+      await POST(makeRequest());
+
+      const deps = capturedDeps.value as Deps;
+      await expect(deps.orchestrator.analyst({ research: {}, payload: {} })).rejects.toThrow(
+        "bad request",
+      );
+      expect(agentMocks.createAnalystAgent).toHaveBeenCalledTimes(1);
+      expect(fallbackLine(infoSpy)).toBeUndefined();
       infoSpy.mockRestore();
     });
 

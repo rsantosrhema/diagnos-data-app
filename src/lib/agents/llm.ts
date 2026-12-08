@@ -55,6 +55,8 @@ export function getFallbackLlmModel(): LanguageModel {
 const PROVIDER_UNAVAILABLE_MESSAGE =
   /temporarily unavailable|temporarily_unavailable|service unavailable|bad gateway|gateway timeout|internal server error|upstream error|provider is overloaded|overloaded/i;
 
+const MAX_CAUSE_DEPTH = 6;
+
 function messageOf(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === "string") return error;
@@ -65,6 +67,11 @@ function messageOf(error: unknown): string {
   return "";
 }
 
+function nameOf(error: unknown): string {
+  if (typeof error !== "object" || error === null || !("name" in error)) return "";
+  return String((error as { name: unknown }).name);
+}
+
 function statusOf(error: unknown): number | null {
   if (typeof error !== "object" || error === null) return null;
   const { statusCode, status } = error as { statusCode?: unknown; status?: unknown };
@@ -72,30 +79,52 @@ function statusOf(error: unknown): number | null {
   return typeof value === "number" ? value : null;
 }
 
+function causeOf(error: unknown): unknown {
+  if (typeof error !== "object" || error === null || !("cause" in error)) return undefined;
+  return (error as { cause: unknown }).cause;
+}
+
+/** HTTP que indica indisponibilidade temporária do provedor. */
+function isRetryableStatus(status: number): boolean {
+  return status >= 500 || status === 408 || status === 429;
+}
+
 /**
- * Indica que a falha veio do provedor (AI_APICallError, status 5xx, mensagem de
- * indisponibilidade), e não de validação de conteúdo ou de resposta do modelo.
+ * Indica que a falha veio do provedor (5xx/408/429, `isRetryable` do
+ * AI_APICallError ou mensagem de indisponibilidade), e não de validação de
+ * conteúdo ou de requisição inválida (400/401/422). Percorre a cadeia
+ * `err.cause` e, para AI_RetryError, o `lastError`/`errors` do SDK.
  */
 export function isProviderUnavailableError(error: unknown): boolean {
-  let current: unknown = error;
-  for (let depth = 0; depth < 3 && current !== undefined && current !== null; depth++) {
-    const name =
-      typeof current === "object" && "name" in current
-        ? String((current as { name: unknown }).name)
-        : "";
-    if (name.includes("APICallError")) return true;
+  const visit = (value: unknown, depth: number): boolean => {
+    if (value === undefined || value === null || depth > MAX_CAUSE_DEPTH) return false;
 
-    const status = statusOf(current);
-    if (status !== null && status >= 500) return true;
+    const status = statusOf(value);
+    if (status !== null) return isRetryableStatus(status);
 
-    if (PROVIDER_UNAVAILABLE_MESSAGE.test(messageOf(current))) return true;
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      (value as { isRetryable?: unknown }).isRetryable === true
+    ) {
+      return true;
+    }
 
-    current =
-      typeof current === "object" && "cause" in current
-        ? (current as { cause: unknown }).cause
-        : undefined;
-  }
-  return false;
+    if (nameOf(value).includes("RetryError")) {
+      const lastError = (value as { lastError?: unknown }).lastError;
+      if (lastError !== undefined && visit(lastError, depth + 1)) return true;
+      const errors = (value as { errors?: unknown }).errors;
+      return (
+        Array.isArray(errors) && errors.some((item) => visit(item, depth + 1))
+      );
+    }
+
+    if (PROVIDER_UNAVAILABLE_MESSAGE.test(messageOf(value))) return true;
+
+    return visit(causeOf(value), depth + 1);
+  };
+
+  return visit(error, 0);
 }
 
 export function getJudgeSettings(): {

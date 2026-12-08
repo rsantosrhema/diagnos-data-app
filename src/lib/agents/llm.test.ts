@@ -204,12 +204,21 @@ describe("getFallbackLlmModel", () => {
 });
 
 describe("isProviderUnavailableError", () => {
-  it("reconhece o AI_APICallError do AI SDK", () => {
-    const err = new Error("chamada falhou");
-    err.name = "AI_APICallError";
+  function apiCallError(overrides: Record<string, unknown> = {}): Error {
+    return Object.assign(new Error("chamada falhou"), {
+      name: "AI_APICallError",
+      isRetryable: false,
+      ...overrides,
+    });
+  }
 
-    expect(isProviderUnavailableError(err)).toBe(true);
-  });
+  function retryError(errors: unknown[]): Error {
+    return Object.assign(new Error(`Failed after ${errors.length} attempts`), {
+      name: "AI_RetryError",
+      lastError: errors[errors.length - 1],
+      errors,
+    });
+  }
 
   it("reconhece status 5xx no erro ou na causa", () => {
     expect(isProviderUnavailableError(Object.assign(new Error("boom"), { statusCode: 503 }))).toBe(
@@ -226,6 +235,60 @@ describe("isProviderUnavailableError", () => {
       cause: Object.assign(new Error("upstream"), { statusCode: 500 }),
     });
     expect(isProviderUnavailableError(comCausa)).toBe(true);
+  });
+
+  it("reconhece 408 e 429", () => {
+    expect(isProviderUnavailableError(apiCallError({ statusCode: 408 }))).toBe(true);
+    expect(isProviderUnavailableError(apiCallError({ statusCode: 429 }))).toBe(true);
+  });
+
+  it("reconhece APICallError com isRetryable=true mesmo sem status", () => {
+    expect(isProviderUnavailableError(apiCallError({ statusCode: undefined, isRetryable: true }))).toBe(
+      true,
+    );
+  });
+
+  it("não dispara fallback para 400, 401 nem 422, mesmo com mensagem de indisponibilidade", () => {
+    for (const statusCode of [400, 401, 422]) {
+      const err = apiCallError({
+        statusCode,
+        isRetryable: false,
+        message: "Upstream model provider is temporarily unavailable",
+      });
+      expect(isProviderUnavailableError(err)).toBe(false);
+    }
+  });
+
+  it("não trata o nome APICallError sozinho como queda do provedor", () => {
+    expect(isProviderUnavailableError(apiCallError())).toBe(false);
+  });
+
+  it("reconhece AI_RetryError pelo lastError", () => {
+    expect(
+      isProviderUnavailableError(
+        retryError([apiCallError({ statusCode: 400 }), apiCallError({ statusCode: 503 })]),
+      ),
+    ).toBe(true);
+  });
+
+  it("AI_RetryError cujo último erro é 4xx não dispara fallback", () => {
+    expect(
+      isProviderUnavailableError(
+        retryError([apiCallError({ statusCode: 401 }), apiCallError({ statusCode: 422 })]),
+      ),
+    ).toBe(false);
+  });
+
+  it("percorre a cadeia err.cause (AnalystError/WriterError)", () => {
+    const wrapper = new Error("analista falhou", {
+      cause: apiCallError({ statusCode: 502 }),
+    });
+    expect(isProviderUnavailableError(wrapper)).toBe(true);
+
+    const encadeado = new Error("etapa", {
+      cause: new Error("agente", { cause: apiCallError({ statusCode: 429 }) }),
+    });
+    expect(isProviderUnavailableError(encadeado)).toBe(true);
   });
 
   it("reconhece a mensagem de indisponibilidade temporária", () => {
