@@ -175,6 +175,40 @@ describe("fetchSiteContent", () => {
     expect(getContents).not.toHaveBeenCalled();
   });
 
+  it("retorna indisponivel para host interno sem chamar o Exa (SSRF)", async () => {
+    const getContents = vi.fn();
+
+    for (const url of [
+      "https://sistema.lan",
+      "https://intranet.corp",
+      "https://wiki.home",
+      "https://servidor.local",
+      "https://api.internal",
+    ]) {
+      const result = await fetchSiteContent(url, { exa: makeExa(getContents) });
+      expect(result).toEqual({ status: "indisponivel", url });
+    }
+
+    expect(getContents).not.toHaveBeenCalled();
+  });
+
+  it("retorna indisponivel para porta não padrão sem chamar o Exa (SSRF)", async () => {
+    const getContents = vi
+      .fn()
+      .mockResolvedValue({ results: [{ url: "https://x.com.br", title: "X", text: "conteudo" }] });
+
+    const custom = await fetchSiteContent("https://x.com.br:8080", {
+      exa: makeExa(getContents),
+    });
+    const https = await fetchSiteContent("https://x.com.br:443", {
+      exa: makeExa(getContents),
+    });
+
+    expect(custom).toEqual({ status: "indisponivel", url: "https://x.com.br:8080" });
+    expect(https.status).toBe("ok");
+    expect(getContents).toHaveBeenCalledTimes(1);
+  });
+
   it("retorna indisponivel quando o signal já está abortado", async () => {
     const getContents = vi.fn();
     const controller = new AbortController();

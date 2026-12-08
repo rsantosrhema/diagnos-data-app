@@ -22,6 +22,18 @@ type ContentsResponse = {
 const MAX_TEXT_CHARS = 8000;
 const MAX_TITLE_CHARS = 200;
 const SEPARATOR = "\n---\n";
+// SSRF: o Exa faz o crawl, mas nunca aceitamos apontar para host interno ou
+// porta não padrão — o site do lead é sempre um domínio público (https).
+const INTERNAL_HOST_SUFFIXES = /\.(lan|corp|home|local|internal|localhost)$/i;
+
+function hasNonStandardPort(input: string): boolean {
+  try {
+    const parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(input) ? input : `https://${input}`);
+    return parsed.port !== "" && parsed.port !== "80" && parsed.port !== "443";
+  } catch {
+    return false;
+  }
+}
 
 function cleanTitle(value: string | null | undefined): string | null {
   if (typeof value !== "string") return null;
@@ -36,6 +48,9 @@ export async function fetchSiteContent(
 ): Promise<SiteContent> {
   const normalized = normalizeCompanySite(url);
   if (!normalized.ok) return { status: "indisponivel", url };
+  if (INTERNAL_HOST_SUFFIXES.test(normalized.host) || hasNonStandardPort(url)) {
+    return { status: "indisponivel", url };
+  }
   if (deps.signal?.aborted) return { status: "indisponivel", url };
 
   try {
