@@ -858,3 +858,80 @@ describe("analista — concorrentes diretos e referências (CONC-08..12)", () =>
     expect(entrada.contexto_concorrentes).toHaveLength(1);
   });
 });
+
+describe("analista — estado do lead fora do Brasil (LOC-27)", () => {
+  const AR_COM_ESTADO =
+    "REGRA: priorize concorrentes que atuam na mesma cidade/estado/país da empresa (campos `cidade`, `estado`/`estado_nome` e `pais` em <dados_empresa>); quando o concorrente for de outra cidade, estado ou país, diga isso em `contexto`.";
+
+  function payloadAr(estadoNome: string | null, estado: string | null = "B"): AgentPayload {
+    const base = makePayload();
+    return {
+      ...base,
+      empresa: {
+        ...base.empresa,
+        cidade: "La Plata",
+        estado,
+        estado_nome: estadoNome,
+        pais: "AR",
+        idioma: "es",
+      },
+    };
+  }
+
+  async function capture(estadoNome: string | null, estado: string | null = "B"): Promise<string> {
+    const generateObjectMock = vi.fn().mockResolvedValue({ object: ANALYSIS_OUTPUT });
+    const agent = createAnalystAgent({
+      llm: { modelId: "x", doGenerate: vi.fn() } as never,
+      generateObject: generateObjectMock,
+      skillLoader: vi.fn(() => "skill"),
+    });
+
+    await agent.run({ research: makeResearch(), payload: payloadAr(estadoNome, estado) });
+
+    return String(generateObjectMock.mock.calls[0][0].prompt);
+  }
+
+  it("com cidade e estado_nome pede priorizar a mesma cidade/estado/país", async () => {
+    const prompt = await capture("Buenos Aires");
+
+    expect(prompt).toContain(AR_COM_ESTADO);
+    expect(prompt).toContain("mesma cidade/estado/país");
+    expect(prompt).not.toContain("mesma cidade e país");
+  });
+
+  it("com cidade e código do estado também usa a instrução com estado", async () => {
+    const base = makePayload();
+    const prompt = await (async () => {
+      const generateObjectMock = vi.fn().mockResolvedValue({ object: ANALYSIS_OUTPUT });
+      const agent = createAnalystAgent({
+        llm: { modelId: "x", doGenerate: vi.fn() } as never,
+        generateObject: generateObjectMock,
+        skillLoader: vi.fn(() => "skill"),
+      });
+      await agent.run({
+        research: makeResearch(),
+        payload: {
+          ...base,
+          empresa: {
+            ...base.empresa,
+            cidade: "La Plata",
+            estado: "B",
+            estado_nome: null,
+            pais: "AR",
+            idioma: "es",
+          },
+        },
+      });
+      return String(generateObjectMock.mock.calls[0][0].prompt);
+    })();
+
+    expect(prompt).toContain("mesma cidade/estado/país");
+  });
+
+  it("sem estado mantém a instrução atual só de cidade e país", async () => {
+    const prompt = await capture(null, null);
+
+    expect(lineWith(prompt, "REGRA: priorize concorrentes")).toBe(FOREIGN_REGIONAL_RULE);
+    expect(prompt).not.toContain("mesma cidade/estado/país");
+  });
+});

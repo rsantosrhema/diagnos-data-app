@@ -338,6 +338,12 @@ function hasLocalizacao(empresa: AgentPayload["empresa"]): boolean {
   return Boolean(cidade && estado);
 }
 
+function hasEstado(empresa: AgentPayload["empresa"]): boolean {
+  return [empresa.estado, empresa.estado_nome].some(
+    (valor) => typeof valor === "string" && sanitizeLocalizacao(valor) !== "",
+  );
+}
+
 function buildAnalystPrompt(
   payload: AgentPayload,
   research: MarketResearchLike,
@@ -402,9 +408,15 @@ function buildAnalystPrompt(
       );
     }
   } else if (hasCidade(payload.empresa)) {
-    instrucoes.push(
-      "REGRA: priorize concorrentes que atuam na mesma cidade e país da empresa (campos `cidade` e `pais` em <dados_empresa>); quando o concorrente for de outra cidade ou país, diga isso em `contexto`.",
-    );
+    if (hasEstado(payload.empresa)) {
+      instrucoes.push(
+        "REGRA: priorize concorrentes que atuam na mesma cidade/estado/país da empresa (campos `cidade`, `estado`/`estado_nome` e `pais` em <dados_empresa>); quando o concorrente for de outra cidade, estado ou país, diga isso em `contexto`.",
+      );
+    } else {
+      instrucoes.push(
+        "REGRA: priorize concorrentes que atuam na mesma cidade e país da empresa (campos `cidade` e `pais` em <dados_empresa>); quando o concorrente for de outra cidade ou país, diga isso em `contexto`.",
+      );
+    }
   }
 
   const identidade = research.identidade;

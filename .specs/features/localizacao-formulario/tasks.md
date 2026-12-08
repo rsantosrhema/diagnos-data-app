@@ -517,7 +517,7 @@ T18
 - AR com cidade e `estado_nome` → prompt contém a instrução de priorizar a mesma cidade/estado/país; AR sem estado → instrução atual só de cidade.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
