@@ -119,7 +119,7 @@ T15
 
 **Done when**:
 - [x] CHECK de `analysis_job_logs.step` contém os 16 steps atuais + `perfil`, `perfil_falha`, `perfil_confirmado`
-- [x] Arquivo inteiro roda duas vezes seguidas no Supabase local sem erro (registre a saída no commit)
+- [ ] Arquivo inteiro roda duas vezes seguidas no Supabase local sem erro (registre a saída no commit) — pendente do dono: esta lane não aplica migration em banco
 
 **Tests**: none
 **Gate**: build
@@ -137,8 +137,8 @@ T15
 
 **Done when**:
 - [x] Antes: `grep -rn "updateStatus(\|status: \"" src --include=*.ts` não mostra status de lead fora da lista (registrar no commit)
-- [x] No Supabase local: `update leads set status = 'analise_pendente' where id = '<id>'` passa; `'xyz'` falha
-- [x] Migration roda duas vezes seguidas sem erro
+- [ ] No Supabase local: `update leads set status = 'analise_pendente' where id = '<id>'` passa; `'xyz'` falha — pendente do dono: esta lane não aplica migration em banco
+- [ ] Migration roda duas vezes seguidas sem erro — pendente do dono: esta lane não aplica migration em banco
 
 **Tests**: none
 **Gate**: build
