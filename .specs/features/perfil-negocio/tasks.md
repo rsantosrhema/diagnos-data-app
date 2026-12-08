@@ -255,7 +255,7 @@ T15
 - Caracteres de controle removidos do texto.
 
 **Done when**:
-- [ ] `import "server-only"`; test cases passando
+- [x] `import "server-only"`; test cases passando
 
 **Tests**: unit
 **Gate**: quick
