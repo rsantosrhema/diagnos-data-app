@@ -200,7 +200,7 @@ T8
 - Texto do perfil com `‮` chega sem o caractere.
 
 **Done when**:
-- [ ] `writer.ts` alterado no mesmo commit; test cases passando
+- [x] `writer.ts` alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick
