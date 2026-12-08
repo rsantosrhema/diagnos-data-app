@@ -110,7 +110,7 @@ T4
 **Requirement**: MOD-09
 
 **Done when**:
-- [ ] Bloco presente; nenhum segredo real
+- [x] Bloco presente; nenhum segredo real
 
 **Tests**: none
 **Gate**: build
