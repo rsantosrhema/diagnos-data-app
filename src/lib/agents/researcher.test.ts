@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { createResearcherAgent } from "./researcher";
+import { createAnalystAgent } from "./analyst";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { Exa } from "exa-js";
 import { marketResearchSchema } from "./types";
@@ -1284,6 +1285,54 @@ describe("createResearcherAgent — perfil confirmado com identidade fraca (B4)"
     const conc = research.sections.find((s) => s.key === "concorrentes")!;
     expect(conc.query).toContain("representação comercial");
     expect(conc.query).not.toContain("Grupo Silva");
+  });
+
+  it("identidade fraca rebaixa o homônimo achado na web e não o usa como fonte nem no prompt do analista", async () => {
+    const homonimo = "https://grupo-silva-tecnologia.com.br";
+    const search = vi.fn((query: string) =>
+      query.startsWith('"Grupo Silva"')
+        ? Promise.resolve({
+            results: [
+              {
+                title: "Grupo Silva Tecnologia",
+                url: homonimo,
+                text: "Grupo Silva Serviços em Votorantim, SP",
+              },
+            ],
+          })
+        : Promise.resolve({ results: [] }),
+    );
+    const log = vi.fn();
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log,
+    });
+    const payload = payloadComPerfilFraco("insuficiente");
+
+    const research = await agent.run(payload);
+
+    expect(research.identidade?.status).toBe("nao_encontrada");
+    expect(research.identidade?.site).toBeUndefined();
+    expect(research.identidade?.descricao).toBeUndefined();
+    expect(research.identidade?.fontes).toEqual([]);
+    expect(research.sources).not.toContain(homonimo);
+
+    const linha = String(log.mock.calls.at(-1)?.[0]);
+    expect(linha).toContain("perfil_identidade_fraca");
+    expect(linha).not.toContain("Grupo Silva");
+
+    const generateObject = vi.fn().mockResolvedValue({
+      object: { resumo: "x", dores: [], contexto_concorrentes: [] },
+    });
+    const analyst = createAnalystAgent({
+      llm: {} as never,
+      generateObject,
+      skillLoader: () => "skill",
+    });
+    await analyst.run({ research, payload });
+
+    const prompt = String(generateObject.mock.calls[0][0].prompt);
+    expect(prompt).toContain("Não atribua à empresa fatos");
   });
 
   it("sem tipos_concorrente/clientes_alvo e identidade fraca, o fallback de concorrentes não usa o nome", async () => {

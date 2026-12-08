@@ -475,6 +475,23 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       let identidade =
         perfilIdentidade ?? { ...decideIdentity(candidates, ctx), origem: "busca" as const };
 
+      // Perfil confirmado com identidade fraca: um homônimo achado na web não
+      // pode atribuir fatos à empresa. A pesquisa de mercado segue ancorada no
+      // perfil; a identidade da web é rebaixada para nao_encontrada.
+      const perfilIdentidadeFraca = perfil !== null && !identityConfirmed(payload);
+      if (perfilIdentidadeFraca && identidade.status !== "nao_encontrada") {
+        identidade = {
+          ...identidade,
+          status: "nao_encontrada",
+          pontuacao: 0,
+          sinais: [],
+          site: undefined,
+          descricao: undefined,
+          fontes: [],
+        };
+      }
+      const rebaixamento = perfilIdentidadeFraca ? "perfil_identidade_fraca" : null;
+
       // Com identidade fraca (web sem confirmação ou perfil sem identificação)
       // o nome da empresa não entra nas queries nem em perguntas planejadas.
       const bloqueiaNome = (): boolean =>
@@ -679,7 +696,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
 
         const stats = budget.stats();
         log(
-          `[researcher] buscas=${stats.searches} llm=${stats.llmCalls} rodadas=${aprofundamento?.rodadas ?? 0} identidade=${identidade.status} encerramento=${aprofundamento?.encerramento ?? "sem_deep_research"} ms=${stats.elapsedMs}`,
+          `[researcher] buscas=${stats.searches} llm=${stats.llmCalls} rodadas=${aprofundamento?.rodadas ?? 0} identidade=${identidade.status}${rebaixamento ? ` rebaixamento=${rebaixamento}` : ""} encerramento=${aprofundamento?.encerramento ?? "sem_deep_research"} ms=${stats.elapsedMs}`,
         );
 
         return research;
@@ -693,8 +710,9 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       const feedback = formatFeedback(options?.feedback ?? null);
       const skill = loadSkill();
       const segmentSkill = loadSegSkill(payload.empresa.segmento ?? "");
-      const topCandidate =
-        identidade.site
+      const topCandidate = perfilIdentidadeFraca
+        ? null
+        : identidade.site
           ? candidates.find((c) => c.url === identidade.site) ?? null
           : bestCandidate(candidates, ctx);
 
