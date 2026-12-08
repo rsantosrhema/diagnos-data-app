@@ -205,7 +205,7 @@ T7
 - 4 diretos + 4 referências com textos de 300 caracteres → mesma contagem de páginas que 4 diretos sem referências.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
@@ -226,7 +226,7 @@ T7
 - Dois grupos com títulos exatos; grupo vazio não renderiza; análise antiga → só diretos.
 
 **Done when**:
-- [ ] `DiagnosticPortal.tsx` alterado no mesmo commit; test cases passando
+- [x] `DiagnosticPortal.tsx` alterado no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick

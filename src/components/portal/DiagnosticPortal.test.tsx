@@ -107,6 +107,45 @@ describe("DiagnosticPortal", () => {
     expect(screen.getByText("Relatório setorial")).toBeTruthy();
   });
 
+  it("mostra concorrentes diretos e referências de mercado em grupos separados (CONC-16)", () => {
+    render(
+      <DiagnosticPortal
+        data={portalData({
+          analysis: {
+            resumo: "Resumo da análise.",
+            dores: [],
+            contexto_concorrentes: [
+              { nome: "Concorrente A", contexto: "Atua no mesmo segmento." },
+            ],
+            referencias_mercado: [
+              { nome: "Referência A", contexto: "Líder de outro porte." },
+            ],
+          },
+        })}
+        mode="public"
+      />,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "Concorrentes diretos" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Referências de mercado" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Concorrente A")).toBeTruthy();
+    expect(screen.getByText("Referência A")).toBeTruthy();
+  });
+
+  it("análise antiga sem referências mostra só concorrentes diretos (CONC-17)", () => {
+    render(<DiagnosticPortal data={portalData()} mode="public" />);
+
+    expect(
+      screen.getByRole("heading", { name: "Concorrentes diretos" }),
+    ).toBeTruthy();
+    expect(screen.getByText("Concorrente A")).toBeTruthy();
+    expect(screen.queryByText("Referências de mercado")).toBeNull();
+  });
+
   it("análise pendente mostra placeholder sem esconder diagnóstico", () => {
     render(
       <DiagnosticPortal
