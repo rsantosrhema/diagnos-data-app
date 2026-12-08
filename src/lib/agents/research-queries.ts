@@ -37,10 +37,10 @@ export function usableProfile(payload: AgentPayload): AgentBusinessProfile | nul
   return identityConfirmed(payload) ? profileForMarket(payload) : null;
 }
 
-// `AgentBusinessProfile` não carrega `fontes.site.status`. A geração marca a
-// identidade como `insuficiente` quando nem CNPJ nem site trouxeram conteúdo, e
-// a fonte coerente "site" indica que o conteúdo foi lido: juntas, são o sinal
-// disponível de que vale a pena usar o site como semente do findSimilar.
+// Limitação assumida: `AgentBusinessProfile` não carrega `fontes.site.status`.
+// A geração marca a identidade como `insuficiente` quando nem CNPJ nem site
+// trouxeram conteúdo, e a fonte coerente "site" indica leitura: juntas, são o
+// sinal disponível de que vale usar o site como semente do findSimilar.
 export function siteContentRead(perfil: AgentBusinessProfile | null): boolean {
   if (!perfil?.site) return false;
   const { status, fontes_coerentes } = perfil.identidade;

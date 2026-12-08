@@ -16,6 +16,7 @@ import type {
   MarketResearch,
   ResearchFeedback,
   ResearchReview,
+  ResearchSection,
 } from "./types";
 
 // Teto do ciclo pesquisador→juiz inteiro: refações somadas podem estourar o
@@ -231,7 +232,7 @@ export async function runResearchWithReview(
     if (tentativa - 1 >= maxRetries) {
       const melhor = melhorJulgado(julgamentos);
       return {
-        research: melhor.research,
+        research: herdarConcorrentes(melhor, julgamentos),
         review: buildReview({
           status: "baixa_confianca",
           tentativas: historico.length,
@@ -246,7 +247,7 @@ export async function runResearchWithReview(
     if (now() - reviewStart > RESEARCH_REVIEW_BUDGET_MS) {
       const melhor = melhorJulgado(julgamentos);
       return {
-        research: melhor.research,
+        research: herdarConcorrentes(melhor, julgamentos),
         review: buildReview({
           status: "baixa_confianca",
           tentativas: historico.length,
@@ -279,7 +280,7 @@ export async function runResearchWithReview(
       });
       const melhor = melhorJulgado(julgamentos);
       return {
-        research: melhor.research,
+        research: herdarConcorrentes(melhor, julgamentos),
         review: buildReview({
           status: "baixa_confianca",
           tentativas: historico.length,
@@ -298,6 +299,40 @@ export async function runResearchWithReview(
     tentativa = proximaTentativa;
     historico.push({ tentativa, score: null, aprovado: null });
   }
+}
+
+function secaoConcorrentesOk(research: MarketResearch): ResearchSection | undefined {
+  return research.sections.find(
+    (section) => section.key === "concorrentes" && section.status === "ok",
+  );
+}
+
+// A melhor tentativa pode ter perdido a busca de concorrentes para o orçamento
+// de tempo. Para o analista não ficar sem concorrentes, herda a seção ok de
+// outra tentativa (as demais seções e o veredito da melhor continuam valendo).
+function herdarConcorrentes(
+  melhor: Julgamento,
+  julgamentos: readonly Julgamento[],
+): MarketResearch {
+  const { research } = melhor;
+  if (secaoConcorrentesOk(research)) return research;
+
+  const doadora = julgamentos
+    .filter((julgamento) => julgamento.tentativa !== melhor.tentativa)
+    .map((julgamento) => secaoConcorrentesOk(julgamento.research))
+    .find((secao): secao is ResearchSection => secao !== undefined);
+
+  if (!doadora) return research;
+
+  const sections = research.sections.some((section) => section.key === "concorrentes")
+    ? research.sections.map((section) => (section.key === "concorrentes" ? doadora : section))
+    : [...research.sections, doadora];
+
+  return {
+    ...research,
+    sections,
+    sources: [...new Set([...research.sources, ...doadora.results.map((r) => r.url)])],
+  };
 }
 
 function melhorJulgado(julgamentos: Julgamento[]): Julgamento {
