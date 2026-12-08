@@ -1286,6 +1286,40 @@ describe("createResearcherAgent — perfil confirmado com identidade fraca (B4)"
     expect(conc.query).not.toContain("Grupo Silva");
   });
 
+  it("sem tipos_concorrente/clientes_alvo e identidade fraca, o fallback de concorrentes não usa o nome", async () => {
+    const search = vi.fn((query: string) =>
+      query.startsWith('"Grupo Silva"')
+        ? Promise.resolve({
+            results: [
+              {
+                title: "Grupo Silva Serviços",
+                url: "https://grupo-silva-votorantim.com.br",
+                text: "Grupo Silva, serviços em Votorantim, SP",
+              },
+            ],
+          })
+        : Promise.resolve({ results: [] }),
+    );
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const payload = payloadComPerfilFraco("insuficiente");
+    payload.perfil_negocio!.perfil = {
+      ...payload.perfil_negocio!.perfil,
+      tipos_concorrente: [],
+      clientes_alvo: "",
+    };
+
+    await agent.run(payload);
+
+    const chamadas = search.mock.calls.map(([query]) => String(query));
+    const comNome = chamadas.filter((query) => query.includes("Grupo Silva"));
+    expect(comNome).toHaveLength(1);
+    expect(comNome[0].startsWith('"Grupo Silva"')).toBe(true);
+  });
+
   it("B3: sem nome mas com perfil confirmado ainda cria a seção concorrentes com o modelo de negócio", async () => {
     const search = vi.fn().mockResolvedValue({ results: [] });
     const agent = createResearcherAgent({

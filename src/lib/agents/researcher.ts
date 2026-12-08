@@ -563,14 +563,17 @@ export function createResearcherAgent(deps: ResearcherDeps) {
           sugestao !== undefined &&
           !(bloqueiaNome() && carriesCompanyName(sugestao, payload.empresa.nome));
 
+        // Com identidade fraca o fallback nunca pode usar o nome: tratamos como
+        // nao_encontrada mesmo que a busca web tenha achado um candidato.
+        const statusFallback = bloqueiaNome() ? "nao_encontrada" : identidade.status;
         const competitorsQuery = perfilCompetidores
           ? sugestaoValida
             ? sugestao
             : buildProfileCompetitorsQuery(payload, locale) ??
-              buildCompetitorsQuery(payload, locale, identidade.status)
+              buildCompetitorsQuery(payload, locale, statusFallback)
           : sugestaoValida
             ? sugestao
-            : buildCompetitorsQuery(payload, locale, identidade.status);
+            : buildCompetitorsQuery(payload, locale, statusFallback);
 
         if (budget.expired()) {
           sections.push(
