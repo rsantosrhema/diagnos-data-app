@@ -95,7 +95,7 @@ T15
 - `save` com perfil inválido → falha com caminho do campo.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
