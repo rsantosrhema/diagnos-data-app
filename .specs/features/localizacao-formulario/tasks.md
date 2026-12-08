@@ -178,7 +178,7 @@ T18
 - Nenhum arquivo em `src/app/**` ou `src/components/**` (fora de `src/app/api/**`) importa `@countrystatecity/countries` (teste lê os arquivos com `fs` e procura o especificador).
 
 **Done when**:
-- [ ] Test cases passando; `npm run build` verde
+- [x] Test cases passando; `npm run build` verde
 
 **Tests**: unit
 **Gate**: build
