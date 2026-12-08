@@ -474,7 +474,7 @@ T18
 - BR continua com `findEstado` (teste atual verde).
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

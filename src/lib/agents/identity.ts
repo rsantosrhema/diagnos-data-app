@@ -119,6 +119,8 @@ export type IdentityContext = {
   segmento: string | null;
   cidade: string | null;
   estado: string | null;
+  estadoNome?: string | null;
+  pais?: string | null;
   dominioEmail: string | null | undefined;
   dominioUso: IdentidadeEmpresa["dominio_email"]["uso"];
 };
@@ -192,14 +194,29 @@ export function scoreCandidate(c: IdentityCandidate, ctx: IdentityContext): Cand
   if (cidade && texto.includes(cidade)) {
     total += 0.2;
     sinais.push("cidade");
-  } else if (ctx.estado) {
-    const info = findEstado(ctx.estado);
-    if (info) {
-      const nomeEstado = normalizeForMatch(info.nome);
+  } else if (ctx.estado || ctx.estadoNome) {
+    const naoBrasil = Boolean(ctx.pais) && ctx.pais !== "BR";
+
+    if (naoBrasil) {
+      const nomeEstado = ctx.estadoNome ? normalizeForMatch(ctx.estadoNome) : "";
+      const codigo = ctx.estado?.trim() ?? "";
       const original = `${c.title} ${c.text}`;
-      if ((nomeEstado && texto.includes(nomeEstado)) || hasIsolatedUppercaseWord(original, info.sigla)) {
+      if (
+        (nomeEstado.length > 0 && texto.includes(nomeEstado)) ||
+        (codigo.length > 0 && hasIsolatedUppercaseWord(original, codigo))
+      ) {
         total += 0.1;
         sinais.push("estado");
+      }
+    } else if (ctx.estado) {
+      const info = findEstado(ctx.estado);
+      if (info) {
+        const nomeEstado = normalizeForMatch(info.nome);
+        const original = `${c.title} ${c.text}`;
+        if ((nomeEstado && texto.includes(nomeEstado)) || hasIsolatedUppercaseWord(original, info.sigla)) {
+          total += 0.1;
+          sinais.push("estado");
+        }
       }
     }
   }
