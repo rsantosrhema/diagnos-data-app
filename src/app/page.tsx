@@ -7,6 +7,7 @@ import { PageShell, Toolbar, SiteFooter, Icon } from "./components/PageShell";
 import { submitLead, type LeadInput } from "@/lib/api/client";
 import { getCities, getSubdivisions, type Subdivision } from "@/lib/api/localidades-client";
 import { CARGOS } from "@/lib/screener/contract";
+import { ESTADOS } from "@/lib/localidades/estados";
 import { LEAD_STORAGE_KEY, type StoredLead } from "@/lib/lead-storage";
 import CountrySelect from "./components/CountrySelect";
 import SearchableCombobox from "./components/SearchableCombobox";
@@ -58,6 +59,13 @@ export default function HomePage() {
       })
       .catch(() => {
         if (latestStateRequest.current !== requestId) return;
+        if (form.pais === "BR") {
+          setSubdivisoes(
+            ESTADOS.map(({ sigla, nome }) => ({ codigo: sigla, nome })),
+          );
+          setEstadoFallback(false);
+          return;
+        }
         setSubdivisoes([]);
         setEstadoFallback(true);
       })

@@ -187,6 +187,35 @@ describe("HomePage - localização do lead", () => {
     expect(screen.queryByRole("option", { name: "Campinas" })).toBeNull();
   });
 
+  it("mantém o Estado do Brasil com a lista estática quando a fonte de subdivisões falha", async () => {
+    const api = await import("@/lib/api/client");
+    const localidades = await import("@/lib/api/localidades-client");
+    vi.mocked(localidades.getSubdivisions).mockRejectedValue(new Error("fonte fora do ar"));
+    renderPage();
+
+    const estado = await screen.findByLabelText("Estado / província");
+    fireEvent.focus(estado);
+    expect(screen.getByRole("option", { name: "SP — São Paulo" })).toBeTruthy();
+    fireEvent.blur(estado);
+
+    fillBaseForm();
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
+    chooseCity("Campinas");
+    submitForm();
+
+    await waitFor(() =>
+      expect(api.submitLead).toHaveBeenCalledWith(
+        expect.objectContaining({
+          pais: "BR",
+          state: "SP",
+          stateName: "São Paulo",
+          city: "Campinas",
+        }),
+      ),
+    );
+  });
+
   it("vira campo de texto livre obrigatório quando a API de localidades falha", async () => {
     const api = await import("@/lib/api/client");
     const localidades = await import("@/lib/api/localidades-client");
