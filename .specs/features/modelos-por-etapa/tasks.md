@@ -93,7 +93,7 @@ T4
 - `getJudgeSettings().modelo` igual a `getStageModelId("judge")`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

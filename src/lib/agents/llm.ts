@@ -1,7 +1,18 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { getEnv } from "@/lib/env";
 import type { LanguageModel } from "ai";
-import type { JudgeReasoningEffort } from "@/lib/env";
+import type { Env, JudgeReasoningEffort } from "@/lib/env";
+
+export type LlmStage = "profile" | "research" | "analyst" | "writer" | "commercial" | "judge";
+
+const STAGE_ENV: Record<LlmStage, keyof Env | null> = {
+  profile: "LLM_PROFILE_MODEL",
+  research: "LLM_RESEARCH_MODEL",
+  analyst: "LLM_ANALYST_MODEL",
+  writer: "LLM_WRITER_MODEL",
+  judge: "LLM_JUDGE_MODEL",
+  commercial: null,
+};
 
 function createProvider(env: ReturnType<typeof getEnv>) {
   return createOpenAICompatible({
@@ -12,16 +23,23 @@ function createProvider(env: ReturnType<typeof getEnv>) {
   });
 }
 
-export function getLlmModel(): LanguageModel {
+export function getStageModelId(stage: LlmStage): string {
   const env = getEnv();
-  const provider = createProvider(env);
-  return provider(env.LLM_MODEL);
+  const key = STAGE_ENV[stage];
+  const value = key ? env[key] : undefined;
+  return typeof value === "string" && value.length > 0 ? value : env.LLM_MODEL;
+}
+
+export function getStageLlmModel(stage: LlmStage): LanguageModel {
+  return createProvider(getEnv())(getStageModelId(stage));
+}
+
+export function getLlmModel(): LanguageModel {
+  return getStageLlmModel("commercial");
 }
 
 export function getJudgeLlmModel(): LanguageModel {
-  const env = getEnv();
-  const provider = createProvider(env);
-  return provider(env.LLM_JUDGE_MODEL ?? env.LLM_MODEL);
+  return getStageLlmModel("judge");
 }
 
 export function getJudgeSettings(): {
@@ -33,7 +51,7 @@ export function getJudgeSettings(): {
   const env = getEnv();
   return {
     enabled: env.LLM_JUDGE_ENABLED,
-    modelo: env.LLM_JUDGE_MODEL ?? env.LLM_MODEL,
+    modelo: getStageModelId("judge"),
     esforco: env.LLM_JUDGE_REASONING_EFFORT,
     maxRetries: env.LLM_JUDGE_MAX_RETRIES,
   };
