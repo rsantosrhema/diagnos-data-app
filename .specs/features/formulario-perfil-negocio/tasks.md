@@ -83,8 +83,8 @@ T9
 - `formatCnpj("12ABC34501DE35")` → `"12.ABC.345/01DE-35"`.
 
 **Done when**:
-- [ ] Exports exatamente como §1.8 do contrato
-- [ ] Test cases acima passando; gate quick verde
+- [x] Exports exatamente como §1.8 do contrato
+- [x] Test cases acima passando; gate quick verde
 
 **Tests**: unit
 **Gate**: quick
