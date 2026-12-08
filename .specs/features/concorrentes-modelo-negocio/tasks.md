@@ -160,7 +160,7 @@ T7
 - Análise sem `referencias_mercado` → resultado com `referencias_mercado: []`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
