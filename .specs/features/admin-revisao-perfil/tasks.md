@@ -146,7 +146,7 @@ T15
 - Testes atuais de `getDashboard`/`getReportPdf` continuam verdes sem o repo.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
