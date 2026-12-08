@@ -1181,6 +1181,105 @@ function agentComDeepResearch(overrides: Record<string, unknown> = {}) {
   return { agent, search, generate, log };
 }
 
+describe("createResearcherAgent — perfil confirmado com identidade fraca (B4)", () => {
+  const PERFIL_FRACO: BusinessProfile = {
+    descricao_curta: "Representação comercial e assessoria de vendas para PMEs.",
+    modelo_negocio: "servicos_b2b",
+    modelo_negocio_detalhe: "representação comercial e assessoria de vendas",
+    o_que_vende: ["representação comercial", "assessoria de vendas"],
+    publico: "B2B",
+    clientes_alvo: "pequenas e médias empresas",
+    canais: ["venda direta"],
+    palavras_chave_mercado: ["representação comercial"],
+    tipos_concorrente: ["empresas de representação comercial"],
+  };
+
+  function payloadComPerfilFraco(
+    status: AgentBusinessProfile["identidade"]["status"],
+    empresa: Partial<AgentPayload["empresa"]> = {},
+  ): AgentPayload {
+    return makePayload({
+      empresa: {
+        ...makePayload().empresa,
+        nome: "Grupo Silva",
+        segmento: "Serviços",
+        cidade: "Votorantim",
+        estado: "SP",
+        ...empresa,
+      },
+      perfil_negocio: {
+        perfil: PERFIL_FRACO,
+        identidade: {
+          status,
+          confianca: 0.3,
+          justificativa: "Apenas a frase do lead está disponível.",
+          fontes_coerentes: ["frase"],
+          alertas: [],
+        },
+        cnpj: null,
+        site: "https://grupo-silva-votorantim-comercial.com.br",
+        editado_pelo_gerente: false,
+        confirmado_em: "2026-12-08T12:00:00Z",
+      },
+    });
+  }
+
+  it("ancora mercado e concorrentes no modelo de negócio, sem o nome e sem segmento genérico", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const findSimilar = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search, findSimilar } as unknown as Pick<Exa, "search"> &
+        Partial<Pick<Exa, "findSimilar">>,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("insuficiente"));
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.status).toBe("ok");
+    expect(conc.query).toContain("representação comercial");
+    expect(conc.query).toContain("assessoria de vendas");
+    expect(conc.query).not.toContain("Grupo Silva");
+    expect(conc.query).not.toContain("principais empresas de Serviços em");
+
+    const queries = Object.fromEntries(
+      research.sections.map((section) => [section.key, section.query]),
+    );
+    expect(queries.mercado).toContain("representação comercial e assessoria de vendas");
+    expect(queries.uso_dados).toContain("representação comercial e assessoria de vendas");
+    expect(queries.mercado).not.toContain("Serviços");
+
+    expect(research.identidade?.status).toBe("nao_encontrada");
+    expect(findSimilar).not.toHaveBeenCalled();
+    expect(research.sections.map((s) => s.key)).not.toContain("concorrentes_similares");
+  });
+
+  it("rejeita sugestão do juiz que carrega o nome com identidade fraca e usa o perfil", async () => {
+    const search = vi.fn().mockResolvedValue({ results: [] });
+    const agent = createResearcherAgent({
+      exa: { search } as unknown as Pick<Exa, "search">,
+      log: () => {},
+    });
+
+    const research = await agent.run(payloadComPerfilFraco("divergente"), {
+      feedback: {
+        tentativa: 2,
+        instrucoes: "refazer",
+        problemas: [],
+        criterios_reprovados: ["identidade_empresa"],
+        queries_sugeridas: [
+          { key: "concorrentes", query: "Grupo Silva concorrentes Votorantim" },
+        ],
+        descartar_fontes: [],
+      },
+    });
+
+    const conc = research.sections.find((s) => s.key === "concorrentes")!;
+    expect(conc.query).toContain("representação comercial");
+    expect(conc.query).not.toContain("Grupo Silva");
+  });
+});
+
 describe("createResearcherAgent — deep research", () => {
   it("executa as 3 chamadas de LLM e devolve achados com fontes em 2 rodadas", async () => {
     const { agent, generate, search } = agentComDeepResearch();

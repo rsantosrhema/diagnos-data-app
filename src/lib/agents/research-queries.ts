@@ -19,11 +19,34 @@ export function sanitizeQueryPart(value: string | null | undefined, max = 80): s
   return sanitized.length > 0 ? sanitized : null;
 }
 
+// O perfil confirmado pelo gerente é a autoridade sobre o modelo de negócio,
+// mesmo com identidade insuficiente ou divergente: as buscas de mercado e de
+// concorrentes nascem dele, nunca do segmento genérico + cidade (defeito B4).
+export function profileForMarket(payload: AgentPayload): AgentBusinessProfile | null {
+  return payload.perfil_negocio ?? null;
+}
+
+// Identidade forte permite atribuir fatos à empresa (eixo (e)) e usar o nome
+// dela nas queries; com identidade fraca o perfil só ancora o mercado.
+export function identityConfirmed(payload: AgentPayload): boolean {
+  const status = payload.perfil_negocio?.identidade.status;
+  return status === "confirmada" || status === "provavel";
+}
+
 export function usableProfile(payload: AgentPayload): AgentBusinessProfile | null {
-  const perfil = payload.perfil_negocio;
-  if (!perfil) return null;
-  const status = perfil.identidade.status;
-  return status === "confirmada" || status === "provavel" ? perfil : null;
+  return identityConfirmed(payload) ? profileForMarket(payload) : null;
+}
+
+// `AgentBusinessProfile` não carrega `fontes.site.status`. A geração marca a
+// identidade como `insuficiente` quando nem CNPJ nem site trouxeram conteúdo, e
+// a fonte coerente "site" indica que o conteúdo foi lido: juntas, são o sinal
+// disponível de que vale a pena usar o site como semente do findSimilar.
+export function siteContentRead(perfil: AgentBusinessProfile | null): boolean {
+  if (!perfil?.site) return false;
+  const { status, fontes_coerentes } = perfil.identidade;
+  return (
+    status === "confirmada" || status === "provavel" || fontes_coerentes.includes("site")
+  );
 }
 
 function segmentLabel(segmento: string | null): string {
@@ -56,7 +79,7 @@ export function buildMarketQueries(
   locale: ResearchLocale,
   ano: number,
 ): { key: MarketQueryKey; query: string }[] {
-  const perfil = usableProfile(payload);
+  const perfil = profileForMarket(payload);
   const template = QUERY_TEMPLATES[locale.idiomaBusca];
   const pais = paisDeBusca(locale);
   const assunto =
@@ -76,7 +99,7 @@ export function buildProfileCompetitorsQuery(
   payload: AgentPayload,
   locale: ResearchLocale,
 ): string | null {
-  const perfil = usableProfile(payload);
+  const perfil = profileForMarket(payload);
   if (!perfil) return null;
 
   const dados = perfil.perfil;

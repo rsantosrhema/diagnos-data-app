@@ -40,8 +40,10 @@ import { resolveResearchLocale, type ResearchLocale } from "./research-locale";
 import {
   buildMarketQueries,
   buildProfileCompetitorsQuery,
+  identityConfirmed,
+  profileForMarket,
   sanitizeQueryPart,
-  usableProfile,
+  siteContentRead,
 } from "./research-queries";
 import { identityFromProfile } from "./profile-identity";
 import { siteHost } from "@/lib/validation/site-url";
@@ -293,9 +295,9 @@ function carriesCompanyName(text: string, nome: string | null): boolean {
 function dropCompanyQuestions(
   perguntas: PerguntaPlano[],
   nome: string | null,
-  status: IdentidadeStatus,
+  bloquearNome: boolean,
 ): PerguntaPlano[] {
-  if (status !== "nao_encontrada" || !nome) return perguntas;
+  if (!bloquearNome || !nome) return perguntas;
 
   return perguntas.filter(
     (pergunta) =>
@@ -373,7 +375,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         }
       };
 
-      const perfil = usableProfile(payload);
+      const perfil = profileForMarket(payload);
       const perfilIdentidade = identityFromProfile(payload);
       const identityQuery = perfilIdentidade ? null : buildIdentityQuery(payload, locale);
       const dominio = payload.empresa.dominio_email;
@@ -459,6 +461,12 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       let identidade =
         perfilIdentidade ?? { ...decideIdentity(candidates, ctx), origem: "busca" as const };
 
+      // Com identidade fraca (web sem confirmação ou perfil sem identificação)
+      // o nome da empresa não entra nas queries nem em perguntas planejadas.
+      const bloqueiaNome = (): boolean =>
+        identidade.status === "nao_encontrada" ||
+        (perfil !== null && !identityConfirmed(payload));
+
       const sections: ResearchSection[] = baseQueries.map(({ key, query }, index) => {
         const outcome = baseOutcomes[index];
         if (!outcome.ok) {
@@ -484,6 +492,9 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       // `findSimilar` só roda com perfil e site; nesse caso addCompetitors
       // consome 2 buscas e as rodadas não podem levar a última.
       const reservaConcorrentes = perfilCompetidores && siteEmpresa ? 2 : 1;
+      // findSimilar usa o site como semente: só vale quando o site teve
+      // conteúdo lido (identidade fraca costuma vir de site vazio).
+      const similarSite = siteContentRead(perfilCompetidores) ? siteEmpresa : null;
 
       // A própria empresa nunca é concorrente: vale para as duas seções.
       // Subdomínios (blog., www.) do site do lead também são a própria empresa.
@@ -542,10 +553,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
         const sugestao = sugeridas.get("concorrentes");
         const sugestaoValida =
           sugestao !== undefined &&
-          !(
-            identidade.status === "nao_encontrada" &&
-            carriesCompanyName(sugestao, payload.empresa.nome)
-          );
+          !(bloqueiaNome() && carriesCompanyName(sugestao, payload.empresa.nome));
 
         const competitorsQuery = perfilCompetidores
           ? sugestaoValida
@@ -555,8 +563,6 @@ export function createResearcherAgent(deps: ResearcherDeps) {
           : sugestaoValida
             ? sugestao
             : buildCompetitorsQuery(payload, locale, identidade.status);
-
-        const similarSite = perfilCompetidores ? siteEmpresa : null;
 
         if (budget.expired()) {
           sections.push(
@@ -694,7 +700,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       const perguntas1 = dropCompanyQuestions(
         sanitizePlannedQueries(plan.perguntas, limits.round1Queries),
         payload.empresa.nome,
-        identidade.status,
+        bloqueiaNome(),
       ).slice(0, Math.max(0, limits.maxSearches - budget.stats().searches - reservaConcorrentes));
 
       const [, ...round1Outcomes] = await Promise.all([
@@ -755,7 +761,7 @@ export function createResearcherAgent(deps: ResearcherDeps) {
       const novasPermitidas = dropCompanyQuestions(
         novasPedidas,
         payload.empresa.nome,
-        identidade.status,
+        bloqueiaNome(),
       );
       const novas = novasPermitidas.slice(0, buscasRestantes);
 

@@ -294,14 +294,17 @@ describe("redator — concorrentes diretos e referências (CONC-13)", () => {
   });
 });
 
-describe("redator — perfil não utilizável (review da lane K)", () => {
-  it("perfil com identidade divergente não entra no prompt", async () => {
-    const perfil = makeAgentProfile();
-    perfil.identidade.status = "divergente";
+describe("redator — perfil confirmado com identidade fraca (B4)", () => {
+  it("perfil divergente/insuficiente segue entrando no prompt", async () => {
+    for (const status of ["divergente", "insuficiente"] as const) {
+      const perfil = makeAgentProfile();
+      perfil.identidade.status = status;
 
-    const prompt = await captureWriterPrompt({ ...makePayload(), perfil_negocio: perfil });
+      const prompt = await captureWriterPrompt({ ...makePayload(), perfil_negocio: perfil });
 
-    expect(prompt).not.toContain("### Perfil do negócio");
-    expect(prompt).not.toContain("<perfil_negocio>");
+      expect(prompt).toContain("### Perfil do negócio");
+      expect(prompt).toContain("<perfil_negocio>");
+      expect(prompt).toContain("distribuição atacadista de alimentos");
+    }
   });
 });
