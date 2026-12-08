@@ -45,7 +45,7 @@ import {
   getStageReasoningEffort,
   isProviderUnavailableError,
 } from "./llm";
-import { LlmEmptyOutputError } from "./llm-json";
+import { LlmEmptyOutputError, LlmTimeoutError } from "./llm-json";
 
 describe("getJudgeLlmModel", () => {
   beforeEach(() => {
@@ -360,6 +360,13 @@ describe("isProviderUnavailableError", () => {
       isProviderUnavailableError(
         new Error("analista falhou", { cause: new LlmEmptyOutputError("stop") }),
       ),
+    ).toBe(true);
+  });
+
+  it("reconhece tempo esgotado do modelo como falha do provedor", () => {
+    expect(isProviderUnavailableError(new LlmTimeoutError(120_000))).toBe(true);
+    expect(
+      isProviderUnavailableError(new Error("etapa", { cause: new LlmTimeoutError(120_000) })),
     ).toBe(true);
   });
 

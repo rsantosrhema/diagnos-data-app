@@ -1,11 +1,14 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   createAnalystAgent,
   postProcessCompetitors,
   AnalystError,
+  ANALYST_PRIMARY_TIMEOUT_MS,
   type GenerateObjectFn,
   type MarketResearchLike,
 } from "./analyst";
+import { LlmTimeoutError } from "./llm-json";
+import { isProviderUnavailableError } from "./llm";
 import { marketAnalysisSchema } from "./types";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
@@ -1095,5 +1098,58 @@ describe("review da lane K — dedup, própria empresa e regra regional", () => 
       expect(prompt).toContain("Relacione cada dor ao modelo de negócio");
       expect(prompt).toContain("autoridade sobre o modelo de negócio");
     }
+  });
+});
+
+describe("analista — teto de 120 s na tentativa primária (N1)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  async function analyserComGenerate(generate: ReturnType<typeof vi.fn>) {
+    const agent = createAnalystAgent({
+      llm: { modelId: "minimax/minimax-m4", doGenerate: vi.fn() } as never,
+      generate: generate as never,
+      skillLoader: vi.fn(() => "skill"),
+    });
+
+    return agent.run({ research: makeResearch(), payload: makePayload() }).catch((err: unknown) => err);
+  }
+
+  it("aborta a tentativa primária em 120 s e propaga erro de fallback", async () => {
+    vi.useFakeTimers();
+    const generate = vi.fn(
+      (opts: { abortSignal?: AbortSignal }) =>
+        new Promise<never>((_, reject) => {
+          opts.abortSignal?.addEventListener("abort", () =>
+            reject(Object.assign(new Error("aborted"), { name: "AbortError" })),
+          );
+        }),
+    );
+
+    const resultado = analyserComGenerate(generate);
+    await vi.advanceTimersByTimeAsync(ANALYST_PRIMARY_TIMEOUT_MS - 1);
+    expect(generate).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    const erro = await resultado;
+    expect(ANALYST_PRIMARY_TIMEOUT_MS).toBe(120_000);
+    expect(erro).toBeInstanceOf(AnalystError);
+    expect((erro as AnalystError).cause).toBeInstanceOf(LlmTimeoutError);
+    expect(isProviderUnavailableError(erro)).toBe(true);
+    expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("resposta boa antes do teto não sofre timeout e não deixa timer pendente", async () => {
+    vi.useFakeTimers();
+    const generate = vi.fn().mockResolvedValue({
+      text: JSON.stringify(ANALYSIS_OUTPUT),
+      finishReason: "stop",
+    });
+
+    const resultado = await analyserComGenerate(generate);
+
+    expect(resultado).toMatchObject({ resumo: ANALYSIS_OUTPUT.resumo });
+    expect(vi.getTimerCount()).toBe(0);
   });
 });

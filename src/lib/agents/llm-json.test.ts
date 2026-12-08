@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { z } from "zod";
 import type { LanguageModel } from "ai";
-import { extractJson, generateValidatedJson, LlmEmptyOutputError, LlmJsonError } from "./llm-json";
+import { extractJson, generateValidatedJson, LlmEmptyOutputError, LlmJsonError, LlmTimeoutError } from "./llm-json";
 
 const llm = {} as LanguageModel;
 const schema = z.object({ bullets: z.array(z.string()) }).strict();
@@ -172,5 +172,86 @@ describe("generateValidatedJson", () => {
     const options = generate.mock.calls[0][0];
     expect(options).not.toHaveProperty("reasoning");
     expect(options).not.toHaveProperty("abortSignal");
+  });
+});
+
+describe("timeout da tentativa primária (N1)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  function hangUntilAbort(rejectName = "AbortError") {
+    return vi.fn(
+      (opts: { abortSignal?: AbortSignal }) =>
+        new Promise<never>((_, reject) => {
+          opts.abortSignal?.addEventListener("abort", () =>
+            reject(Object.assign(new Error("aborted"), { name: rejectName })),
+          );
+        }),
+    );
+  }
+
+  it("aborta no teto com o abortSignal e lança LlmTimeoutError sem repetir", async () => {
+    vi.useFakeTimers();
+    const generate = hangUntilAbort();
+
+    const resultado = generateValidatedJson({
+      llm,
+      prompt: "p",
+      schema,
+      maxOutputTokens: 100,
+      generate: generate as never,
+      timeoutMs: 1_000,
+    }).catch((err: unknown) => err);
+
+    await vi.advanceTimersByTimeAsync(999);
+    expect(generate).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+
+    const erro = await resultado;
+    expect(erro).toBeInstanceOf(LlmTimeoutError);
+    expect((erro as Error).message).toContain("1000 ms");
+    expect((erro as Error).cause).toBeInstanceOf(Error);
+    expect(generate).toHaveBeenCalledTimes(1);
+    expect(generate.mock.calls[0][0].abortSignal?.aborted).toBe(true);
+  });
+
+  it("limpa o timer quando a resposta chega antes do teto", async () => {
+    vi.useFakeTimers();
+    const generate = fakeGenerate({ text: '{"bullets":[]}' });
+
+    await generateValidatedJson({
+      llm,
+      prompt: "p",
+      schema,
+      maxOutputTokens: 100,
+      generate,
+      timeoutMs: 1_000,
+    });
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("abort externo não vira timeout: o erro original sobe", async () => {
+    vi.useFakeTimers();
+    const generate = hangUntilAbort();
+    const controller = new AbortController();
+
+    const resultado = generateValidatedJson({
+      llm,
+      prompt: "p",
+      schema,
+      maxOutputTokens: 100,
+      generate: generate as never,
+      timeoutMs: 5_000,
+      abortSignal: controller.signal,
+    }).catch((err: unknown) => err);
+
+    controller.abort();
+    const erro = await resultado;
+
+    expect(erro).toBeInstanceOf(Error);
+    expect(erro).not.toBeInstanceOf(LlmTimeoutError);
+    expect(generate).toHaveBeenCalledTimes(1);
   });
 });
