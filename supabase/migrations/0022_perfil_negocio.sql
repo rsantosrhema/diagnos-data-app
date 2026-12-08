@@ -83,6 +83,14 @@ end $$;
 revoke all on function public.business_profile_begin_generation(uuid) from public, anon, authenticated;
 grant execute on function public.business_profile_begin_generation(uuid) to service_role;
 
+-- 5. Status do lead: corrige o defeito de 0008 (CHECK só tinha 'pendente','concluido').
+--    Lista = todos os valores que o código grava ou lê em src/ (grep em 2026-12-08):
+--    pendente (lead-repo.create), concluido (screen-service), analise_pendente (analysis-service),
+--    analisado e falha (lidos em admin-service ENQUEUEABLE_STATUSES). Esta feature não cria status de lead.
+alter table public.leads drop constraint if exists leads_status_check;
+alter table public.leads add constraint leads_status_check
+  check (status in ('pendente','concluido','analise_pendente','analisado','falha'));
+
 -- 4. Steps novos do log (preserva TODOS os steps atuais de 0021)
 alter table public.analysis_job_logs drop constraint if exists analysis_job_logs_step_check;
 alter table public.analysis_job_logs add constraint analysis_job_logs_step_check

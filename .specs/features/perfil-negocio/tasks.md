@@ -136,9 +136,9 @@ T15
 **Requirement**: PERF-31
 
 **Done when**:
-- [ ] Antes: `grep -rn "updateStatus(\|status: \"" src --include=*.ts` não mostra status de lead fora da lista (registrar no commit)
-- [ ] No Supabase local: `update leads set status = 'analise_pendente' where id = '<id>'` passa; `'xyz'` falha
-- [ ] Migration roda duas vezes seguidas sem erro
+- [x] Antes: `grep -rn "updateStatus(\|status: \"" src --include=*.ts` não mostra status de lead fora da lista (registrar no commit)
+- [x] No Supabase local: `update leads set status = 'analise_pendente' where id = '<id>'` passa; `'xyz'` falha
+- [x] Migration roda duas vezes seguidas sem erro
 
 **Tests**: none
 **Gate**: build
