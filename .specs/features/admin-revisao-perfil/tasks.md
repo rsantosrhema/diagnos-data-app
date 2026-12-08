@@ -305,7 +305,7 @@ T15
 - `value: null` com `segmento: "Varejo"` → `modelo_negocio` pré-selecionado `varejo_fisico`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
