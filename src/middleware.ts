@@ -11,6 +11,9 @@ const RATE_LIMITED_PATHS = [
   "/api/admin-proxy/dashboard",
   "/api/admin-proxy/analysis/reprocess",
   "/api/admin-proxy/analysis/cancel",
+  "/api/admin-proxy/business-profile/generate",
+  "/api/admin-proxy/business-profile/confirm",
+  "/api/admin-proxy/business-profile",
 ];
 
 const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
@@ -22,6 +25,9 @@ const RATE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
   "/api/admin-proxy/dashboard": { limit: 60, windowMs: 60 * 1000 },
   "/api/admin-proxy/analysis/reprocess": { limit: 10, windowMs: 60 * 1000 },
   "/api/admin-proxy/analysis/cancel": { limit: 10, windowMs: 60 * 1000 },
+  "/api/admin-proxy/business-profile/generate": { limit: 10, windowMs: 60 * 1000 },
+  "/api/admin-proxy/business-profile/confirm": { limit: 10, windowMs: 60 * 1000 },
+  "/api/admin-proxy/business-profile": { limit: 60, windowMs: 60 * 1000 },
 };
 
 export function middleware(req: NextRequest) {

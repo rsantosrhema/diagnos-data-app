@@ -87,3 +87,48 @@ describe("middleware rate limit (LOC-08)", () => {
     expect(localidades.status).not.toBe(429);
   });
 });
+
+const BUSINESS_GENERATE_LIMIT = 10;
+const BUSINESS_GENERIC_LIMIT = 60;
+const BUSINESS_LEAD_ID = "c0b1f2e3-4a5b-6c7d-8e9f-0a1b2c3d4e5f";
+
+function businessReq(path: string, ip = "203.0.113.30"): NextRequest {
+  return new NextRequest(`http://localhost${path}`, {
+    headers: { "x-real-ip": ip },
+  });
+}
+
+describe("middleware rate limit (REV-25)", () => {
+  beforeEach(() => resetAllRateLimits());
+
+  it("limita generate a 10 por minuto por IP", () => {
+    for (let i = 1; i <= BUSINESS_GENERATE_LIMIT; i++) {
+      const res = middleware(businessReq("/api/admin-proxy/business-profile/generate"));
+      expect(res.status).not.toBe(429);
+    }
+    const blocked = middleware(businessReq("/api/admin-proxy/business-profile/generate"));
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers.get("Retry-After")).toBeTruthy();
+  });
+
+  it("limita a leitura/edição do perfil a 60 por minuto por IP", () => {
+    const path = `/api/admin-proxy/business-profile/${BUSINESS_LEAD_ID}`;
+    for (let i = 1; i <= BUSINESS_GENERIC_LIMIT; i++) {
+      expect(middleware(businessReq(path)).status).not.toBe(429);
+    }
+    expect(middleware(businessReq(path)).status).toBe(429);
+  });
+
+  it("dá contadores próprios a generate e confirm", () => {
+    for (let i = 1; i <= BUSINESS_GENERATE_LIMIT; i++) {
+      middleware(businessReq("/api/admin-proxy/business-profile/generate"));
+    }
+    expect(
+      middleware(businessReq("/api/admin-proxy/business-profile/generate")).status,
+    ).toBe(429);
+
+    expect(
+      middleware(businessReq("/api/admin-proxy/business-profile/confirm")).status,
+    ).not.toBe(429);
+  });
+});

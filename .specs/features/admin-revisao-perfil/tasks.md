@@ -260,7 +260,7 @@ T15
 - 11ª chamada a `generate` no mesmo minuto e IP → 429; 61ª a `GET [leadId]` → 429; `confirm` tem contador próprio (10 de `generate` não bloqueiam `confirm`).
 
 **Done when**:
-- [ ] Proxies criados no mesmo commit; test cases passando
+- [x] Proxies criados no mesmo commit; test cases passando
 
 **Tests**: unit
 **Gate**: quick
