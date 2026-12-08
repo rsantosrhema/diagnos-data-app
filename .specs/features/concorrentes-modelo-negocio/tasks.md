@@ -81,7 +81,7 @@ T7
 - Seção `concorrentes_similares` válida.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

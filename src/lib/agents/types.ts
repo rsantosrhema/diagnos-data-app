@@ -33,7 +33,16 @@ export type ResearchResult = z.infer<typeof researchResultSchema>;
 
 export const researchSectionSchema = z
   .object({
-    key: z.enum(["segmento", "faturamento", "porte", "concorrentes", "mercado", "uso_dados", "indicadores"]),
+    key: z.enum([
+      "segmento",
+      "faturamento",
+      "porte",
+      "concorrentes",
+      "mercado",
+      "uso_dados",
+      "indicadores",
+      "concorrentes_similares",
+    ]),
     query: z.string(),
     results: z.array(researchResultSchema),
     status: z.enum(["ok", "erro"]),
@@ -185,6 +194,7 @@ export const marketAnalysisSchema = z
     resumo: z.string(),
     dores: z.array(analysisPainSchema),
     contexto_concorrentes: z.array(competitorContextSchema),
+    referencias_mercado: z.array(competitorContextSchema).max(4).optional(),
     posicionamento_setor: clampedOptionalString(500),
     oportunidade_principal: clampedOptionalString(300),
   })

@@ -255,6 +255,34 @@ describe("marketAnalysisSchema", () => {
     const verificado: MarketAnalysis = parsed;
     expect(verificado.dores).toHaveLength(1);
   });
+
+  it("aceita análise antiga sem referencias_mercado", () => {
+    const parsed = marketAnalysisSchema.safeParse(MARKET_ANALYSIS);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.referencias_mercado).toBeUndefined();
+  });
+
+  it("aceita 4 referências de mercado e recusa 5", () => {
+    const referencia = { nome: "Líder do setor", contexto: "Referência nacional" };
+    const quatro = Array.from({ length: 4 }, () => referencia);
+    expect(
+      marketAnalysisSchema.safeParse({ ...MARKET_ANALYSIS, referencias_mercado: quatro })
+        .success,
+    ).toBe(true);
+    expect(
+      marketAnalysisSchema.safeParse({
+        ...MARKET_ANALYSIS,
+        referencias_mercado: [...quatro, referencia],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("aceita a seção concorrentes_similares", () => {
+    expect(
+      researchSectionSchema.safeParse({ ...RESEARCH_SECTION, key: "concorrentes_similares" })
+        .success,
+    ).toBe(true);
+  });
 });
 
 describe("insightBulletSchema", () => {
