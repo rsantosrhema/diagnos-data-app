@@ -152,7 +152,7 @@ T8
 - `divergente`, `insuficiente` ou sem perfil → `null`.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
