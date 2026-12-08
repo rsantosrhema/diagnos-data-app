@@ -215,7 +215,7 @@ T15
 - `maxDuration` exportado = 90.
 
 **Done when**:
-- [ ] Test cases passando
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick
