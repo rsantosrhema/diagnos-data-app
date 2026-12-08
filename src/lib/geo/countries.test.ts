@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  CONFIRMED,
   COUNTRIES,
   DEFAULT_PAIS,
   IDIOMA_NOMES,
@@ -30,8 +31,8 @@ function codes(): string[] {
 }
 
 describe("COUNTRIES", () => {
-  it("tem pelo menos 60 países", () => {
-    expect(COUNTRIES.length).toBeGreaterThanOrEqual(60);
+  it("tem pelo menos 240 países (LOC-02)", () => {
+    expect(COUNTRIES.length).toBeGreaterThanOrEqual(240);
   });
 
   it("usa códigos ISO alfa-2 únicos em maiúsculas", () => {
@@ -40,6 +41,11 @@ describe("COUNTRIES", () => {
     for (const code of all) {
       expect(code).toMatch(/^[A-Z]{2}$/);
     }
+  });
+
+  it("expõe PAIS_CODES sem duplicatas", () => {
+    expect(PAIS_CODES.length).toBe(COUNTRIES.length);
+    expect(new Set(PAIS_CODES).size).toBe(PAIS_CODES.length);
   });
 
   it("começa no Brasil e ordena os demais pelo nome pt-BR", () => {
@@ -67,6 +73,44 @@ describe("COUNTRIES", () => {
   it("expõe PAIS_CODES na mesma ordem de COUNTRIES", () => {
     expect(PAIS_CODES).toEqual(codes());
     expect(DEFAULT_PAIS).toBe("BR");
+  });
+});
+
+describe("CONFIRMED", () => {
+  it("preserva nome e idioma dos 76 países curados (LOC-02)", () => {
+    expect(CONFIRMED).toHaveLength(76);
+    for (const confirmed of CONFIRMED) {
+      const country = getCountry(confirmed.code);
+      expect(country, confirmed.code).toBeDefined();
+      expect(country?.nome).toBe(confirmed.nome);
+      expect(country?.nomeEn).toBe(confirmed.nomeEn);
+      expect(country?.idioma).toBe(confirmed.idioma);
+    }
+  });
+
+  it("mantém os casos bilíngues e o Brasil", () => {
+    expect(getCountry("US")).toMatchObject({ nome: "Estados Unidos", idioma: "en" });
+    expect(getCountry("BE")).toMatchObject({ nome: "Bélgica", idioma: "nl" });
+    expect(getCountry("CH")).toMatchObject({ nome: "Suíça", idioma: "de" });
+    expect(getCountry("BR")).toMatchObject({ nome: "Brasil", idioma: "pt-BR" });
+  });
+});
+
+describe("países fora da lista confirmada", () => {
+  it("entram com nome em português e idioma principal (LOC-02)", () => {
+    expect(getCountry("JP")).toMatchObject({ nome: "Japão", nomeEn: "Japan", idioma: "ja" });
+    expect(getCountry("KR")).toMatchObject({ nome: "Coreia do Sul", idioma: "ko" });
+    expect(getCountry("NO")).toMatchObject({ nome: "Noruega", idioma: "nb" });
+  });
+
+  it("traduzem o nome para pt-BR e caem em inglês quando o idioma é desconhecido", () => {
+    expect(getCountry("PL")?.nome).toBe("Polônia");
+    expect(getCountry("AQ")).toMatchObject({ nome: "Antártida", idioma: "en" });
+  });
+
+  it("são buscáveis pelo nome em português", () => {
+    expect(searchCountries("japao").map((c) => c.code)).toContain("JP");
+    expect(searchCountries("japão")[0]?.code).toBe("JP");
   });
 });
 
@@ -114,6 +158,11 @@ describe("searchCountries", () => {
     for (const query of ["EUA", "us", "Estados", "usa", "United"]) {
       expect(searchCountries(query).map((c) => c.code)).toContain("US");
     }
+  });
+
+  it("devolve o país do apelido primeiro (LOC-02)", () => {
+    expect(searchCountries("eua")[0]?.code).toBe("US");
+    expect(searchCountries("japao")[0]?.code).toBe("JP");
   });
 
   it("devolve a lista inteira para query vazia", () => {

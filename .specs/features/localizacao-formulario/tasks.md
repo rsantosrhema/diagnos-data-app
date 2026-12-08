@@ -109,8 +109,8 @@ T18
 - `PAIS_CODES` sem duplicatas.
 
 **Done when**:
-- [ ] `scripts/generate-countries.mjs` e `src/lib/geo/countries-data.ts` no mesmo commit; rodar `npm run geo:countries` duas vezes não gera diff
-- [ ] Test cases passando
+- [x] `scripts/generate-countries.mjs` e `src/lib/geo/countries-data.ts` no mesmo commit; rodar `npm run geo:countries` duas vezes não gera diff
+- [x] Test cases passando
 
 **Tests**: unit
 **Gate**: quick

@@ -1,4 +1,8 @@
-const RAW = [
+import { GENERATED_COUNTRIES } from "./countries-data";
+
+// Países curados à mão: mantêm nome em português e idioma predominante
+// confirmados (AD-013). Servem de precedência para scripts/generate-countries.mjs.
+export const CONFIRMED = [
   { code: "BR", nome: "Brasil", nomeEn: "Brazil", idioma: "pt-BR" },
   { code: "AR", nome: "Argentina", nomeEn: "Argentina", idioma: "es" },
   { code: "BO", nome: "Bolívia", nomeEn: "Bolivia", idioma: "es" },
@@ -84,16 +88,18 @@ export interface Country {
   idioma: string;
 }
 
-export type PaisCode = (typeof RAW)[number]["code"];
+export type PaisCode = (typeof GENERATED_COUNTRIES)[number]["code"];
 
 export const DEFAULT_PAIS: PaisCode = "BR";
 
-const OTHERS = RAW.filter((country) => country.code !== DEFAULT_PAIS)
+const OTHERS = GENERATED_COUNTRIES.filter(
+  (country) => country.code !== DEFAULT_PAIS,
+)
   .map((country) => ({ ...country }))
   .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 
 export const COUNTRIES: readonly Country[] = [
-  { ...RAW.find((country) => country.code === DEFAULT_PAIS)! },
+  { ...GENERATED_COUNTRIES.find((country) => country.code === DEFAULT_PAIS)! },
   ...OTHERS,
 ];
 
@@ -152,6 +158,50 @@ export const IDIOMA_NOMES: Readonly<Record<string, string>> = {
   ur: "urdu",
   th: "tailandês",
   vi: "vietnamita",
+  af: "africânder",
+  am: "amárico",
+  az: "azerbaijano",
+  be: "bielorrusso",
+  bi: "bislamá",
+  bs: "bósnio",
+  ca: "catalão",
+  dv: "divehi",
+  dz: "dzongkha",
+  et: "estoniano",
+  fa: "persa",
+  fo: "feroês",
+  ga: "irlandês",
+  hi: "hindi",
+  hy: "armênio",
+  is: "islandês",
+  ka: "georgiano",
+  kk: "cazaque",
+  kl: "groenlandês",
+  km: "cambojano",
+  ky: "quirguiz",
+  lo: "laosiano",
+  lt: "lituano",
+  lv: "letão",
+  mk: "macedônio",
+  mn: "mongol",
+  mt: "maltês",
+  my: "birmanês",
+  ne: "nepalês",
+  no: "norueguês",
+  ps: "pachto",
+  pt: "português",
+  rw: "quiniaruanda",
+  si: "cingalês",
+  sl: "esloveno",
+  sm: "samoano",
+  so: "somali",
+  sq: "albanês",
+  sr: "sérvio",
+  sw: "suaíli",
+  tg: "tadjique",
+  ti: "tigrínia",
+  tk: "turcomeno",
+  uz: "usbeque",
 };
 
 export function idiomaNome(idioma: string): string {
