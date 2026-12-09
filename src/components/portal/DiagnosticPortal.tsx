@@ -97,7 +97,7 @@ export function DiagnosticPortal({
 
       <Toolbar>
         {isManager && data && (
-          <span className="hidden text-right text-xs text-ink/60 md:block">
+          <span className="hidden text-right text-xs text-ink/70 md:block">
             {data.lead.name}
           </span>
         )}
@@ -109,7 +109,7 @@ export function DiagnosticPortal({
       </Toolbar>
 
       <section className="rd-container pb-2 pt-14">
-        <p className="flex items-center gap-3 font-poppins text-sm font-medium text-ink/60">
+        <p className="flex items-center gap-3 font-poppins text-sm font-medium text-ink/70">
           <span className="h-0.5 w-4 bg-action" />
           Diagnóstico de maturidade de dados
         </p>
@@ -146,9 +146,9 @@ export function DiagnosticPortal({
                 ["Desequilíbrio", data.imbalance ? "Sim" : "Não", "Distância entre maior e menor nível"],
               ].map(([label, value, hint]) => (
                 <div key={label} className="border-ink/15 p-5 [&:not(:first-child)]:border-l">
-                  <p className="text-xs font-medium text-ink/60">{label}</p>
+                  <p className="text-xs font-medium text-ink/70">{label}</p>
                   <p className="mt-2 font-poppins text-lg font-semibold text-heading">{value}</p>
-                  <p className="mt-0.5 text-[11px] text-ink/60">{hint}</p>
+                  <p className="mt-0.5 text-[11px] text-ink/70">{hint}</p>
                 </div>
               ))}
             </div>

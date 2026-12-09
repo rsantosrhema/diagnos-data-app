@@ -48,7 +48,7 @@ export function InsightsBoard({ insights, onDimensaoFilter }: InsightsBoardProps
 
   if (insights.bullets.length === 0) {
     return (
-      <p className="rounded-3xl border border-ink/15 bg-white px-6 py-8 text-center font-inter text-sm text-ink/60">
+      <p className="rounded-3xl border border-ink/15 bg-white px-6 py-8 text-center font-inter text-sm text-ink/70">
         Sem insights de análise para exibir.
       </p>
     );

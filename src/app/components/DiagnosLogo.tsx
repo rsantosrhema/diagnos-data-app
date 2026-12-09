@@ -61,7 +61,7 @@ export function DiagnosLogo({ size = "md", className }: DiagnosLogoProps) {
         <span className={`font-poppins font-semibold tracking-[-0.032em] text-heading ${s.word}`}>
           Diagnos
         </span>
-        <span className={`font-inter font-medium text-ink/60 ${s.by}`}>by Rhema Data</span>
+        <span className={`font-inter font-medium text-ink/70 ${s.by}`}>by Rhema Data</span>
       </span>
     </span>
   );

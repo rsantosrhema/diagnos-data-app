@@ -433,7 +433,7 @@ function DashboardView({
             )}
           </div>
 
-          <div className="flex items-center justify-between px-6 pb-4 pt-3 text-xs font-medium text-ink/60">
+          <div className="flex items-center justify-between px-6 pb-4 pt-3 text-xs font-medium text-ink/70">
             <span className="tabular-nums">Total: {data?.rows.length ?? 0} clientes</span>
             <span>Atualizado às {lastUpdate}</span>
           </div>
@@ -482,7 +482,7 @@ function EmptyState() {
       <h3 className="font-poppins text-lg font-semibold text-heading">
         Nenhum cliente cadastrado
       </h3>
-      <p className="mt-2 max-w-sm font-inter text-sm leading-relaxed text-ink/60">
+      <p className="mt-2 max-w-sm font-inter text-sm leading-relaxed text-ink/70">
         Quando um lead se cadastrar e concluir o diagnóstico pelo site, ele
         aparece aqui para você gerar o relatório de análise.
       </p>
@@ -497,7 +497,7 @@ const ACTION_BUTTON_BASE =
 
 function actionButtonClass(disabled: boolean, tone: "primary" | "neutral"): string {
   if (disabled) {
-    return `${ACTION_BUTTON_BASE} cursor-not-allowed text-ink/60 opacity-40`;
+    return `${ACTION_BUTTON_BASE} cursor-not-allowed text-ink/70 opacity-40`;
   }
   const tones: Record<"primary" | "neutral", string> = {
     primary:

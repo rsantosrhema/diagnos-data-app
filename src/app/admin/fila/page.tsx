@@ -78,8 +78,8 @@ export default function AdminFilaPage() {
   const statusDot = (step: string) => {
     if (isLogErrorStep(step)) return "bg-error";
     if (["started", "researcher", "analyst", "writer", "judge", "arsenal"].includes(step)) return "bg-action";
-    if (["enqueued", "requeue", "research_retry"].includes(step)) return "bg-accent";
-    return "bg-ink/40";
+    if (["enqueued", "requeue", "research_retry"].includes(step)) return "bg-amber-600";
+    return "bg-emerald-700";
   };
 
   return (
@@ -109,7 +109,7 @@ export default function AdminFilaPage() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            {lastUpdate && <span className="text-xs text-ink/60">Atualizado às {lastUpdate}</span>}
+            {lastUpdate && <span className="text-xs text-ink/70">Atualizado às {lastUpdate}</span>}
             <button onClick={() => void loadData()} disabled={loading} className="rd-btn-ghost">
               <Icon name="refresh" size={13} /> {loading ? "Carregando..." : "Atualizar"}
             </button>
@@ -165,7 +165,7 @@ export default function AdminFilaPage() {
                             {r.errorMessage}
                           </span>
                         ) : (
-                          <span className="text-xs text-ink/60">—</span>
+                          <span className="text-xs text-ink/70">—</span>
                         )}
                       </td>
                       <td className="px-6 py-3.5">
@@ -225,7 +225,7 @@ export default function AdminFilaPage() {
                       </p>
                     )}
                   </div>
-                  <span className="ml-auto shrink-0 text-xs tabular-nums text-ink/60">
+                  <span className="ml-auto shrink-0 text-xs tabular-nums text-ink/70">
                     {formatTime(log.createdAt)}
                     {log.durationMs != null && ` · ${formatDuration(Math.round(log.durationMs / 1000))}`}
                   </span>

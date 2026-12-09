@@ -14,7 +14,7 @@ function hostnameOf(url: string): string {
 export function SourcesList({ sources }: { sources: PortalSource[] }) {
   if (sources.length === 0) {
     return (
-      <p className="rounded-3xl border border-ink/15 bg-white px-6 py-8 text-center font-inter text-sm text-ink/60">
+      <p className="rounded-3xl border border-ink/15 bg-white px-6 py-8 text-center font-inter text-sm text-ink/70">
         Sem fontes de mercado para exibir.
       </p>
     );
@@ -35,7 +35,7 @@ export function SourcesList({ sources }: { sources: PortalSource[] }) {
           >
             {source.titulo ?? hostnameOf(source.url)}
           </a>
-          <p className="mt-0.5 truncate font-mono text-[11px] text-ink/60">{source.url}</p>
+          <p className="mt-0.5 truncate font-mono text-[11px] text-ink/70">{source.url}</p>
         </li>
       ))}
     </ul>

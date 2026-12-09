@@ -23,7 +23,7 @@ export function StageHero({ stage, score }: StageHeroProps) {
       className="rounded-3xl border border-ink/15 bg-white p-8 md:p-10"
       aria-label="Estágio de maturidade"
     >
-      <p className="font-poppins text-sm font-medium text-ink/60">
+      <p className="font-poppins text-sm font-medium text-ink/70">
         {INDEX_LABEL}
       </p>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
@@ -36,10 +36,10 @@ export function StageHero({ stage, score }: StageHeroProps) {
           <p className="font-poppins text-2xl font-semibold tabular-nums text-action">
             {formatScore(score.valor)}
           </p>
-          <p className="font-inter text-xs text-ink/60">Score final</p>
+          <p className="font-inter text-xs text-ink/70">Score final</p>
         </div>
       </div>
-      <p className="mt-2 font-inter text-sm text-ink/60">{rangeText(stage.range)}</p>
+      <p className="mt-2 font-inter text-sm text-ink/70">{rangeText(stage.range)}</p>
       <p className="mt-4 max-w-2xl font-inter text-base leading-relaxed text-ink/70">
         {stage.descricaoExecutiva}
       </p>

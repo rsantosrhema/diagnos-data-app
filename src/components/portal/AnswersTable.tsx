@@ -50,7 +50,7 @@ export function AnswersTable({
         <h2 className="font-poppins text-lg font-semibold text-heading">
           Respostas do diagnóstico
         </h2>
-        <span className="font-mono text-[11px] text-ink/60">
+        <span className="font-mono text-[11px] text-ink/70">
           {dimensions.length} dimensões
         </span>
       </div>
@@ -59,19 +59,19 @@ export function AnswersTable({
         <table className="w-full min-w-[860px] border-collapse text-left">
           <thead>
             <tr className="bg-bg-surface">
-              <th className="w-[210px] px-6 py-3 font-poppins text-xs font-medium text-ink/60">
+              <th className="w-[210px] px-6 py-3 font-poppins text-xs font-medium text-ink/70">
                 Dimensão
               </th>
-              <th className="px-4 py-3 font-poppins text-xs font-medium text-ink/60">
+              <th className="px-4 py-3 font-poppins text-xs font-medium text-ink/70">
                 Pergunta
               </th>
-              <th className="px-4 py-3 font-poppins text-xs font-medium text-ink/60">
+              <th className="px-4 py-3 font-poppins text-xs font-medium text-ink/70">
                 Resposta
               </th>
-              <th className="w-[150px] px-4 py-3 text-right font-poppins text-xs font-medium text-ink/60">
+              <th className="w-[150px] px-4 py-3 text-right font-poppins text-xs font-medium text-ink/70">
                 Peso no setor
               </th>
-              <th className="w-[110px] px-6 py-3 text-right font-poppins text-xs font-medium text-ink/60">
+              <th className="w-[110px] px-6 py-3 text-right font-poppins text-xs font-medium text-ink/70">
                 Nível
               </th>
             </tr>
@@ -88,7 +88,7 @@ export function AnswersTable({
                   <span className="block font-poppins text-sm font-semibold text-heading">
                     {dim.name}
                   </span>
-                  <span className="mt-0.5 block font-inter text-[11px] text-ink/60">
+                  <span className="mt-0.5 block font-inter text-[11px] text-ink/70">
                     {dim.areaDmbok}
                   </span>
                 </td>

@@ -550,7 +550,7 @@ export default function BusinessProfileReviewPage() {
                 Corrija as informações usadas como fonte do perfil e regere com os novos dados.
               </p>
               {data.entradasEditadasEm && (
-                <p className="mt-2 text-xs text-ink/60">
+                <p className="mt-2 text-xs text-ink/70">
                   Corrigido por {data.entradasEditadasPorEmail ?? "gerente"} em{" "}
                   {new Date(data.entradasEditadasEm).toLocaleString("pt-BR")}.
                 </p>
@@ -755,7 +755,7 @@ export default function BusinessProfileReviewPage() {
         )}
 
         {data?.confirmadoEm && (
-          <p className="mt-4 text-xs text-ink/60">
+          <p className="mt-4 text-xs text-ink/70">
             Perfil confirmado em {new Date(data.confirmadoEm).toLocaleString("pt-BR")}
             {data.confirmadoPorEmail ? ` por ${data.confirmadoPorEmail}` : ""}.
           </p>

@@ -69,7 +69,7 @@ export function CompetitorsGrid({
   referencias: PortalCompetitor[];
 }) {
   if (diretos.length === 0 && referencias.length === 0) {
-    return <p className="font-inter text-sm text-ink/60">{EMPTY_MESSAGE}</p>;
+    return <p className="font-inter text-sm text-ink/70">{EMPTY_MESSAGE}</p>;
   }
 
   return (

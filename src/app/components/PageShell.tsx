@@ -42,7 +42,7 @@ export function SiteFooter() {
           </Link>
         </p>
       </div>
-      <p className="mt-4 text-xs text-ink/60">
+      <p className="mt-4 text-xs text-ink/70">
         Localidades: IBGE e{" "}
         <a
           href="https://github.com/dr5hn/countries-states-cities-database"

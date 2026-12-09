@@ -41,7 +41,7 @@ function ReportSheet({ children }: { children: ReactNode }) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1 sm:mb-4">
         <div className="flex min-w-0 items-center gap-3">
           <DiagnosLogo size="sm" />
-          <span className="hidden truncate font-inter text-xs text-ink/60 sm:inline">
+          <span className="hidden truncate font-inter text-xs text-ink/70 sm:inline">
             Relatório de maturidade · {REPORT_PREVIEW.empresa}
           </span>
         </div>
@@ -61,7 +61,7 @@ function Block({ index, visual }: { index: number; visual: ReactNode }) {
         <ReportSheet>{visual}</ReportSheet>
       </div>
       <div className={`lg:col-span-5 ${reversed ? "lg:order-1" : ""}`}>
-        <p className="font-poppins text-sm font-medium tracking-[-0.032em] text-ink/50">
+        <p className="font-poppins text-sm font-medium tracking-[-0.032em] text-ink/70">
           {String(index + 1).padStart(2, "0")}
         </p>
         <h3 className="mt-2 text-[1.75rem] leading-[1.15] text-heading">{block.title}</h3>

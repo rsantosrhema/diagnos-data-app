@@ -26,7 +26,7 @@ export function DiagnosticBadge({ hasDiagnostic }: { hasDiagnostic: boolean }) {
 
 export function AnalysisBadge({ status }: { status: AnalysisStatus }) {
   if (!status) {
-    return <span className="text-xs text-ink/60">—</span>;
+    return <span className="text-xs text-ink/70">—</span>;
   }
 
   const map: Record<Exclude<AnalysisStatus, null>, string> = {

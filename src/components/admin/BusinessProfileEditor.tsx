@@ -163,7 +163,7 @@ function ListEditor({
       >
         Adicionar
       </button>
-      <p className="mt-1 text-xs text-ink/60">{items.length} de {max}</p>
+      <p className="mt-1 text-xs text-ink/70">{items.length} de {max}</p>
       {error && (
         <p role="alert" className="mt-1 text-xs text-error">{error}</p>
       )}

@@ -422,7 +422,7 @@ export default function HomePage() {
             <h2 id="como-funciona-titulo" className="text-[2.25rem] leading-[1.05] text-heading sm:text-5xl">
               Como funciona
             </h2>
-            <p className="text-sm text-ink/60">Sem custo para começar</p>
+            <p className="text-sm text-ink/70">Sem custo para começar</p>
           </div>
           <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
             {[
@@ -431,7 +431,7 @@ export default function HomePage() {
               ["03", "Receba o relatório", "Nosso time comercial analisa seu diagnóstico e envia um relatório detalhado com scores, recomendações e plano de ação."],
             ].map(([n, title, desc]) => (
               <li key={n} className="border-t border-ink/15 pt-6">
-                <p className="font-poppins text-sm font-medium tracking-[-0.032em] text-ink/50">{n}</p>
+                <p className="font-poppins text-sm font-medium tracking-[-0.032em] text-ink/70">{n}</p>
                 <h3 className="mt-3 text-xl text-heading">{title}</h3>
                 <p className="mt-3 max-w-[40ch] text-base leading-relaxed text-ink/75">{desc}</p>
               </li>

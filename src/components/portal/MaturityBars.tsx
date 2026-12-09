@@ -39,7 +39,7 @@ export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsP
         <h3 className="font-poppins text-sm font-semibold text-heading">
           Nível por dimensão
         </h3>
-        <span className="flex items-center gap-1.5 font-inter text-xs text-ink/60">
+        <span className="flex items-center gap-1.5 font-inter text-xs text-ink/70">
           <span
             aria-hidden
             className="inline-block h-2.5 w-2.5 rounded-full"
@@ -49,7 +49,7 @@ export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsP
         </span>
       </div>
 
-      <p className="mb-4 font-inter text-[11px] leading-relaxed text-ink/60">
+      <p className="mb-4 font-inter text-[11px] leading-relaxed text-ink/70">
         {SCALE_LEGEND}
       </p>
 
@@ -60,7 +60,7 @@ export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsP
         >
           {[5, 4, 3, 2, 1].map((lvl) => (
             <div key={lvl} className="flex items-center gap-1.5">
-              <span className="w-3 text-right font-mono text-[10px] tabular-nums text-ink/60">
+              <span className="w-3 text-right font-mono text-[10px] tabular-nums text-ink/70">
                 {lvl}
               </span>
               <span className="h-px flex-1 bg-ink/10" />

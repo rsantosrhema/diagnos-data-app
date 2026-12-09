@@ -56,7 +56,7 @@ export default function BrandKitPage() {
                     {color.token}
                   </p>
                   <p className="mt-1 font-inter text-xs tabular-nums text-ink/70">{color.hex}</p>
-                  <p className="mt-1 font-inter text-xs text-ink/60">{color.role}</p>
+                  <p className="mt-1 font-inter text-xs text-ink/70">{color.role}</p>
                 </div>
               </li>
             ))}

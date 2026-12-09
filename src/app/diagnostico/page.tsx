@@ -351,7 +351,7 @@ export default function DiagnosticoPage() {
             <label htmlFor={profQ.id} className="rd-label">{profQ.pergunta}</label>
             <select
               id={profQ.id}
-              className={`rd-input h-[52px] font-medium ${errors[`prof_${profQ.id}`] ? "error" : ""} ${form.profile[profQ.id] ? "" : "text-ink/60"}`}
+              className={`rd-input h-[52px] font-medium ${errors[`prof_${profQ.id}`] ? "error" : ""} ${form.profile[profQ.id] ? "" : "text-ink/70"}`}
               value={form.profile[profQ.id] || ""}
               onChange={(e) => updateProfile(profQ.id, e.target.value)}
             >
@@ -377,7 +377,7 @@ export default function DiagnosticoPage() {
             placeholder="Ex.: Fabricamos embalagens plásticas para indústrias de alimentos do interior de São Paulo."
             onChange={(e) => update("businessDescription", e.target.value)}
           />
-          <p className="mt-1 text-right text-xs text-ink/60">
+          <p className="mt-1 text-right text-xs text-ink/70">
             {form.businessDescription.length}/{DESCRIPTION_MAX}
           </p>
           {errorText(errors.businessDescription)}
@@ -460,7 +460,7 @@ export default function DiagnosticoPage() {
             </button>
           );
         })}
-        <p className="flex items-center gap-2 pt-3 text-xs text-ink/60">
+        <p className="flex items-center gap-2 pt-3 text-xs text-ink/70">
           <Icon name="info" size={14} />
           Pergunta não pontuada: entra como gancho comercial e qualificação de dor, não no cálculo de maturidade.
         </p>
@@ -505,7 +505,7 @@ export default function DiagnosticoPage() {
           </span>
         </div>
         <div className="hidden h-2 w-40 items-end border-b border-ink/15 sm:flex" aria-hidden="true">
-          <div className="h-0.5 bg-action" style={{ width: `${progress}%` }} />
+          <div className="h-px bg-action" style={{ width: `${progress}%` }} />
         </div>
       </Toolbar>
 
