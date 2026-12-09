@@ -151,8 +151,15 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
           const target = (plotHeight * Math.min(5, Math.max(1, lv[i] ?? 1))) / 5;
           ctx.globalAlpha = reveal;
           ctx.fillStyle = accentColor;
-          ctx.font = `600 10px ${bodyFont}`;
-          ctx.fillText("maior risco", cx, base - target - 12);
+          if (compact) {
+            // Coluna estreita: um ponto no lugar do texto, para não invadir as vizinhas
+            ctx.beginPath();
+            ctx.arc(cx, base - target - 10, 3, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.font = `600 10px ${bodyFont}`;
+            ctx.fillText("maior risco", cx, base - target - 12);
+          }
         }
 
         if (!compact) {

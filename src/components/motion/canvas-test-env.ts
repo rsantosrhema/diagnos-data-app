@@ -11,6 +11,7 @@ export function fakeContext() {
     fillText: vi.fn(),
     fillRect: vi.fn(),
     beginPath: vi.fn(),
+    arc: vi.fn(),
     roundRect: vi.fn(),
     fill: vi.fn(),
     setTransform: vi.fn(),

@@ -268,7 +268,7 @@ export default function HomePage() {
       <section className="relative overflow-hidden">
         <div
           style={rise(1)}
-          className="hero-fade pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,black_28%,transparent_52%)]"
+          className="hero-fade pointer-events-none absolute inset-x-0 top-0 h-[420px] [mask-image:linear-gradient(to_bottom,black,black_40%,transparent)] lg:h-[440px]"
         >
           <HeroBackdrop className="h-full w-full" />
         </div>
