@@ -878,8 +878,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `src/app/brandkit/page.test.tsx`: logo e os hex de DS-01 presentes
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Novo `src/app/brandkit/page.test.tsx`: logo e os hex de DS-01 presentes
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
