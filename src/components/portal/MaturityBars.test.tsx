@@ -64,6 +64,8 @@ describe("MaturityBars", () => {
     }
     const solid = bars.filter((bar) => bar.getAttribute("style")?.includes("var(--color-primary)"));
     expect(solid.length).toBe(DIMS.length - 1);
+    const risk = bars.filter((bar) => bar.getAttribute("style")?.includes("var(--color-error)"));
+    expect(risk).toHaveLength(1);
   });
 
   it("não usa sombra nem hex fora do brand kit (PORT-01)", () => {

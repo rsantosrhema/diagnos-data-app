@@ -1641,8 +1641,8 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58 → T59
 
 **Done when**:
 
-- [ ] Teste afirma a cor literal da barra de risco
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste afirma a cor literal da barra de risco
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
