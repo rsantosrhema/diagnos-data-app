@@ -1,6 +1,6 @@
 # Evidências visuais — landing-redesign
 
-Capturadas em 2026-12-09 com Chrome headless (DevTools Protocol, emulação de dispositivo) contra `npm run dev` em `http://localhost:3010`, HEAD `cbcf61d`.
+Capturadas em 2026-12-09 com Chrome headless (DevTools Protocol, emulação de dispositivo) contra `npm run dev` em `http://localhost:3010`, HEAD `5ee756f`.
 
 | Arquivo | Tela | Viewport | Observação |
 | --- | --- | --- | --- |
@@ -11,6 +11,8 @@ Capturadas em 2026-12-09 com Chrome headless (DevTools Protocol, emulação de d
 | `landing-390.png` | `/` | 390×844 | Celular, botão do menu compacto |
 | `landing-390-full.png` | `/` inteira | 390, página toda | Movimento reduzido; sem o sumário lateral da prévia (só a partir de 1024px, PREV-10) |
 | `landing-360-reduced.png` | `/` | 360×800 | Movimento reduzido |
+| `landing-390-menu-aberto.png` | `/` com o menu aberto | 390×844 | Menu hambúrguer com os 3 links (NAV-03); onda com 01–10 e legenda em texto (HERO-12) |
+| `landing-820.png` | `/` | 820×900 | Botão de menu abaixo de 1024px (NAV-03); legenda de 9–11px numa linha e "maior risco" dentro da coluna (HERO-11, HERO-14) |
 | `wizard-1280-perfil.png` | `/diagnostico` etapa de perfil | 1280×800 | Lead fictício no `sessionStorage` |
 | `wizard-390-perfil.png` | `/diagnostico` etapa de perfil | 390×844 | |
 | `wizard-360-perfil.png` | `/diagnostico` etapa de perfil | 360×800 | |
