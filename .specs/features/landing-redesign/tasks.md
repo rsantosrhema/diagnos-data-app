@@ -774,8 +774,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Testes existentes da página (se houver) verdes; senão novo teste de render com fetch mockado mostrando a logo
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Testes existentes da página (se houver) verdes; senão novo teste de render com fetch mockado mostrando a logo
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
