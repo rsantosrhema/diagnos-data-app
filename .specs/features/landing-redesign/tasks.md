@@ -1422,8 +1422,8 @@ T45 → T46 → T47 → T48 → T49 → T50
 
 **Done when**:
 
-- [ ] Teste novo passa e falha se o rótulo antigo voltar ao `StageHero`
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Teste novo passa e falha se o rótulo antigo voltar ao `StageHero`
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full

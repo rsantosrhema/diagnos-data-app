@@ -441,4 +441,12 @@ describe("DiagnosticPortal", () => {
     expect(container.innerHTML).not.toContain("shadow-");
     expect(container.innerHTML).not.toContain("rd-eyebrow");
   });
+
+  it("cita o DAMA-DMBOK uma única vez no relatório do cliente, na nota metodológica (PORT-06)", () => {
+    const { container } = render(<DiagnosticPortal data={portalData()} mode="public" />);
+    const text = container.textContent ?? "";
+    expect(text.match(/DAMA-DMBOK/g)).toHaveLength(1);
+    const note = screen.getByText(METHOD_NOTE);
+    expect(note.textContent).toContain("DAMA-DMBOK");
+  });
 });
