@@ -162,6 +162,7 @@ export function RadarSpider({ dimensions }: { dimensions: RadarDimension[] }) {
         aria-label="Radar de maturidade por dimensão"
       >
         <defs>
+          {/* Id fixo: cada página tem um único radar (portal ou prévia da landing). Duas instâncias exigiriam useId. */}
           <linearGradient id="radar-fill-gradient" x1="0" y1="1" x2="1" y2="0">
             <stop offset="0" stopColor="#3B1F6B" />
             <stop offset="1" stopColor="#9682BD" />

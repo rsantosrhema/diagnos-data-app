@@ -60,7 +60,7 @@ export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsP
         >
           {[5, 4, 3, 2, 1].map((lvl) => (
             <div key={lvl} className="flex items-center gap-1.5">
-              <span className="w-3 text-right font-mono text-[10px] tabular-nums text-ink/40">
+              <span className="w-3 text-right font-mono text-[10px] tabular-nums text-ink/60">
                 {lvl}
               </span>
               <span className="h-px flex-1 bg-ink/10" />
