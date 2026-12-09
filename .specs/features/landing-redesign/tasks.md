@@ -1615,8 +1615,8 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58 → T59
 
 **Done when**:
 
-- [ ] Teste falha com `MAX_ALPHA` 0.4
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste falha com `MAX_ALPHA` 0.4
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

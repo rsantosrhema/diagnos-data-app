@@ -16,10 +16,15 @@ describe("HeroBackdrop", () => {
   it("nunca desenha algarismos acima de 15% de opacidade (HERO-02)", () => {
     const env = installCanvasEnv({ reduce: true });
     const alphas: number[] = [];
+    const barAlphas: number[] = [];
     env.ctx!.fillText.mockImplementation(() => alphas.push(env.ctx!.globalAlpha));
+    env.ctx!.fill.mockImplementation(() => barAlphas.push(env.ctx!.globalAlpha));
     render(<HeroBackdrop />);
     expect(alphas.length).toBeGreaterThan(0);
     expect(Math.max(...alphas)).toBeLessThanOrEqual(0.15);
+    // as barras curtas que a faixa forma também ficam abaixo de 15%
+    expect(barAlphas.length).toBeGreaterThan(0);
+    expect(Math.max(...barAlphas)).toBeLessThanOrEqual(0.15);
   });
 
   it("com movimento reduzido desenha um quadro e não anima (HERO-05)", () => {
