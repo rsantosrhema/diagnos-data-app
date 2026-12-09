@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PREVIEW_BLOCKS, ReportPreview } from "./ReportPreview";
+import { REPORT_PREVIEW } from "@/lib/report-preview/fixture";
+import { PREVIEW_SECTIONS, ReportPreview } from "./ReportPreview";
+
+const ORDER = [
+  "Indicadores e estágio",
+  "Maturidade por dimensão",
+  "Respostas por dimensão",
+  "Concorrentes e referências do setor",
+  "Insights de melhoria priorizados",
+];
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -18,51 +27,42 @@ describe("ReportPreview", () => {
     const { container } = renderPreview();
     const section = container.querySelector("section#relatorio");
     expect(section).not.toBeNull();
-    const titleId = section!.getAttribute("aria-labelledby");
-    expect(document.getElementById(titleId ?? "")?.tagName).toBe("H2");
-    expect(document.getElementById(titleId ?? "")?.textContent).toBe("O que você recebe");
     expect(screen.getByRole("region", { name: "O que você recebe" })).toBe(section);
+    expect(document.getElementById("relatorio-titulo")?.tagName).toBe("H2");
   });
 
-  it("mostra os quatro blocos na ordem da spec (PREV-02)", () => {
+  it("mostra as cinco seções na ordem do relatório do cliente, numeradas (PREV-02)", () => {
     renderPreview();
-    const titles = screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    const blockTitles = titles.filter((title) =>
-      [
-        "Maturidade em 10 dimensões",
-        "Insights de melhoria priorizados",
-        "Análise de concorrentes",
-        "Posicionamento no setor",
-      ].includes(title ?? ""),
+    const titles = PREVIEW_SECTIONS.map((s) => document.getElementById(`${s.id}-titulo`)?.textContent);
+    expect(titles).toEqual(ORDER);
+    const numbers = PREVIEW_SECTIONS.map((s) =>
+      document.getElementById(s.id)?.querySelector("p")?.textContent,
     );
-    expect(blockTitles).toEqual([
-      "Maturidade em 10 dimensões",
-      "Insights de melhoria priorizados",
-      "Análise de concorrentes",
-      "Posicionamento no setor",
-    ]);
+    expect(numbers).toEqual(["01", "02", "03", "04", "05"]);
   });
 
-  it("cada bloco explica o que significa em até 45 palavras (PREV-03)", () => {
+  it("cada seção explica o que significa em até 45 palavras (PREV-03)", () => {
     renderPreview();
-    expect(screen.getAllByText("O que isso significa")).toHaveLength(4);
-    for (const block of PREVIEW_BLOCKS) {
-      expect(screen.getByText(block.meaning)).toBeTruthy();
-      expect(block.meaning.split(/\s+/).length).toBeLessThanOrEqual(45);
+    expect(screen.getAllByText("O que isso significa")).toHaveLength(5);
+    for (const section of PREVIEW_SECTIONS) {
+      expect(screen.getByText(section.meaning)).toBeTruthy();
+      expect(section.meaning.split(/\s+/).length).toBeLessThanOrEqual(45);
     }
   });
 
-  it("usa os componentes reais do portal com os dados fictícios (PREV-03)", () => {
+  it("usa os mesmos componentes do relatório com os dados fictícios (PREV-03)", () => {
     renderPreview();
+    expect(screen.getByText("Dimensões em risco")).toBeTruthy();
+    expect(screen.getAllByText("Estruturado").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Qualidade de Dados").length).toBeGreaterThan(0);
-    expect(screen.getByText("Um número só para o faturamento")).toBeTruthy();
     expect(screen.getByText("Concorrente A")).toBeTruthy();
     expect(screen.getByText("Referência do setor")).toBeTruthy();
+    expect(screen.getByText("Um número só para o faturamento")).toBeTruthy();
   });
 
-  it("marca os quatro blocos como Exemplo ilustrativo (PREV-04)", () => {
+  it("marca as cinco seções como Exemplo ilustrativo (PREV-04)", () => {
     renderPreview();
-    expect(screen.getAllByText("Exemplo ilustrativo")).toHaveLength(4);
+    expect(screen.getAllByText("Exemplo ilustrativo")).toHaveLength(5);
   });
 
   it("não faz nenhuma requisição de rede (PREV-05)", () => {
@@ -80,5 +80,27 @@ describe("ReportPreview", () => {
     fireEvent.click(screen.getByRole("button", { name: "Fazer meu diagnóstico" }));
     expect(document.activeElement).toBe(field);
     field.remove();
+  });
+
+  it("cada seção entra com Reveal (PREV-07)", () => {
+    const { container } = renderPreview();
+    const revealed = PREVIEW_SECTIONS.filter((s) =>
+      document.getElementById(s.id)?.parentElement?.classList.contains("reveal"),
+    );
+    expect(revealed).toHaveLength(5);
+    expect(container.querySelectorAll(".reveal").length).toBeGreaterThanOrEqual(5);
+  });
+
+  it("tem um sumário com as cinco seções ligadas às âncoras (PREV-10)", () => {
+    renderPreview();
+    const nav = screen.getByRole("navigation", { name: "Seções do relatório" });
+    const links = Array.from(nav.querySelectorAll("a"));
+    expect(links.map((a) => a.getAttribute("href"))).toEqual(PREVIEW_SECTIONS.map((s) => `#${s.id}`));
+    expect(links.map((a) => a.textContent?.replace(/^\d{2}/, ""))).toEqual(ORDER);
+  });
+
+  it("não mostra o texto de posicionamento setorial, que o relatório do cliente não exibe (PREV-11)", () => {
+    renderPreview();
+    expect(screen.queryByText(REPORT_PREVIEW.analysis!.posicionamento_setor!)).toBeNull();
   });
 });

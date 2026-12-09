@@ -1177,8 +1177,8 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Teste: 5 títulos na ordem, números 01–05, 5 etiquetas, ≥ 5 `.reveal`, índice com 5 links para âncoras, ausência do texto de posicionamento, CTA foca `#name`, sem `fetch`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: 5 títulos na ordem, números 01–05, 5 etiquetas, ≥ 5 `.reveal`, índice com 5 links para âncoras, ausência do texto de posicionamento, CTA foca `#name`, sem `fetch`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
