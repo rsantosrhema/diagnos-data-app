@@ -47,4 +47,20 @@ describe("HeroBackdrop", () => {
     expect(container.querySelector("canvas")).not.toBeNull();
     expect(env.raf).not.toHaveBeenCalled();
   });
+
+  it("pausa quando a aba fica oculta e não pede novo quadro (HERO-09)", () => {
+    const env = installCanvasEnv({ reduce: false });
+    render(<HeroBackdrop />);
+    expect(env.raf).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    try {
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(env.caf).toHaveBeenCalledWith(7);
+      expect(env.raf).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(document, "hidden", { value: false, configurable: true });
+    }
+  });
 });

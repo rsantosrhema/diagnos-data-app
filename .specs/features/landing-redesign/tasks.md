@@ -1232,8 +1232,8 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Teste novo passa e falha se `!document.hidden` for removido
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste novo passa e falha se `!document.hidden` for removido
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
