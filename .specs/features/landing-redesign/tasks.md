@@ -957,8 +957,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] AD-035 presente e `validate_state.py` sem erro estrutural
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] AD-035 presente e `validate_state.py` sem erro estrutural
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: none
 **Gate**: build
