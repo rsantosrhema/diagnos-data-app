@@ -172,7 +172,7 @@ On the integration worktree, after merging all lanes:
 1. Open the PR from `feat/<slug>` into `dev` with `/pr`. The body lists migrations, new env vars, and what was tested.
 2. The owner merges into `dev`; when the owner explicitly authorizes, the orchestrator may merge the PR. Review findings are fixed before the merge.
 3. Update `.specs/STATE.md` and ADRs, remove lane worktrees (`git worktree remove`), close leftover terminals.
-4. Tell the owner the change is in `dev` and how to test it locally on the `dev` branch. Promotion to `main` (production) is the owner's call; the owner deploys it after applying migrations to production.
+4. Tell the owner the change is in `dev` and how to test it locally on the `dev` branch. Promotion to `main` (production) is the owner's call; apply migrations to production before the merge, then confirm the Coolify deployment triggered by the webhook.
 
 ---
 

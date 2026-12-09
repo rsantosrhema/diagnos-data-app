@@ -465,13 +465,13 @@ A task is done when:
 | | Branch | Where it runs | Deploy |
 | --- | --- | --- | --- |
 | **dev** (integration) | `dev` | Locally, on each developer's machine (`npm run dev` + Docker Supabase) | No hosted environment |
-| **prod** | `main` | https://diagnosdata.rhemadata.com (Coolify) | Manual, by the owner (Coolify deploy) |
+| **prod** | `main` | https://diagnosdata.rhemadata.com (Coolify) | Automático via webhook no push/merge para `main`; confirme o deployment no Coolify |
 
 ### 13.1 Rules
 
 - All work (feature, fix, refactor, migration, docs) branches from `origin/dev` as `feat/<slug>` or `fix/<slug>`, and is merged into `dev` through a PR with base `dev` (`/pr`).
 - Before calling a change done, test it locally against the Docker Supabase (gate + smoke).
-- `dev` → `main` is a separate promotion PR, opened and merged only when the owner asks. Merging to `main` does not deploy by itself; the owner triggers the deploy in Coolify.
+- `dev` → `main` is a separate promotion PR, opened and merged only when the owner asks. Merging to `main` triggers the Coolify deployment via GitHub webhook; confirm the deployment finished before calling it published.
 - **Never** commit, push, merge or force-push to `main`. Never open a PR with base `main` on your own initiative.
 - **Never** deploy, restart, roll back or change env vars on the prod Coolify app, or run SQL/migrations on the prod database, without explicit instruction in the current conversation.
 - Migrations must apply on an empty database, are applied to the local Supabase first, and to production only as part of a promotion the owner asked for — **before** `main` is deployed to production.
