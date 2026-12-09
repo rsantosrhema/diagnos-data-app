@@ -9,9 +9,9 @@ const EMPTY_MESSAGE = "Sem concorrentes mapeados para este diagnóstico.";
 
 function CompetitorCard({ competitor }: { competitor: PortalCompetitor }) {
   return (
-    <article className="rounded-2xl border border-rhema-lavender-light bg-white p-6 shadow-[0_8px_32px_rgba(59,35,102,0.12)]">
+    <article className="rounded-3xl border border-ink/15 bg-white p-6">
       <div className="flex items-center justify-between gap-2">
-        <h4 className="font-poppins text-base font-semibold text-rhema-institutional">
+        <h4 className="font-poppins text-base font-semibold text-heading">
           {competitor.nome}
         </h4>
         {competitor.url && (
@@ -19,18 +19,18 @@ function CompetitorCard({ competitor }: { competitor: PortalCompetitor }) {
             href={competitor.url}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 font-inter text-xs text-rhema-primary transition-colors hover:underline"
+            className="shrink-0 font-inter text-xs text-accent transition-colors hover:underline"
           >
             Visitar site ↗
           </a>
         )}
       </div>
-      <p className="mt-2 font-inter text-sm leading-relaxed text-rhema-dark/70">
+      <p className="mt-2 font-inter text-sm leading-relaxed text-ink/70">
         {competitor.contexto}
       </p>
       {competitor.diferencial && (
-        <p className="mt-3 border-l-2 border-rhema-primary/40 pl-3 font-inter text-sm leading-relaxed text-rhema-dark/70">
-          <span className="font-medium text-rhema-primary">Diferencial: </span>
+        <p className="mt-3 border-l-2 border-ink/15 pl-3 font-inter text-sm leading-relaxed text-ink/70">
+          <span className="font-medium text-action">Diferencial: </span>
           {competitor.diferencial}
         </p>
       )}
@@ -49,7 +49,7 @@ function CompetitorGroup({
 
   return (
     <section aria-label={title}>
-      <h3 className="font-poppins text-sm font-semibold uppercase tracking-wide text-rhema-institutional">
+      <h3 className="font-poppins text-sm font-semibold text-heading">
         {title}
       </h3>
       <div className="mt-3 grid gap-4 md:grid-cols-2">
@@ -69,7 +69,7 @@ export function CompetitorsGrid({
   referencias: PortalCompetitor[];
 }) {
   if (diretos.length === 0 && referencias.length === 0) {
-    return <p className="font-inter text-sm text-rhema-dark/50">{EMPTY_MESSAGE}</p>;
+    return <p className="font-inter text-sm text-ink/60">{EMPTY_MESSAGE}</p>;
   }
 
   return (

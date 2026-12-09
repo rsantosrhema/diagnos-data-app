@@ -112,6 +112,17 @@ describe("CompetitorsGrid", () => {
       "https://referencia-a.com",
     );
   });
+
+  it("usa cartões de filete e títulos sem caixa-alta, sem sombra (PORT-01)", () => {
+    const { container } = render(
+      <CompetitorsGrid diretos={DIRETOS} referencias={REFERENCIAS} />,
+    );
+    expect(container.innerHTML).not.toContain("shadow-");
+    expect(container.innerHTML).not.toContain("uppercase");
+
+    const group = screen.getByRole("heading", { name: "Concorrentes diretos", level: 3 });
+    expect(group.className).toContain("text-heading");
+  });
 });
 
 const SOURCES = [

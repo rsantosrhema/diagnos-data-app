@@ -562,9 +562,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde
-- [ ] Novo: nenhum `shadow-` nem `uppercase`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte existente verde
+- [x] Novo: nenhum `shadow-` nem `uppercase`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
