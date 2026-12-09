@@ -17,11 +17,12 @@ interface InsightsBoardProps {
 
 const PRIORITY_CONFIG: Record<
   InsightCard["prioridade"],
-  { pill: string; heading: string }
+  { pill: string; heading: string; icon: string }
 > = {
-  alta: { pill: "rd-pill--risk", heading: "Prioridade alta" },
-  media: { pill: "rd-pill--amber", heading: "Prioridade média" },
-  baixa: { pill: "rd-pill--blue", heading: "Prioridade baixa" },
+  // O ícone usa as mesmas cores da pílula da prioridade
+  alta: { pill: "rd-pill--risk", heading: "Prioridade alta", icon: "bg-[#FBEAE8] text-[#9F2F2D]" },
+  media: { pill: "rd-pill--amber", heading: "Prioridade média", icon: "bg-[#FAF1DF] text-[#7A4F06]" },
+  baixa: { pill: "rd-pill--blue", heading: "Prioridade baixa", icon: "bg-[#EFEAF7] text-[#4A2C7D]" },
 };
 
 const PRIORITY_ORDER: InsightCard["prioridade"][] = ["alta", "media", "baixa"];
@@ -72,17 +73,17 @@ export function InsightsBoard({ insights, onDimensaoFilter }: InsightsBoardProps
                   key={`${priority}-${idx}`}
                   data-dimensao-filter={hasFilter ? "true" : undefined}
                   onClick={(event) => handleClick(bullet, event)}
-                  className={`flex h-full flex-col overflow-hidden rounded-3xl border border-ink/15 bg-white transition-colors duration-300 ${
-                    hasFilter
-                      ? "cursor-pointer hover:border-action/50 hover:bg-bg-surface"
-                      : ""
+                  data-priority={priority}
+                  className={`flex h-full flex-col overflow-hidden rounded-3xl border border-ink/15 bg-white transition-colors duration-300 hover:border-action/50 hover:bg-bg-surface ${
+                    hasFilter ? "cursor-pointer" : ""
                   }`}
                 >
                   <div className="flex flex-1 flex-col gap-3 p-5 md:p-6">
                     <div className="flex items-start gap-3">
                       <span
                         aria-hidden
-                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-bg-surface text-heading"
+                        data-testid="insight-icon"
+                        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${PRIORITY_CONFIG[priority].icon}`}
                       >
                         <svg
                           className="h-4 w-4"

@@ -116,4 +116,34 @@ describe("AnalysisPlaceholder", () => {
     render(<AnalysisPlaceholder status="pendente" />);
     expect(screen.queryByRole("button", { name: "Gerar relatório" })).toBeNull();
   });
+
+  it("pinta o ícone com as cores da prioridade (INS-01)", () => {
+    render(<InsightsBoard insights={{ bullets: BULLETS }} />);
+    const icons = screen.getAllByTestId("insight-icon");
+    const byPriority = (p: string) =>
+      icons.filter((icon) => icon.closest("article")?.getAttribute("data-priority") === p);
+    for (const icon of byPriority("alta")) expect(icon.className).toContain("bg-[#FBEAE8] text-[#9F2F2D]");
+    for (const icon of byPriority("media")) expect(icon.className).toContain("bg-[#FAF1DF] text-[#7A4F06]");
+    for (const icon of byPriority("baixa")) expect(icon.className).toContain("bg-[#EFEAF7] text-[#4A2C7D]");
+    expect(byPriority("alta").length + byPriority("media").length + byPriority("baixa").length).toBe(icons.length);
+    expect(icons.every((icon) => !icon.className.includes("bg-bg-surface"))).toBe(true);
+  });
+
+  it("todos os cartões reagem ao mouse; só os que filtram mostram o cursor de clique (INS-02)", () => {
+    const { container, unmount } = render(<InsightsBoard insights={{ bullets: BULLETS }} />);
+    const publicCards = Array.from(container.querySelectorAll("article"));
+    expect(publicCards.length).toBe(BULLETS.length);
+    for (const card of publicCards) {
+      expect(card.className).toContain("hover:bg-bg-surface");
+      expect(card.className).toContain("hover:border-action/50");
+      expect(card.className).not.toContain("cursor-pointer");
+    }
+    unmount();
+    const { container: manager } = render(<InsightsBoard insights={{ bullets: BULLETS }} onDimensaoFilter={() => {}} />);
+    for (const card of Array.from(manager.querySelectorAll("article"))) {
+      expect(card.className).toContain("hover:bg-bg-surface");
+      const filters = card.getAttribute("data-dimensao-filter") === "true";
+      expect(card.className.includes("cursor-pointer")).toBe(filters);
+    }
+  });
 });

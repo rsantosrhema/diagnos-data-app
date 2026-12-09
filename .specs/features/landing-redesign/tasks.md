@@ -1454,9 +1454,9 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58
 
 **Done when**:
 
-- [ ] Teste: ícone de cada prioridade com as classes de cor literais
-- [ ] Teste: todos os cartões com `hover:bg-bg-surface`; `cursor-pointer` só com filtro
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: ícone de cada prioridade com as classes de cor literais
+- [x] Teste: todos os cartões com `hover:bg-bg-surface`; `cursor-pointer` só com filtro
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
