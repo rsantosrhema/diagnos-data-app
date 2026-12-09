@@ -73,7 +73,7 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
       const padLeft = 22;
       const padRight = 4;
       const top = 46;
-      const bottom = compact ? 6 : 26;
+      const bottom = compact ? 6 : 34;
       const plotHeight = Math.max(40, height - top - bottom);
       const base = top + plotHeight;
       const colWidth = (width - padLeft - padRight) / count;
@@ -101,6 +101,8 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
       const gradient = ctx.createLinearGradient(0, top, 0, base);
       gradient.addColorStop(0, GRADIENT_TOP);
       gradient.addColorStop(1, GRADIENT_BASE);
+
+      const labelSize = 10;
 
       const digitsPerColumn = compact ? 3 : 6;
       for (let i = 0; i < count; i++) {
@@ -132,7 +134,11 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
           for (let b = 0; b < bars; b++) {
             const offset = compact ? 0 : BAR_OFFSETS[b];
             const shape = compact ? 1 : BAR_SHAPE[b];
-            const speech = 0.93 + 0.07 * Math.sin(time * 3.1 + i * 0.9 + b * 1.7);
+            // A barra central marca o nível exato; as laterais "falam" em volta dela
+            const center = compact || b === 1;
+            const speech = center
+              ? 1 + 0.025 * Math.sin(time * 2.2 + i * 0.9)
+              : 0.9 + 0.08 * Math.sin(time * 3.1 + i * 0.9 + b * 1.7);
             const barHeight = Math.max(4, target * rise * shape * speech + boost * plotHeight * 0.08);
             ctx.globalAlpha = Math.min(1, rise * 1.6);
             ctx.beginPath();
@@ -152,14 +158,16 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
         if (!compact) {
           ctx.globalAlpha = 0.6;
           ctx.fillStyle = inkColor;
-          let size = 10.5;
+          ctx.font = `500 ${labelSize}px ${bodyFont}`;
           const label = shortDimensionLabel(dims[i].nome);
-          ctx.font = `500 ${size}px ${bodyFont}`;
-          while (size > 8 && ctx.measureText(label).width > colWidth - 4) {
-            size -= 0.5;
-            ctx.font = `500 ${size}px ${bodyFont}`;
+          const words = label.split(" ");
+          // Rótulo que não cabe na coluna quebra em duas linhas, sem encolher a fonte
+          if (words.length > 1 && ctx.measureText(label).width > colWidth - 4) {
+            ctx.fillText(words[0], cx, base + 13);
+            ctx.fillText(words.slice(1).join(" "), cx, base + 25);
+          } else {
+            ctx.fillText(label, cx, base + 13);
           }
-          ctx.fillText(label, cx, base + 15);
         }
       }
 

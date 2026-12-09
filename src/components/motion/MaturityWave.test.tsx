@@ -18,7 +18,8 @@ describe("MaturityWave", () => {
   it("rotula as 10 colunas com as dimensões do contrato (HERO-04)", () => {
     const env = installCanvasEnv({ reduce: true, width: 900, height: 300 });
     render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
-    const texts = drawnTexts(env);
+    // Um rótulo longo pode ser desenhado em duas linhas consecutivas
+    const joined = drawnTexts(env).join("\n");
     for (const label of [
       "Governança",
       "Patrocínio",
@@ -31,7 +32,8 @@ describe("MaturityWave", () => {
       "IA",
       "Time",
     ]) {
-      expect(texts).toContain(label);
+      const asLines = joined.split("\n").includes(label) || joined.includes(label.replace(" ", "\n"));
+      expect(asLines, label).toBe(true);
     }
   });
 
