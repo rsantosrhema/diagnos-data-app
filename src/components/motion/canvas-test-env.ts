@@ -9,6 +9,7 @@ export function fakeContext() {
   return {
     clearRect: vi.fn(),
     fillText: vi.fn(),
+    fillRect: vi.fn(),
     beginPath: vi.fn(),
     roundRect: vi.fn(),
     fill: vi.fn(),

@@ -312,10 +312,10 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste: com movimento reduzido desenha um quadro (`fillText` chamado com os nomes curtos das 10 dimensões passadas) e não chama `requestAnimationFrame`
-- [ ] Texto `sr-only` literal "Animação: dados de 10 dimensões se organizam em níveis de maturidade"
-- [ ] Com `getContext` nulo: render sem erro
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: com movimento reduzido desenha um quadro (`fillText` chamado com os nomes curtos das 10 dimensões passadas) e não chama `requestAnimationFrame`
+- [x] Texto `sr-only` literal "Animação: dados de 10 dimensões se organizam em níveis de maturidade"
+- [x] Com `getContext` nulo: render sem erro
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
