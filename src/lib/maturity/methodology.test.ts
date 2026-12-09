@@ -5,6 +5,8 @@ import {
   INDEX_LABEL,
   SCALE_LEGEND,
   METHOD_NOTE,
+  PORTAL_INDEX_LABEL,
+  PORTAL_SCALE_LEGEND,
   formatWeight,
   formatScore,
   getBaseWeight,
@@ -31,6 +33,19 @@ describe("SCALE_LEGEND", () => {
       .map((nivel) => `${nivel.nivel} ${nivel.rotulo}`)
       .join(" · ")}`;
     expect(SCALE_LEGEND).toBe(esperado);
+  });
+});
+
+describe("rótulos do portal (PORT-06)", () => {
+  it("nomeiam o índice sem citar o DAMA-DMBOK", () => {
+    expect(PORTAL_INDEX_LABEL).toBe("Índice de Maturidade Rhema");
+  });
+
+  it("listam os 5 níveis sem citar o DAMA-DMBOK", () => {
+    expect(PORTAL_SCALE_LEGEND).toBe(
+      "Escala de níveis: 1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado",
+    );
+    expect(PORTAL_SCALE_LEGEND).not.toContain("DMBOK");
   });
 });
 
