@@ -320,7 +320,8 @@ export default function HomePage() {
                     placeholder="Selecione o estado"
                     loading={loadingEstado}
                     disabled={loadingEstado}
-                    error={errors.state || (estadoErro ? "Estados indisponíveis" : undefined)}
+                    error={errors.state}
+                    invalid={estadoErro}
                     describedBy={estadoErro ? "state-error" : undefined}
                     emptyText={
                       estadoErro ? "Estados indisponíveis" : "Nenhum estado encontrado"

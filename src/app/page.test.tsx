@@ -470,6 +470,7 @@ describe("HomePage - país do lead", () => {
         city: "La Plata",
       }),
     );
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/diagnostico"));
   });
 
   it("não renderiza atribuição de localidades no rodapé da landing", async () => {

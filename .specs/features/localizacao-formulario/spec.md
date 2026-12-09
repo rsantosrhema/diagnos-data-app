@@ -144,6 +144,7 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 | LOC-16 | Backend (AC16) | Tasks | Pending |
 | LOC-17 | Backend (AC17) | Tasks | Pending |
 | LOC-18 | Backend (AC18) | Tasks | Pending |
+| LOC-07a | Tela (AC7a — falha de subdivisões) | Tasks | Pending |
 | LOC-19 | Agentes (AC19) | Tasks | Pending |
 | LOC-20 | Agentes (AC20) | Tasks | Pending |
 | LOC-21 | Agentes (AC21) | Tasks | Pending |
@@ -156,7 +157,7 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 | LOC-28 | Edge cases | Tasks | Pending |
 | LOC-29 | Tela (AC12a, página de créditos) | Tasks | Pending |
 
-**Coverage:** 29 total, 29 mapped to tasks, 0 unmapped.
+**Coverage:** 30 total, 30 mapped to tasks, 0 unmapped.
 
 ---
 

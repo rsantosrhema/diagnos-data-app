@@ -20,6 +20,7 @@ interface SearchableComboboxProps {
   disabled?: boolean;
   loading?: boolean;
   error?: string;
+  invalid?: boolean;
   describedBy?: string;
   emptyText?: string;
   maxVisible?: number;
@@ -71,6 +72,7 @@ export default function SearchableCombobox({
   disabled,
   loading,
   error,
+  invalid,
   describedBy,
   emptyText,
   maxVisible = DEFAULT_MAX_VISIBLE,
@@ -174,11 +176,11 @@ export default function SearchableCombobox({
           type="text"
           role="combobox"
           autoComplete="off"
-          className={`rd-input ${selected?.icon && !open ? "pl-9" : ""} ${error ? "error" : ""}`}
+          className={`rd-input ${selected?.icon && !open ? "pl-9" : ""} ${error || invalid ? "error" : ""}`}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error || invalid ? true : undefined}
           aria-describedby={describedBy}
           aria-busy={loading || undefined}
           aria-activedescendant={
