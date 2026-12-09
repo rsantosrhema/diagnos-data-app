@@ -202,9 +202,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `src/app/components/PageShell.test.tsx` asserta link `/` com nome "Diagnos by Rhema Data" na Toolbar
-- [ ] Rodapé tem `img` alt "Rhema Data" e o texto literal "Diagnos é um produto Rhema Data"
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] `src/app/components/PageShell.test.tsx` asserta link `/` com nome "Diagnos by Rhema Data" na Toolbar
+- [x] Rodapé tem `img` alt "Rhema Data" e o texto literal "Diagnos é um produto Rhema Data"
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

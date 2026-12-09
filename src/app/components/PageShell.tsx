@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { DiagnosLogo } from "./DiagnosLogo";
 
 export function Brand({ width = 152 }: { width?: number }) {
   return (
@@ -17,10 +18,10 @@ export function Toolbar({ children }: { children?: ReactNode }) {
   return (
     <div className="rd-toolbar-wrap">
       <header className="rd-toolbar">
-        <Link href="/" aria-label="Rhema Data">
-          <Brand />
+        <Link href="/" className="rounded-md">
+          <DiagnosLogo />
         </Link>
-        <div className="flex items-center gap-5">{children}</div>
+        <nav className="flex items-center gap-4 sm:gap-6">{children}</nav>
       </header>
     </div>
   );
@@ -29,16 +30,19 @@ export function Toolbar({ children }: { children?: ReactNode }) {
 export function SiteFooter() {
   return (
     <footer className="rd-container mt-auto pb-8 pt-16">
-      <div className="flex items-center justify-between border-t border-[#1d1d1f1f] pt-6">
-        <Brand width={111} />
-        <p className="text-xs text-[#707077]">
+      <div className="flex flex-col gap-4 border-t border-ink/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3">
+          <Brand width={111} />
+          <span className="text-xs text-ink/70">Diagnos é um produto Rhema Data</span>
+        </div>
+        <p className="text-xs text-ink/70">
           &copy; {new Date().getFullYear()} Rhema Data. Todos os direitos reservados.{" "}
           <Link href="/creditos" className="underline">
             Créditos
           </Link>
         </p>
       </div>
-      <p className="mt-4 text-xs text-[#707077]">
+      <p className="mt-4 text-xs text-ink/60">
         Localidades: IBGE e{" "}
         <a
           href="https://github.com/dr5hn/countries-states-cities-database"
