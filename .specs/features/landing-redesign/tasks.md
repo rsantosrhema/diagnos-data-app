@@ -174,10 +174,10 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste renderiza e encontra `role=img` com nome "Diagnos by Rhema Data"
-- [ ] Textos "Diagnos" e "by Rhema Data" presentes
-- [ ] 5 barras com alturas crescentes
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste renderiza e encontra `role=img` com nome "Diagnos by Rhema Data"
+- [x] Textos "Diagnos" e "by Rhema Data" presentes
+- [x] 5 barras com alturas crescentes
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
