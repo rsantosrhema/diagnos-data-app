@@ -1016,9 +1016,9 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Teste: barra com `rounded-full`
-- [ ] Teste: rodapé sem "Créditos" e sem "Localidades"
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: barra com `rounded-full`
+- [x] Teste: rodapé sem "Créditos" e sem "Localidades"
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

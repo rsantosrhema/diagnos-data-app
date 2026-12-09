@@ -21,7 +21,7 @@ export function Toolbar({ children }: { children?: ReactNode }) {
         <Link href="/" className="rounded-md">
           <DiagnosLogo />
         </Link>
-        <nav className="flex items-center gap-4 sm:gap-6">{children}</nav>
+        <nav className="flex items-center gap-3 sm:gap-6">{children}</nav>
       </header>
     </div>
   );
@@ -36,24 +36,9 @@ export function SiteFooter() {
           <span className="text-xs text-ink/70">Diagnos é um produto Rhema Data</span>
         </div>
         <p className="text-xs text-ink/70">
-          &copy; {new Date().getFullYear()} Rhema Data. Todos os direitos reservados.{" "}
-          <Link href="/creditos" className="underline">
-            Créditos
-          </Link>
+          &copy; {new Date().getFullYear()} Rhema Data. Todos os direitos reservados.
         </p>
       </div>
-      <p className="mt-4 text-xs text-ink/70">
-        Localidades: IBGE e{" "}
-        <a
-          href="https://github.com/dr5hn/countries-states-cities-database"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="underline"
-        >
-          Countries States Cities Database (dr5hn)
-        </a>
-        , ODbL 1.0
-      </p>
     </footer>
   );
 }

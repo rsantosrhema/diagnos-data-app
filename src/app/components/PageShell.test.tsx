@@ -10,22 +10,13 @@ vi.mock("next/link", () => ({
 }));
 
 describe("SiteFooter", () => {
-  it("exibe a atribuição ODbL com link para o dataset de localidades (LOC-12)", () => {
+  // AD-036: o dono decidiu tirar do rodapé o link Créditos e a atribuição de localidades (revoga a parte de rodapé do LOC-12)
+  it("não mostra o link Créditos nem a linha de Localidades (BRAND-04)", () => {
     render(React.createElement(SiteFooter));
-
-    const link = screen.getByRole("link", {
-      name: /Countries States Cities Database/,
-    });
-
-    expect(link.getAttribute("href")).toBe(
-      "https://github.com/dr5hn/countries-states-cities-database",
-    );
-    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
-    expect(link.getAttribute("target")).toBe("_blank");
-
     const footer = screen.getByRole("contentinfo");
-    expect(footer.textContent).toContain("Localidades: IBGE");
-    expect(footer.textContent).toContain("ODbL 1.0");
+    expect(footer.textContent).not.toContain("Créditos");
+    expect(footer.textContent).not.toContain("Localidades");
+    expect(screen.queryByRole("link", { name: /Countries States Cities Database/ })).toBeNull();
   });
 });
 
@@ -34,6 +25,11 @@ describe("marca Diagnos", () => {
     render(React.createElement(Toolbar));
     const logo = screen.getByRole("img", { name: "Diagnos by Rhema Data" });
     expect(logo.closest("a")?.getAttribute("href")).toBe("/");
+  });
+
+  it("a barra é a pílula do menu (NAV-01)", () => {
+    const { container } = render(React.createElement(Toolbar));
+    expect(container.querySelector(".rd-toolbar-wrap > header.rd-toolbar")).not.toBeNull();
   });
 
   it("o rodapé mostra a logo da Rhema e a frase de produto (BRAND-04)", () => {

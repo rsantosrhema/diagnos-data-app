@@ -37,11 +37,11 @@ describe("/creditos", () => {
     expect(screen.getByText(/licença MIT/)).toBeTruthy();
   });
 
-  it("o rodapé tem link para /creditos (LOC-12)", () => {
+  // AD-036: o dono decidiu tirar o link Créditos do rodapé; a página /creditos continua no ar, sem link
+  it("o rodapé não tem mais link para /creditos (AD-036)", () => {
     render(React.createElement(SiteFooter));
 
-    const link = screen.getByRole("link", { name: "Créditos" });
-    expect(link.getAttribute("href")).toBe("/creditos");
+    expect(screen.queryByRole("link", { name: "Créditos" })).toBeNull();
   });
 
   it("mostra a logo Diagnos na barra (BRAND-02)", () => {
