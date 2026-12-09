@@ -425,7 +425,7 @@ Route (thin) → Service (logic) → Repository (data) → DTO (safe shape)
 
 - OpenCode config lives in `.opencode/opencode.json`.
 - The `/init` command (`.opencode/command/init.md`) bootstraps and onboards the project. Run it when starting fresh.
-- The `/pr` command (`.opencode/command/pr.md`) runs lint/typecheck/test, pushes the branch and opens a PR into `dev`.
+- The `/pr` command (`.opencode/command/pr.md`) runs lint/typecheck/test/build, pushes the branch and opens a PR into `dev`.
 - Project skills live in `.opencode/skills/` (create-adr, frontend-design, grill-with-docs, harness-eval, tlc-spec-driven).
 - `.opencode/opencode.json` loads `AGENTS.md` and `docs/rules/development-workflow.md` as instructions.
 - After editing any `.opencode/**` file, **restart OpenCode** for changes to take effect.
@@ -453,7 +453,7 @@ A task is done when:
 - [ ] No secrets are committed; env vars are documented in `.env.example`.
 - [ ] Work was branched from `origin/dev`, the PR targets `dev`, and the change was verified locally against the Docker Supabase (section 13).
 - [ ] Nothing was pushed or merged to `main`; migrations were applied to the local database only.
-- [ ] Spec `verification.md`, `.specs/STATE.md` and affected ADRs are updated (`docs/rules/development-workflow.md`).
+- [ ] Spec `verification.md`, `.specs/STATE.md` and affected ADRs are updated (`docs/rules/development-workflow.md`), when applicable — docs-only changes may skip the spec files.
 
 
 ---
@@ -465,18 +465,18 @@ A task is done when:
 | | Branch | Where it runs | Deploy |
 | --- | --- | --- | --- |
 | **dev** (integration) | `dev` | Locally, on each developer's machine (`npm run dev` + Docker Supabase) | No hosted environment |
-| **prod** | `main` | https://diagnosdata.rhemadata.com (Coolify) | Automatic on push/merge to `main` |
+| **prod** | `main` | https://diagnosdata.rhemadata.com (Coolify) | Manual, by the owner (Coolify deploy) |
 
 ### 13.1 Rules
 
 - All work (feature, fix, refactor, migration, docs) branches from `origin/dev` as `feat/<slug>` or `fix/<slug>`, and is merged into `dev` through a PR with base `dev` (`/pr`).
 - Before calling a change done, test it locally against the Docker Supabase (gate + smoke).
-- `dev` → `main` is a separate promotion PR, opened and merged only when the owner asks. Merging to `main` deploys production.
+- `dev` → `main` is a separate promotion PR, opened and merged only when the owner asks. Merging to `main` does not deploy by itself; the owner triggers the deploy in Coolify.
 - **Never** commit, push, merge or force-push to `main`. Never open a PR with base `main` on your own initiative.
 - **Never** deploy, restart, roll back or change env vars on the prod Coolify app, or run SQL/migrations on the prod database, without explicit instruction in the current conversation.
-- Migrations must apply on an empty database, are applied to the local Supabase first, and to production only as part of a promotion the owner asked for — **before** `dev` is merged into `main`.
+- Migrations must apply on an empty database, are applied to the local Supabase first, and to production only as part of a promotion the owner asked for — **before** `main` is deployed to production.
 - New env vars go to `.env.example` and to the prod Coolify app. Local `.env.local` points at the local Supabase, never prod.
-- Docker builds need the `NEXT_PUBLIC_*` vars as build args (see `docker-compose.yml`).
+- Production builds run on Coolify with Nixpacks. `NEXT_PUBLIC_*` are inlined at build time: set them in the Coolify app and redeploy after changing them.
 - No tokens or passwords in tracked files; reference env vars instead.
 
 ### 13.2 Development workflow — **read `docs/rules/development-workflow.md`**
@@ -490,7 +490,7 @@ Summary (the doc is authoritative): one orchestrator runs everything via Orca `/
 ```bash
 git fetch origin && git switch -c feat/<slug> origin/dev
 # ...work, then
-npm run lint && npm run typecheck && npm run test
+npm run lint && npm run typecheck && npm run test && npm run build
 git push -u origin feat/<slug>
 gh pr create --base dev
 ```

@@ -96,7 +96,7 @@ Orca CLI: `/Applications/Orca.app/Contents/Resources/bin/orca`. Commands used: `
 
 ## 3. Execution lanes (opencode2 + DeepSeek v4.1 flash)
 
-Orca rejects `worker-start --agent opencode2 --model …`, and a plain `opencode2` attaches to the shared background service and ignores the worktree config. Set the model per worktree instead.
+Orca's `worker-start` does not apply `--model` reliably for `opencode2`, and a plain `opencode2` attaches to the shared background service and ignores the worktree config. Set the model per worktree instead.
 
 ### 3.1 Prepare each lane worktree
 
@@ -113,11 +113,23 @@ In the worktree's `.opencode/opencode.json`:
       }
     }
   },
-  "permission": { "bash": { "*": "allow" } }
+  "permission": {
+    "edit": "allow",
+    "bash": {
+      "*": "allow",
+      "git push * main": "deny",
+      "git push * main *": "deny",
+      "git push * HEAD:main": "deny",
+      "git push * HEAD:main *": "deny",
+      "git push --force*": "deny",
+      "git push -f*": "deny",
+      "gh pr create*--base main*": "deny"
+    }
+  }
 }
 ```
 
-- `permission.bash` must be `allow`; the repo default (`ask`) stalls unattended workers. Keep the `git push` deny rules for `main`.
+- `permission.bash` must be `allow`; the repo default (`ask`) stalls unattended workers. Keep the `git push`/`gh pr create --base main` deny rules when merging these keys — never replace the file with the snippet above and drop them.
 - Disable the remote production MCPs (`supabase`, `coolify`) in lane worktrees.
 - Hide the local edit from git: `git update-index --skip-worktree .opencode/opencode.json`.
 - Copy `.env.local` (local Supabase only) into the worktree if the lane runs the app or smoke tests.
@@ -127,11 +139,12 @@ In the worktree's `.opencode/opencode.json`:
 1. `orca terminal create --worktree path:<wt> --command "opencode2 --standalone"` — one fresh terminal per batch.
 2. Confirm the status bar reads `OpenCode Go · max`.
 3. `orca orchestration worker-start --spec-file <brief> --terminal <handle>`.
-4. **Check delivery:** `orca terminal read --terminal <handle> --screen` must show `esc interrupt`. If the prompt is empty, resend the brief: `orca orchestration send --to dispatch:<id> --body-file <brief>`.
+4. **Check delivery:** `orca terminal read --terminal <handle> --screen` must show `esc interrupt`. If the prompt is empty, resend the brief: `orca orchestration send --subject "brief: <slug>" --to dispatch:<id> --body-file <brief>`.
 
 ### 3.3 Finish a worker
 
-- Wait for `worker_done`. If it was rejected for a missing `--task-id`, the content still arrived; just record it.
+- Wait for a `worker_done` message. If it was rejected for a missing `--task-id`, the content still arrived; just record it. The worker reports with:
+  `orca orchestration send --type worker_done --subject "worker_done: <slug>" --task-id <task-id> --dispatch-id <dispatch-id>`.
 - `orca terminal close` the lane terminal (`worker-release` leaves it "retained"). A worker shown as "lost" after its terminal closes is expected.
 
 ---
@@ -157,9 +170,9 @@ On the integration worktree, after merging all lanes:
 ## 6. Integration and close
 
 1. Open the PR from `feat/<slug>` into `dev` with `/pr`. The body lists migrations, new env vars, and what was tested.
-2. Review and merge into `dev`.
+2. The owner merges into `dev`; when the owner explicitly authorizes, the orchestrator may merge the PR. Review findings are fixed before the merge.
 3. Update `.specs/STATE.md` and ADRs, remove lane worktrees (`git worktree remove`), close leftover terminals.
-4. Tell the owner the change is in `dev` and how to test it. Promotion to `main` (production) is the owner's call, after applying migrations to production.
+4. Tell the owner the change is in `dev` and how to test it locally on the `dev` branch. Promotion to `main` (production) is the owner's call; the owner deploys it after applying migrations to production.
 
 ---
 
@@ -167,7 +180,7 @@ On the integration worktree, after merging all lanes:
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| Worker idle, empty prompt, zero commits | Brief not delivered to the opencode2 TUI | Check `esc interrupt` after every start; resend with `send --body-file` |
+| Worker idle, empty prompt, zero commits | Brief not delivered to the opencode2 TUI | Check `esc interrupt` after every start; resend with `send --subject ... --body-file` |
 | Lane runs on the wrong model/provider | `opencode2` without `--standalone` attached to the shared service | Restart with `opencode2 --standalone` in a fresh terminal |
 | Worker stuck waiting for approval | `permission.bash` still `ask` | Set `"*": "allow"` in the worktree config |
 | Review paused mid-run | Claude 5-hour usage limit | Orca resumes after the reset; continue with the same models |

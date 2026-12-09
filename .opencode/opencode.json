@@ -1,7 +1,8 @@
 {
   "$schema": "https://opencode.ai/config.json",
   "instructions": [
-    "AGENTS.md"
+    "AGENTS.md",
+    "docs/rules/development-workflow.md"
   ],
   "permission": {
     "edit": "allow",
