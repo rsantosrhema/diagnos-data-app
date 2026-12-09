@@ -1258,8 +1258,8 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Teste novo passa e falha se `!document.hidden` for removido
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Teste novo passa e falha se `!document.hidden` for removido
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full

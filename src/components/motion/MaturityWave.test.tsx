@@ -84,4 +84,20 @@ describe("MaturityWave", () => {
     const digits = (texts: string[]) => texts.filter((text) => /^[0-9%+]$/.test(text) && !/^[1-5]$/.test(text)).length;
     expect(digits(narrowTexts)).toBeLessThanOrEqual(digits(wideTexts) / 2);
   });
+
+  it("pausa quando a aba fica oculta e não pede novo quadro (HERO-09)", () => {
+    const env = installCanvasEnv({ reduce: false });
+    render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
+    expect(env.raf).toHaveBeenCalledTimes(1);
+    Object.defineProperty(document, "hidden", { value: true, configurable: true });
+    try {
+      act(() => {
+        document.dispatchEvent(new Event("visibilitychange"));
+      });
+      expect(env.caf).toHaveBeenCalledWith(7);
+      expect(env.raf).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(document, "hidden", { value: false, configurable: true });
+    }
+  });
 });
