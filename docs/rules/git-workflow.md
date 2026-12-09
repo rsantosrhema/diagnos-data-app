@@ -11,7 +11,7 @@ Every change (feature, fix, refactor, migration, docs) reaches production **only
 | Git branch | `dev` | `main` |
 | Where it runs | Locally: `npm run dev` + Docker Supabase on the developer's machine | https://diagnosdata.rhemadata.com |
 | Coolify | — (the hosted dev app and dev Supabase were removed for lack of RAM) | `diagnosdata-app` (`hfhyxim41i8zgcmbvppgri4q`), Supabase `supabase-diagnosdata` (`jtrdrv8ijdq003npm6cwteda`) |
-| Deploy | None | Manual, by the owner (Coolify deploy) |
+| Deploy | None | Automático via webhook no push/merge para `main` (Coolify); confirme o deployment |
 
 - Local and prod have **separate Supabase databases, queues and `INTERNAL_API_KEY`**. Never point local env at the prod Supabase.
 - Local runs share the real LLM, Exa and Resend API keys, so reports generated locally cost real money and email the address in `MANAGER_NOTIFICATION_EMAIL`.
@@ -19,14 +19,14 @@ Every change (feature, fix, refactor, migration, docs) reaches production **only
 ## 2. Flow for any change
 
 ```
-dev ──► feat/<slug> or fix/<slug> ──► local gate + smoke ──► PR into dev ──► merge ──► owner validates locally ──► PR dev → main (owner only) ──► owner deploys to prod
+dev ──► feat/<slug> or fix/<slug> ──► local gate + smoke ──► PR into dev ──► merge ──► owner validates locally ──► PR dev → main (owner only) ──► deploy automático via webhook (confirme)
 ```
 
 1. Sync: `git fetch origin && git switch -c feat/<slug> origin/dev`.
 2. Work following `docs/rules/development-workflow.md`, commit (Conventional Commits, see section 6), run `npm run lint && npm run typecheck && npm run test && npm run build`.
 3. Test locally against the Docker Supabase (smoke) before reporting the work as done.
 4. Push the branch and open a PR **with base `dev`** (`gh pr create --base dev`).
-5. Promotion to prod is a separate PR `dev` → `main`, opened and merged **only when the owner asks**. Merging it does not deploy by itself; the owner triggers the deploy in Coolify.
+5. Promotion to prod is a separate PR `dev` → `main`, opened and merged **only when the owner asks**. Merging it triggers the Coolify deployment via GitHub webhook; confirm the deployment finished.
 
 Fixes follow the same path, including urgent ones. A hotfix is a `fix/<slug>` branch from `dev`, merged into `dev`, validated, then promoted.
 
