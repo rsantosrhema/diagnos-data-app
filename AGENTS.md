@@ -2,7 +2,9 @@
 
 This file is the **system prompt** for any code agent (OpenCode, Claude Code, Cursor, etc.) working on this repository. Read it fully before making changes. It defines the product, the architecture, and the conventions every agent must follow.
 
-> **Dev-first rule:** every feature, fix and migration is branched from `dev`, merged into `dev`, and validated on the dev environment before anything reaches `main` (production). Never push or merge to `main`. Details in section 13 and `docs/rules/git-workflow.md`.
+> **Dev-first rule:** every feature, fix and migration is branched from `dev`, merged into `dev`, and validated locally (Docker Supabase) before anything reaches `main` (production). Never push or merge to `main`. Details in section 13 and `docs/rules/git-workflow.md`.
+>
+> **Development workflow (MANDATORY):** before planning, implementing, reviewing, testing or integrating any feature or fix, read [`docs/rules/development-workflow.md`](docs/rules/development-workflow.md). It defines the stages, the model per stage, each agent's role and the Orca steps. The orchestrator and the planner **must load the `tlc-spec-driven` skill** before writing or updating any spec.
 
 ---
 
@@ -55,7 +57,8 @@ diagnos-data-app/
 │   │   ├── security.md           # Security rules (auth, env vars, Supabase)
 │   │   ├── validation.md         # Validation rules (Zod patterns, boundaries)
 │   │   ├── architecture.md       # Architecture rules (layers, server/client)
-│   │   └── git-workflow.md       # Dev-first branching, environments, migrations
+│   │   ├── git-workflow.md       # Dev-first branching, environments, migrations
+│   │   └── development-workflow.md  # Development workflow: stages, models, roles, Orca steps (MANDATORY)
 │   ├── comercial/                # Catálogo de serviços e grupos de objeção (dados versionados)
 │   ├── snapshot-maturidade-dados.json  # Single source of truth for the questionnaire
 │   ├── architecture.md           # High-level architecture notes
@@ -67,6 +70,7 @@ diagnos-data-app/
 │   │   ├── diagnostico/          # Multi-step screener form
 │   │   │   ├── page.tsx
 │   │   │   └── page.test.tsx
+│   │   ├── r/[token]/            # Public, sanitized diagnostic portal (share link)
 │   │   ├── admin/                # Manager panel (lead list, profile review, report generation)
 │   │   │   └── leads/[leadId]/perfil/  # Revisão do perfil do negócio antes do relatório
 │   │   └── api/
@@ -148,7 +152,7 @@ client → /api/public-proxy/screener → (injects x-internal-api-key) → /api/
   - O gerente edita todos os campos (`PUT .../[leadId]`), corrige site/CNPJ do lead (`PUT .../[leadId]/inputs`, inclusive em lead legado) e regera (`generate` com `regenerate: true`, que descarta edições). Geração concorrente responde 409.
   - `POST .../confirm` grava `perfil_confirmado` (editado ?? gerado), autoria, `modelo_negocio`/`pais`/`uf`/`municipio`, registra o log `perfil_confirmado` e chama `adminService.generateReport`.
 - `adminService.generateReport` recusa com 409 ("Confirme o perfil do negócio antes de gerar o relatório") qualquer lead sem perfil `confirmado` — inclusive quando chamado por `/api/admin/analysis/reprocess`. `sem_perfil = true` só existe quando o gerente escolhe "Gerar sem perfil". Com o perfil confirmado, valida status/diagnóstico e enfileira o job na pgmq `analysis_jobs`.
-- The worker (`/api/analysis-worker`, triggered by Vercel cron every 5 min with `CRON_SECRET`) loga os IDs de modelo por etapa (`research`, `analyst`, `writer`, `commercial`, `judge`), anexa o perfil confirmado ao `AgentPayload.perfil_negocio` (só quando `status = confirmado` e `sem_perfil = false`; caso contrário segue no caminho legado), roda o pipeline (`src/lib/agents/`: researcher via Exa, judge (rubrica `docs/agents/skills/juiz-mercado.md`, até `LLM_JUDGE_MAX_RETRIES` refações), analyst + writer via LLM), persiste em `market_insights` (incluindo `research_review`), gera o PDF enriquecido (`src/lib/report/report-generator.ts`) e envia por email ao gerente (`src/lib/email/send-report.ts`, Resend). The researcher uses `resolveResearchLocale` (`src/lib/agents/research-locale.ts`) para buscar no idioma predominante e país da empresa do lead; o relatório permanece em pt-BR.
+- The worker (`/api/analysis-worker`, triggered every 5 min by a **Coolify Scheduled Task** with `x-internal-api-key` or `Authorization: Bearer $CRON_SECRET` — see `supabase/migrations/0015_worker_cron.sql`; there is no Vercel cron) loga os IDs de modelo por etapa (`research`, `analyst`, `writer`, `commercial`, `judge`), anexa o perfil confirmado ao `AgentPayload.perfil_negocio` (só quando `status = confirmado` e `sem_perfil = false`; caso contrário segue no caminho legado), roda o pipeline (`src/lib/agents/`: researcher via Exa, judge (rubrica `docs/agents/skills/juiz-mercado.md`, até `LLM_JUDGE_MAX_RETRIES` refações), analyst + writer via LLM), persiste em `market_insights` (incluindo `research_review`), gera o PDF enriquecido (`src/lib/report/report-generator.ts`) e envia por email ao gerente (`src/lib/email/send-report.ts`, Resend). The researcher uses `resolveResearchLocale` (`src/lib/agents/research-locale.ts`) para buscar no idioma predominante e país da empresa do lead; o relatório permanece em pt-BR.
 - O pesquisador roda a metodologia de deep research de `docs/agents/skills/deep-research.md` (com fallback embutido). Com perfil `confirmada`/`provavel`, a identidade vem do perfil (`origem: "perfil"`) e as buscas de identidade/domínio não rodam; a baseline são exatamente 3 buscas sobre o mercado do cliente (`mercado`, `uso_dados`, `indicadores`, montadas de `modelo_negocio_detalhe`, `clientes_alvo` e até 2 `palavras_chave_mercado`), nunca faturamento/porte. Concorrentes por perfil usam `concorrentesPerfil` + `findSimilar` quando o cliente Exa oferece.
 - Limites fixos por execução do pesquisador: no máximo **14 buscas Exa**, **3 chamadas de LLM** e **120 s**. Estourar um limite degrada com segurança (`encerramento`: `completo`, `orcamento_esgotado`, `tempo_esgotado`, `falha_llm`) sem derrubar o pipeline.
 - Achados chegam ao analista com fontes filtradas contra as URLs realmente devolvidas pelo Exa.
@@ -192,7 +196,7 @@ Maturity is assessed across **10 dimensions** defined in `docs/snapshot-maturida
 See `.env.example`. Key variables:
 
 ```
-# Supabase (only src/lib/supabase/server.ts & repositories access secrets)
+# Supabase (secrets only in server-side modules)
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
@@ -202,10 +206,21 @@ RESEND_API_KEY=
 RESEND_FROM_EMAIL=Diagnos <no-reply@your-domain.com>
 MANAGER_NOTIFICATION_EMAIL=comercial@example.com
 
+# Comma-separated allowlist of manager emails for /admin. Required: empty/missing denies everyone (fail-closed).
+MANAGER_EMAILS=
+
 # Internal key (server-only) used by the proxy to authenticate internal calls. 32+ random chars. NEVER expose to client.
 INTERNAL_API_KEY=
 
-# Vercel Cron secret sent by the scheduler to /api/analysis-worker.
+# Fixed app origin (required in production). Used by the proxy and worker dispatch — NEVER derive from Host/x-forwarded-* headers.
+NEXT_PUBLIC_APP_URL=
+
+# LLM provider (OpenAI-compatible, Command Code) and Exa market research. Validated in src/lib/env.ts.
+LLM_BASE_URL=
+LLM_API_KEY=
+EXA_API_KEY=
+
+# Alternative worker auth (Authorization: Bearer $CRON_SECRET) for the scheduler calling /api/analysis-worker.
 CRON_SECRET=
 
 # Pipeline de agentes: um modelo por etapa (Command Code; mesmo LLM_BASE_URL/LLM_API_KEY).
@@ -281,6 +296,8 @@ String vazia conta como ausente. O worker loga `research=… analyst=… writer=
 - `npm run lint` — lint.
 - `npm run test` — run tests.
 - `npm run typecheck` — run `tsc --noEmit`.
+- `npm run test:smoke` / `npm run test:smoke:arsenal` — end-to-end smoke flows (local Supabase only, never production).
+- `npm run pdf:sample` — generate a sample report PDF.
 
 ---
 
@@ -325,8 +342,9 @@ export async function POST(req: Request) {
 ### 8.4 Environment Variables
 
 - `NEXT_PUBLIC_*` vars are bundled into client JS — NEVER put secrets there.
-- Only `src/lib/supabase/server.ts` and repository modules access `process.env` for secrets.
-- Validate env vars at startup with Zod (fail fast if misconfigured).
+- Read server secrets through `src/lib/env.ts` or `src/lib/supabase/server.ts`. Direct `process.env` access is limited to existing auth helpers (`src/lib/auth/*`), the worker route and the email sender; don't spread it further.
+- Validate env vars with Zod (fail fast if misconfigured).
+- `MANAGER_EMAILS` is fail-closed: an empty or missing allowlist denies every admin request.
 
 ### 8.5 Error Handling — Never Leak Internals
 
@@ -398,7 +416,8 @@ Route (thin) → Service (logic) → Repository (data) → DTO (safe shape)
 ### 10.3 Proxy Pattern (ADR-007)
 
 - Client → `/api/public-proxy/*` → (injects `INTERNAL_API_KEY`) → `/api/*`
-- Adding a new endpoint: internal route → proxy route → client function → rate limiting.
+- Manager → `/api/admin-proxy/*` → (Supabase session + `MANAGER_EMAILS` check, injects `INTERNAL_API_KEY`) → `/api/admin/*` (which re-verifies).
+- Adding a new endpoint: internal route → proxy route → client function → rate limiting (add the path to `RATE_LIMITED_PATHS`/`RATE_LIMITS` in `src/middleware.ts`).
 
 ---
 
@@ -406,8 +425,11 @@ Route (thin) → Service (logic) → Repository (data) → DTO (safe shape)
 
 - OpenCode config lives in `.opencode/opencode.json`.
 - The `/init` command (`.opencode/command/init.md`) bootstraps and onboards the project. Run it when starting fresh.
+- The `/pr` command (`.opencode/command/pr.md`) runs lint/typecheck/test/build, pushes the branch and opens a PR into `dev`.
+- Project skills live in `.opencode/skills/` (create-adr, frontend-design, grill-with-docs, harness-eval, tlc-spec-driven).
+- `.opencode/opencode.json` loads `AGENTS.md` and `docs/rules/development-workflow.md` as instructions.
 - After editing any `.opencode/**` file, **restart OpenCode** for changes to take effect.
-- Claude Code reads `CLAUDE.md` (which imports this file) and `.claude/settings.json`. Orca uses `origin/dev` as the default base ref for new worktrees (section 13).
+- Claude Code reads `CLAUDE.md` (which imports this file and `docs/rules/development-workflow.md`) and `.claude/settings.json`. Orca uses `origin/dev` as the default base ref for new worktrees (section 13).
 
 ---
 
@@ -429,38 +451,46 @@ A task is done when:
 - [ ] Tests pass (if tests exist for the touched area).
 - [ ] `npm run lint` and `npm run build` pass.
 - [ ] No secrets are committed; env vars are documented in `.env.example`.
-- [ ] Work was branched from `origin/dev`, the PR targets `dev`, and the change was verified on the dev URL after the auto deploy (section 13).
-- [ ] Nothing was pushed or merged to `main`; migrations were applied to the dev database only.
+- [ ] Work was branched from `origin/dev`, the PR targets `dev`, and the change was verified locally against the Docker Supabase (section 13).
+- [ ] Nothing was pushed or merged to `main`; migrations were applied to the local database only.
+- [ ] Spec `verification.md`, `.specs/STATE.md` and affected ADRs are updated (`docs/rules/development-workflow.md`), when applicable — docs-only changes may skip the spec files.
+
+
 ---
 
-## 13. Git Workflow & Environments (dev-first)
+## 13. Git Workflow, Development Workflow & Deployment
 
-> Full details: `docs/rules/git-workflow.md`
+> Full details: `docs/rules/git-workflow.md` (branches, migrations, env vars) and **`docs/rules/development-workflow.md` (mandatory development workflow)**.
 
-Two long-lived branches, two isolated environments (separate Coolify apps, Supabase databases and secrets):
-
-| | Branch | URL | Deploy |
+| | Branch | Where it runs | Deploy |
 | --- | --- | --- | --- |
-| **dev** (staging) | `dev` | http://w3fh1crzxtmzioaxsvp16rpz.187.127.55.238.sslip.io | Automatic on push/merge to `dev` |
-| **prod** | `main` | https://diagnosdata.rhemadata.com | Manual, by the owner |
+| **dev** (integration) | `dev` | Locally, on each developer's machine (`npm run dev` + Docker Supabase) | No hosted environment |
+| **prod** | `main` | https://diagnosdata.rhemadata.com (Coolify) | Manual, by the owner (Coolify deploy) |
 
 ### 13.1 Rules
 
-- All work (feature, fix, refactor, migration, docs) branches from `origin/dev` as `feat/<slug>` or `fix/<slug>`, and is merged into `dev` through a PR with base `dev`.
-- After the merge, check the Coolify deployment and test the change on the dev URL before calling it done.
-- `dev` → `main` is a separate promotion PR, opened and merged only when the owner asks.
+- All work (feature, fix, refactor, migration, docs) branches from `origin/dev` as `feat/<slug>` or `fix/<slug>`, and is merged into `dev` through a PR with base `dev` (`/pr`).
+- Before calling a change done, test it locally against the Docker Supabase (gate + smoke).
+- `dev` → `main` is a separate promotion PR, opened and merged only when the owner asks. Merging to `main` does not deploy by itself; the owner triggers the deploy in Coolify.
 - **Never** commit, push, merge or force-push to `main`. Never open a PR with base `main` on your own initiative.
-- **Never** deploy, restart, roll back or change env vars on the prod Coolify app, or run SQL/migrations on the prod database, without explicit instruction in the current conversation. Coolify MCP actions target the dev app.
-- Migrations must apply on an empty database and are applied to the dev Supabase first.
-- New env vars go to `.env.example` and to both Coolify apps. Local `.env.local` points at the dev Supabase, never prod.
+- **Never** deploy, restart, roll back or change env vars on the prod Coolify app, or run SQL/migrations on the prod database, without explicit instruction in the current conversation.
+- Migrations must apply on an empty database, are applied to the local Supabase first, and to production only as part of a promotion the owner asked for — **before** `main` is deployed to production.
+- New env vars go to `.env.example` and to the prod Coolify app. Local `.env.local` points at the local Supabase, never prod.
+- Production builds run on Coolify with Nixpacks. `NEXT_PUBLIC_*` are inlined at build time: set them in the Coolify app and redeploy after changing them.
 - No tokens or passwords in tracked files; reference env vars instead.
 
-### 13.2 Typical sequence
+### 13.2 Development workflow — **read `docs/rules/development-workflow.md`**
+
+> **MANDATORY:** before planning, implementing, reviewing, testing or integrating any feature or fix, read [`docs/rules/development-workflow.md`](docs/rules/development-workflow.md). It defines the stages (plan → execute → review → test → integrate → close), the model used in each stage, your role, and the Orca/opencode operational steps.
+
+Summary (the doc is authoritative): one orchestrator runs everything via Orca `/orchestration`; **every change is one spec**; the orchestrator and the planner **must load the `tlc-spec-driven` skill** before writing or updating any spec (Claude Code: `/tlc-spec-driven`; OpenCode: `.opencode/skills/tlc-spec-driven/`); work lands in `dev` via PR; the owner promotes `dev` to `main`.
+
+### 13.3 Typical sequence
 
 ```bash
 git fetch origin && git switch -c feat/<slug> origin/dev
 # ...work, then
-npm run lint && npm run typecheck && npm run test
+npm run lint && npm run typecheck && npm run test && npm run build
 git push -u origin feat/<slug>
 gh pr create --base dev
 ```

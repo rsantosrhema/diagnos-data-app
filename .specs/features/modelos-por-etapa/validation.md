@@ -28,4 +28,4 @@ npm run typecheck && npm run lint && npm run test && npm run build
 1. Chamada de teste a cada ID pelo `LLM_BASE_URL` (`curl $LLM_BASE_URL/models` e uma completion curta por modelo) antes do smoke completo.
 2. `.env.local` com os 6 valores recomendados → relatório completo; log do worker mostra os IDs.
 3. Remover `LLM_ANALYST_MODEL` → log mostra `analyst=deepseek/deepseek-v4.1-flash`.
-4. Dono cadastra as variáveis no Coolify dev (`w3fh1crzxtmzioaxsvp16rpz`); prod só quando o dono pedir.
+4. Dono mantém as variáveis no `.env.local` (smoke local); as mesmas chaves vão para o app de produção no Coolify só quando o dono pedir a promoção. Não existe mais app dev no Coolify.
