@@ -103,4 +103,11 @@ describe("ReportPreview", () => {
     renderPreview();
     expect(screen.queryByText(REPORT_PREVIEW.analysis!.posicionamento_setor!)).toBeNull();
   });
+
+  it("mostra radar e barras em painéis com os títulos do relatório, radar primeiro (PREV-12)", () => {
+    renderPreview();
+    const section = document.getElementById("relatorio-maturidade")!;
+    const titles = Array.from(section.querySelectorAll("h4")).map((h) => h.textContent);
+    expect(titles).toEqual(["Radar de maturidade", "Barras de maturidade"]);
+  });
 });

@@ -77,11 +77,17 @@ function sectionVisual(index: number): ReactNode {
       );
     case 1:
       return (
-        <div className="grid items-center gap-8 md:grid-cols-2">
-          <div className="mx-auto w-full max-w-[340px]">
-            <RadarSpider dimensions={data.dimensions} />
+        <div className="flex flex-col gap-6">
+          <div className="rd-card p-6">
+            <h4 className="mb-4 rd-h text-base">Radar de maturidade</h4>
+            <div className="mx-auto w-full max-w-[420px]">
+              <RadarSpider dimensions={data.dimensions} />
+            </div>
           </div>
-          <MaturityBars dimensions={data.dimensions} riskId={data.risk?.id ?? ""} />
+          <div className="rd-card p-6">
+            <h4 className="mb-2 rd-h text-base">Barras de maturidade</h4>
+            <MaturityBars dimensions={data.dimensions} riskId={data.risk?.id ?? ""} />
+          </div>
         </div>
       );
     case 2:
