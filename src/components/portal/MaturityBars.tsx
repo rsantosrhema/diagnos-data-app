@@ -52,7 +52,7 @@ export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsP
         {PORTAL_SCALE_LEGEND}
       </p>
 
-      <div className="relative flex-1">
+      <div className="relative h-[220px]" data-testid="maturity-chart">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 flex flex-col justify-between"
@@ -67,7 +67,7 @@ export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsP
           ))}
         </div>
 
-        <div className="flex h-full min-h-[200px] items-end gap-1.5 pl-5 md:gap-2">
+        <div className="flex h-full items-end gap-1.5 pl-5 md:gap-2">
           {dimensions.map((dim, idx) => {
             const isRisk = dim.id === riskId;
             const clamped = Math.min(5, Math.max(1, dim.nivel));

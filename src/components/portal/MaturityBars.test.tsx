@@ -80,4 +80,9 @@ describe("MaturityBars", () => {
       expect(brandHex.has(hex.toUpperCase())).toBe(true);
     }
   });
+
+  it("o gráfico tem altura própria, para as barras em % não zerarem fora de uma grade esticada (PORT-05)", () => {
+    render(<MaturityBars dimensions={DIMS} riskId="d03" />);
+    expect(screen.getByTestId("maturity-chart").className).toContain("h-[220px]");
+  });
 });
