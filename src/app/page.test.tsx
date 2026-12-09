@@ -416,6 +416,33 @@ describe("HomePage - país do lead", () => {
     expect(cidade.getAttribute("placeholder")).toBe("Cidade da empresa");
   });
 
+  it("falha ao carregar os estados mantém o campo, avisa e permite tentar de novo", async () => {
+    const localidades = await import("@/lib/api/localidades-client");
+    let falhar = true;
+    vi.mocked(localidades.getSubdivisions).mockImplementation(async (pais: string) => {
+      if (pais === "AR" && falhar) throw new Error("Serviço de localidades indisponível");
+      return SUBDIVISOES[pais] ?? [];
+    });
+
+    renderPage();
+    await screen.findByLabelText("Estado / província");
+
+    chooseCountry("arge", "Argentina");
+
+    expect(await screen.findByText(/Não foi possível carregar os estados/)).toBeTruthy();
+    expect(screen.getByLabelText("Estado / província")).toBeTruthy();
+    expect((screen.getByLabelText("Cidade") as HTMLInputElement).tagName).toBe("INPUT");
+
+    falhar = false;
+    fireEvent.click(screen.getByRole("button", { name: "Tentar novamente" }));
+
+    await waitFor(() =>
+      expect(screen.queryByText(/Não foi possível carregar os estados/)).toBeNull(),
+    );
+    fireEvent.focus(getEstadoInput());
+    expect(await screen.findByRole("option", { name: "B — Buenos Aires" })).toBeTruthy();
+  });
+
   it("voltar para Brasil mostra o Estado de novo com a Cidade vazia", async () => {
     renderPage();
 
