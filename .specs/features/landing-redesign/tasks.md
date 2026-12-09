@@ -989,9 +989,9 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Testes novos de `.reveal`, `.rd-option[data-selected="true"]` e contraste das pílulas passam
-- [ ] `.rd-listbox` sem `height` fixa e com `max-height: 15rem`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Testes novos de `.reveal`, `.rd-option[data-selected="true"]` e contraste das pílulas passam
+- [x] `.rd-listbox` sem `height` fixa e com `max-height: 15rem`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

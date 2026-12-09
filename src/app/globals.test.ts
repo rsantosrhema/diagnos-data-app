@@ -78,3 +78,69 @@ describe("foco (DS-08)", () => {
     expect(focus).toMatch(/outline-offset:\s*3px;/);
   });
 });
+
+describe("entrada ao rolar (PREV-07)", () => {
+  it("sobe 16px e dura entre 0.6s e 0.9s", () => {
+    const reveal = rule(".reveal");
+    expect(reveal).toMatch(/transform:\s*translateY\(16px\);/);
+    const durations = [...reveal.matchAll(/(\d+(?:\.\d+)?)s\s+var\(--ease-settle\)/g)].map((m) => Number(m[1]));
+    expect(durations.length).toBeGreaterThan(0);
+    for (const duration of durations) {
+      expect(duration).toBeGreaterThanOrEqual(0.6);
+      expect(duration).toBeLessThanOrEqual(0.9);
+    }
+    expect(rule(".reveal.is-visible")).toMatch(/opacity:\s*1;/);
+  });
+});
+
+describe("opção selecionada do wizard (WIZ-02)", () => {
+  it("linha com cantos de 0.75rem e, selecionada, borda de ação e fundo surface", () => {
+    expect(rule(".rd-option")).toMatch(/border-radius:\s*0\.75rem;/);
+    const selected = rule('.rd-option[data-selected="true"]');
+    expect(selected).toMatch(/border-color:\s*var\(--action\);/);
+    expect(selected).toMatch(/background:\s*var\(--color-bg-surface\);/);
+  });
+});
+
+describe("lista dos campos de busca (SEL-01)", () => {
+  it("é um painel flutuante de até 15rem, sem altura fixa", () => {
+    const listbox = rule(".rd-listbox");
+    expect(listbox).toMatch(/position:\s*absolute;/);
+    expect(listbox).toMatch(/max-height:\s*15rem;/);
+    expect(listbox).toMatch(/overflow-y:\s*auto;/);
+    expect(listbox).not.toMatch(/(^|\s)height:/);
+  });
+});
+
+describe("menu em pílula (NAV-01)", () => {
+  it("é arredondado, com filete ink/12, fundo translúcido e desfoque", () => {
+    const bar = rule(".rd-toolbar");
+    expect(bar).toMatch(/border-radius:\s*9999px;/);
+    expect(bar).toMatch(/border:\s*1px solid color-mix\(in srgb, var\(--ink\) 12%, transparent\);/);
+    expect(bar).toMatch(/background:\s*color-mix\(in srgb, var\(--sheet\) 80%, transparent\);/);
+    expect(bar).toMatch(/backdrop-filter:\s*blur\(/);
+    expect(rule(".rd-toolbar-wrap")).toMatch(/position:\s*sticky;/);
+  });
+});
+
+describe("contraste das pílulas de status (ADM-02)", () => {
+  function luminance(hex: string): number {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+  function contrast(a: string, b: string): number {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  const pills = [...css.matchAll(/\.(rd-pill--[a-z]+|status-pill--[a-z]+)\s*\{\s*background:\s*(#[0-9A-Fa-f]{6});\s*color:\s*(#[0-9A-Fa-f]{6});/g)];
+
+  it("encontra as pílulas com cor literal", () => {
+    expect(pills.length).toBeGreaterThanOrEqual(8);
+  });
+
+  it.each(pills.map((m) => [m[1], m[2], m[3]]))("%s tem contraste de pelo menos 4.5:1", (_name, bg, fg) => {
+    expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
+  });
+});
