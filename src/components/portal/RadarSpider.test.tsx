@@ -49,4 +49,20 @@ describe("RadarSpider", () => {
     fireEvent.mouseEnter(vertices[0]);
     expect(screen.getByText(/Qualidade — nível 4/i)).toBeTruthy();
   });
+
+  it("pinta a área com o degradê da logo e não usa sombra (PORT-01)", () => {
+    const { container } = render(<RadarSpider dimensions={TEN_DIMENSIONS} />);
+    expect(container.innerHTML).not.toContain("shadow-");
+
+    const dataPoly = Array.from(document.querySelectorAll("polygon")).find(
+      (p) => p.getAttribute("stroke") === "#4A2C7D",
+    );
+    expect(dataPoly?.getAttribute("fill")).toBe("url(#radar-fill-gradient)");
+    const gradient = document.querySelector("linearGradient#radar-fill-gradient");
+    expect(gradient).toBeTruthy();
+    const stops = Array.from(gradient?.querySelectorAll("stop") ?? []).map((s) =>
+      s.getAttribute("stop-color"),
+    );
+    expect(stops).toEqual(["#3B1F6B", "#9682BD"]);
+  });
 });
