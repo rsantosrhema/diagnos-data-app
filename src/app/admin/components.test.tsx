@@ -2,22 +2,22 @@
 import React from "react";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { LogStepLabel, isLogErrorStep, isLogInfoStep } from "./components";
+import { KpiCard, LogStepLabel, isLogErrorStep, isLogInfoStep } from "./components";
 
 describe("LogStepLabel", () => {
   it("mostra o passo arsenal com o rótulo próprio e tom neutro (ARS-26)", () => {
     render(<LogStepLabel step="arsenal" />);
 
     const label = screen.getByText("Arsenal comercial (LLM)");
-    expect(label.className).toBe("text-[#6e6e73]");
-    expect(label.className).not.toContain("text-[#b23a34]");
+    expect(label.className).toBe("text-ink/70");
+    expect(label.className).not.toContain("text-error");
   });
 
   it("mostra a falha do arsenal com o rótulo próprio e tom de erro (ARS-26)", () => {
     render(<LogStepLabel step="arsenal_failed" />);
 
     const label = screen.getByText("Falha no Arsenal comercial");
-    expect(label.className).toContain("text-[#b23a34]");
+    expect(label.className).toContain("text-error");
     expect(label.className).toContain("font-medium");
   });
 
@@ -25,7 +25,7 @@ describe("LogStepLabel", () => {
     render(<LogStepLabel step="pdf_failed" />);
 
     const label = screen.getByText("Falha ao gerar PDF");
-    expect(label.className).toContain("text-[#b23a34]");
+    expect(label.className).toContain("text-error");
   });
 
   it("mostra o rótulo do step judge", () => {
@@ -54,8 +54,18 @@ describe("LogStepLabel", () => {
     render(<LogStepLabel step="perfil_falha" />);
     render(<LogStepLabel step="perfil" />);
 
-    expect(screen.getByText("Falha no perfil").className).toContain("text-[#b23a34]");
-    expect(screen.getByText("Perfil gerado").className).toBe("text-[#6e6e73]");
+    expect(screen.getByText("Falha no perfil").className).toContain("text-error");
+    expect(screen.getByText("Perfil gerado").className).toBe("text-ink/70");
+  });
+});
+
+describe("KpiCard", () => {
+  it("usa o filete do design system e nenhuma sombra (ADM-01)", () => {
+    const { container } = render(<KpiCard label="Leads" value={3} />);
+
+    expect(screen.getByText("Leads")).toBeTruthy();
+    expect(container.querySelector(".border-ink\\/10")).toBeTruthy();
+    expect(container.innerHTML).not.toContain("shadow-");
   });
 });
 

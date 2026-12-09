@@ -100,4 +100,16 @@ describe("Painel admin — gerar relatório pela revisão", () => {
     );
     expect(generateReport).not.toHaveBeenCalled();
   });
+
+  it("lista no design Rhema: logo Diagnos e nenhuma caixa-alta ou sombra (ADM-01)", async () => {
+    vi.mocked(getAdminDashboard).mockResolvedValue(dashboard());
+
+    const { default: AdminPage } = await import("./page");
+    const { container } = render(<AdminPage />);
+
+    await screen.findByText("João Silva");
+    expect(screen.getByRole("img", { name: "Diagnos by Rhema Data" })).toBeTruthy();
+    expect(container.innerHTML).not.toContain("uppercase");
+    expect(container.innerHTML).not.toContain("shadow-");
+  });
 });

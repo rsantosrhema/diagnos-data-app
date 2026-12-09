@@ -282,4 +282,13 @@ describe("Página portal do gerente", () => {
       expect(revokeShareLink).toHaveBeenCalledWith("lead-1");
     });
   });
+
+  it("mostra a logo Diagnos na barra do portal do gerente (PORT-02)", async () => {
+    mockPortal(portalFixture());
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Estruturado");
+    expect(screen.getByRole("img", { name: "Diagnos by Rhema Data" })).toBeTruthy();
+  });
 });

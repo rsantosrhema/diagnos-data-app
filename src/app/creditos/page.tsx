@@ -12,7 +12,7 @@ export default function CreditosPage() {
       <Toolbar />
       <section className="rd-container max-w-[760px] flex-1 py-16">
         <h1 className="rd-h text-3xl">Créditos e licenças</h1>
-        <p className="mt-4 text-sm leading-relaxed text-[#6e6e73]">
+        <p className="mt-4 text-sm leading-relaxed text-ink/70">
           O Diagnos Data usa dados e ativos de terceiros para listar países, estados e
           cidades. As licenças e as fontes estão listadas abaixo.
         </p>
@@ -20,7 +20,7 @@ export default function CreditosPage() {
         <ul className="mt-8 space-y-8">
           <li>
             <h2 className="rd-h text-lg">IBGE</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#6e6e73]">
+            <p className="mt-2 text-sm leading-relaxed text-ink/70">
               API de Localidades do Instituto Brasileiro de Geografia e Estatística
               (IBGE), usada para estados e municípios do Brasil.{" "}
               <a
@@ -37,7 +37,7 @@ export default function CreditosPage() {
 
           <li>
             <h2 className="rd-h text-lg">Countries States Cities Database (dr5hn)</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#6e6e73]">
+            <p className="mt-2 text-sm leading-relaxed text-ink/70">
               Base de estados e cidades de todo o mundo, consultada no servidor pelo
               projeto Countries States Cities Database. Licença{" "}
               <a
@@ -63,7 +63,7 @@ export default function CreditosPage() {
 
           <li>
             <h2 className="rd-h text-lg">flag-icons</h2>
-            <p className="mt-2 text-sm leading-relaxed text-[#6e6e73]">
+            <p className="mt-2 text-sm leading-relaxed text-ink/70">
               Bandeiras SVG em{" "}
               <code>public/flags/4x3</code>, de{" "}
               <a

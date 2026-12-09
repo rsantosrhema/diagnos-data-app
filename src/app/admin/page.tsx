@@ -147,7 +147,7 @@ export default function AdminPage() {
     <PageShell as="div">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-rhema-primary focus:px-4 focus:py-2 focus:text-sm focus:text-white"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-action focus:px-4 focus:py-2 focus:text-sm focus:text-on-action"
       >
         Pular para o conteúdo
       </a>
@@ -193,7 +193,7 @@ function ToastStack({ toasts }: { toasts: Toast[] }) {
           key={t.id}
           role="status"
           aria-live="polite"
-          className="animate-fade-in-up flex items-start gap-3 rounded-2xl border border-rhema-lavender-light bg-white px-4 py-3 shadow-[0_8px_32px_rgba(59,35,102,0.12)]"
+          className="animate-fade-in-up flex items-start gap-3 rounded-2xl border border-ink/15 bg-white px-4 py-3"
         >
           <span
             className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
@@ -249,11 +249,11 @@ function LoginView({
 
       <section className="flex flex-1 items-start justify-center px-6 pb-20 pt-12 md:pt-20">
         <div className="rd-card w-full max-w-[440px] p-9 animate-fade-in-up">
-          <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-[#f1edf8] text-[#4a2c7d]">
+          <div className="mb-5 flex h-11 w-11 items-center justify-center rounded-xl bg-bg-surface text-action">
             <Icon name="lock" size={18} />
           </div>
           <h1 className="rd-h text-[26px]">Painel administrativo</h1>
-          <p className="mb-6 mt-1.5 text-sm text-[#6e6e73]">Acesse com suas credenciais de gerente.</p>
+          <p className="mb-6 mt-1.5 text-sm text-ink/70">Acesse com suas credenciais de gerente.</p>
           <form onSubmit={onSubmit} className="space-y-4" noValidate>
             <div>
               <label htmlFor="email" className="rd-label">Email</label>
@@ -286,7 +286,7 @@ function LoginView({
                 }}
               />
               {loginError && (
-                <p className="mt-1 text-xs text-[#b23a34]" role="alert">{loginError}</p>
+                <p className="mt-1 text-xs text-error" role="alert">{loginError}</p>
               )}
             </div>
             <button type="submit" disabled={loginLoading} className="rd-btn mt-2 w-full">
@@ -354,11 +354,11 @@ function DashboardView({
       </Toolbar>
 
       <main id="main-content" className="rd-container flex-1 pt-14">
-        <p className="rd-eyebrow inline-flex items-center gap-2 rounded-full border border-[#1d1d1f1f] bg-white px-3 py-1.5">
-          <Icon name="pulse" size={12} className="text-[#4a2c7d]" /> Diagnos Data · Gerencial
+        <p className="rd-eyebrow inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white px-3 py-1.5">
+          <Icon name="pulse" size={12} className="text-action" /> Diagnos Data · Gerencial
         </p>
         <h1 className="rd-h mt-3 text-[40px] leading-tight">Operações</h1>
-        <p className="mt-3 text-[15px] text-[#6e6e73]">
+        <p className="mt-3 text-[15px] text-ink/70">
           Acompanhe os diagnósticos recebidos e gere relatórios de análise sob demanda.
         </p>
 
@@ -371,10 +371,10 @@ function DashboardView({
           </div>
         )}
 
-        <div className="mt-4 flex flex-col items-start justify-between gap-4 rounded-[20px] bg-[#f1edf8] p-6 md:flex-row md:items-center">
+        <div className="mt-4 flex flex-col items-start justify-between gap-4 rounded-3xl bg-bg-surface p-6 md:flex-row md:items-center">
           <div>
             <h2 className="rd-h text-base">Fila de relatórios</h2>
-            <p className="mt-1 text-[13px] text-[#6e6e73]">
+            <p className="mt-1 text-[13px] text-ink/70">
               Acompanhe o estado de cada relatório, o log de processamento e os KPIs da fila.
             </p>
           </div>
@@ -403,7 +403,7 @@ function DashboardView({
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-[#1d1d1f1f]">
+                  <tr className="border-b border-ink/15">
                     {["Nome", "Empresa", "Email", "Diagnóstico", "Análise", "Ações"].map((h, i) => (
                       <th key={h} className={`rd-th px-6 ${i === 5 ? "text-right" : ""}`}>{h}</th>
                     ))}
@@ -411,10 +411,10 @@ function DashboardView({
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <tr key={row.leadId} className="border-b border-[#1d1d1f12] last:border-0">
-                      <td className="px-6 py-4 font-medium text-[#1d1d1f]">{row.name}</td>
-                      <td className="px-6 py-4 text-[#6e6e73]">{row.company}</td>
-                      <td className="px-6 py-4 text-[#6e6e73]">{row.email}</td>
+                    <tr key={row.leadId} className="border-b border-ink/10 last:border-0">
+                      <td className="px-6 py-4 font-medium text-ink">{row.name}</td>
+                      <td className="px-6 py-4 text-ink/70">{row.company}</td>
+                      <td className="px-6 py-4 text-ink/70">{row.email}</td>
                       <td className="px-6 py-4"><DiagnosticBadge hasDiagnostic={row.hasDiagnostic} /></td>
                       <td className="px-6 py-4"><AnalysisBadge status={row.analysisStatus} /></td>
                       <td className="px-6 py-4 text-right">
@@ -433,7 +433,7 @@ function DashboardView({
             )}
           </div>
 
-          <div className="flex items-center justify-between px-6 pb-4 pt-3 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#707077]">
+          <div className="flex items-center justify-between px-6 pb-4 pt-3 text-xs font-medium text-ink/60">
             <span className="tabular-nums">Total: {data?.rows.length ?? 0} clientes</span>
             <span>Atualizado às {lastUpdate}</span>
           </div>
@@ -473,16 +473,16 @@ function TableSkeleton() {
 function EmptyState() {
   return (
     <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
-      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-rhema-primary/10 text-rhema-primary">
+      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-bg-surface text-action">
         <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
           <rect x="3" y="3" width="18" height="18" rx="3" />
           <path d="M9 3v18" />
         </svg>
       </div>
-      <h3 className="font-poppins text-lg font-semibold text-rhema-institutional">
+      <h3 className="font-poppins text-lg font-semibold text-heading">
         Nenhum cliente cadastrado
       </h3>
-      <p className="mt-2 max-w-sm font-inter text-sm leading-relaxed text-rhema-dark/60">
+      <p className="mt-2 max-w-sm font-inter text-sm leading-relaxed text-ink/60">
         Quando um lead se cadastrar e concluir o diagnóstico pelo site, ele
         aparece aqui para você gerar o relatório de análise.
       </p>
@@ -497,13 +497,13 @@ const ACTION_BUTTON_BASE =
 
 function actionButtonClass(disabled: boolean, tone: "primary" | "neutral"): string {
   if (disabled) {
-    return `${ACTION_BUTTON_BASE} cursor-not-allowed text-[#6e6e73] opacity-40`;
+    return `${ACTION_BUTTON_BASE} cursor-not-allowed text-ink/60 opacity-40`;
   }
   const tones: Record<"primary" | "neutral", string> = {
     primary:
-      "bg-[#f1edf8] text-[#4a2c7d] hover:bg-[#e6dff2]",
+      "bg-bg-surface text-action hover:bg-bg-elevated",
     neutral:
-      "text-[#6e6e73] hover:bg-[#1d1d1f0d]",
+      "text-ink/70 hover:bg-ink/5",
   };
   return `${ACTION_BUTTON_BASE} ${tones[tone]}`;
 }

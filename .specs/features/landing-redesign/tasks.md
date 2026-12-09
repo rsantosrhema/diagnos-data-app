@@ -695,9 +695,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `src/app/diagnostico/page.test.tsx` existente verde sem mudar asserções de comportamento
-- [ ] Novo: texto "Etapa 1 de" presente e nenhum `.rd-eyebrow`
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] `src/app/diagnostico/page.test.tsx` existente verde sem mudar asserções de comportamento
+- [x] Novo: texto "Etapa 1 de" presente e nenhum `.rd-eyebrow`
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full
@@ -722,8 +722,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `src/app/admin/page.test.tsx` verde
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] `src/app/admin/page.test.tsx` verde
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -748,8 +748,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `src/app/admin/fila/page.test.tsx`: renderiza com fetch mockado e mostra a logo
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Novo `src/app/admin/fila/page.test.tsx`: renderiza com fetch mockado e mostra a logo
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -774,8 +774,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Testes existentes da página (se houver) verdes; senão novo teste de render com fetch mockado mostrando a logo
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Testes existentes da página (se houver) verdes; senão novo teste de render com fetch mockado mostrando a logo
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -800,8 +800,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `src/app/admin/components.test.tsx` verde
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] `src/app/admin/components.test.tsx` verde
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -826,8 +826,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `BusinessProfileEditor.test.tsx` verde
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] `BusinessProfileEditor.test.tsx` verde
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -852,8 +852,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Testes existentes verdes; novo teste de render mostra a logo
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Testes existentes verdes; novo teste de render mostra a logo
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -878,8 +878,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `src/app/brandkit/page.test.tsx`: logo e os hex de DS-01 presentes
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Novo `src/app/brandkit/page.test.tsx`: logo e os hex de DS-01 presentes
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -904,8 +904,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `src/app/creditos/page.test.tsx`: renderiza com a logo
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Novo `src/app/creditos/page.test.tsx`: renderiza com a logo
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full

@@ -43,4 +43,10 @@ describe("/creditos", () => {
     const link = screen.getByRole("link", { name: "Créditos" });
     expect(link.getAttribute("href")).toBe("/creditos");
   });
+
+  it("mostra a logo Diagnos na barra (BRAND-02)", () => {
+    render(React.createElement(CreditosPage));
+
+    expect(screen.getByRole("img", { name: "Diagnos by Rhema Data" })).toBeTruthy();
+  });
 });

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, type FormEvent } from "react";
 import { PageShell, Toolbar, Icon } from "../components/PageShell";
+import { VoiceMark } from "@/components/motion/VoiceMark";
 import { submitScreener, ApiError } from "@/lib/api/client";
 import {
   SCREENER_CONTRACT,
@@ -300,22 +301,28 @@ export default function DiagnosticoPage() {
     return (
       <PageShell>
         <Toolbar>
-          <span className="rd-pill rd-pill--ok gap-1.5 uppercase tracking-[0.1em]">
+          <span className="rd-pill rd-pill--ok gap-1.5">
             <Icon name="check" size={11} /> Concluído
           </span>
         </Toolbar>
         <section className="flex flex-1 items-center justify-center px-6 pb-24">
           <div className="rd-card w-full max-w-[580px] p-11 text-center animate-fade-in-up">
-            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-[#e9f3ee] text-[#2e7d57]">
+            <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-bg-surface text-accent">
               <Icon name="check" size={28} />
             </div>
-            <h1 className="rd-h text-[32px]">Diagnóstico enviado!</h1>
-            <p className="mx-auto mt-3 max-w-[460px] text-[15px] leading-relaxed text-[#6e6e73]">
+            {/* A onda quebra a frase em spans; o sr-only preserva o título inteiro para leitores de tela. */}
+            <h1 className="rd-h text-[32px]">
+              <span className="sr-only">Diagnóstico enviado!</span>
+              <span aria-hidden="true">
+                Diagnóstico <span className="wave-text">enviado</span>!
+              </span>
+            </h1>
+            <p className="mx-auto mt-3 max-w-[460px] text-[15px] leading-relaxed text-ink/70">
               Recebemos suas respostas. Nosso time comercial fará a análise e entrará em contato.
             </p>
-            <div className="mx-auto my-7 h-px bg-[#1d1d1f12]" />
+            <div className="mx-auto my-7 h-px bg-ink/10" />
             <h2 className="rd-h text-[17px]">Obrigado!</h2>
-            <p className="mt-2 text-[13px] text-[#6e6e73]">
+            <p className="mt-2 text-[13px] text-ink/70">
               Nosso time comercial fará a análise do seu diagnóstico e entrará em contato.
             </p>
             <a href="/" className="rd-btn rd-btn--sm mt-7">
@@ -332,7 +339,7 @@ export default function DiagnosticoPage() {
   let questionBody: React.ReactNode = null;
 
   const errorText = (msg?: string) =>
-    msg ? <p className="mt-1 text-xs text-[#b23a34]">{msg}</p> : null;
+    msg ? <p className="mt-1 text-xs text-error">{msg}</p> : null;
 
   if (step.kind === "info") {
     questionTitle = `Olá, ${form.name || "visitante"}`;
@@ -344,7 +351,7 @@ export default function DiagnosticoPage() {
             <label htmlFor={profQ.id} className="rd-label">{profQ.pergunta}</label>
             <select
               id={profQ.id}
-              className={`rd-input h-[52px] font-medium ${errors[`prof_${profQ.id}`] ? "error" : ""} ${form.profile[profQ.id] ? "" : "text-[#6e6e73]"}`}
+              className={`rd-input h-[52px] font-medium ${errors[`prof_${profQ.id}`] ? "error" : ""} ${form.profile[profQ.id] ? "" : "text-ink/60"}`}
               value={form.profile[profQ.id] || ""}
               onChange={(e) => updateProfile(profQ.id, e.target.value)}
             >
@@ -370,7 +377,7 @@ export default function DiagnosticoPage() {
             placeholder="Ex.: Fabricamos embalagens plásticas para indústrias de alimentos do interior de São Paulo."
             onChange={(e) => update("businessDescription", e.target.value)}
           />
-          <p className="mt-1 text-right text-xs text-[#6e6e73]">
+          <p className="mt-1 text-right text-xs text-ink/60">
             {form.businessDescription.length}/{DESCRIPTION_MAX}
           </p>
           {errorText(errors.businessDescription)}
@@ -425,12 +432,12 @@ export default function DiagnosticoPage() {
           const isSelected = form.answers[dimId] === opt.nivel;
           return (
             <button key={opt.nivel} type="button" onClick={() => updateAnswer(dimId, opt.nivel)} className="rd-option" data-selected={isSelected}>
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${isSelected ? "bg-[#4a2c7d] text-white" : "bg-[#f5f4f8] text-[#6e6e73]"}`}>{opt.nivel}</span>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${isSelected ? "bg-action text-on-action" : "bg-bg-surface text-ink/70"}`}>{opt.nivel}</span>
               <span className="flex-1">
-                <span className="block text-sm font-semibold text-[#1d1d1f]">{LEVEL_LABELS[opt.nivel - 1]}</span>
-                <span className="mt-0.5 block text-xs text-[#6e6e73]">{opt.texto}</span>
+                <span className="block text-sm font-semibold text-ink">{LEVEL_LABELS[opt.nivel - 1]}</span>
+                <span className="mt-0.5 block text-xs text-ink/70">{opt.texto}</span>
               </span>
-              {isSelected && <Icon name="check" className="text-[#4a2c7d]" />}
+              {isSelected && <Icon name="check" className="text-action" />}
             </button>
           );
         })}
@@ -446,14 +453,14 @@ export default function DiagnosticoPage() {
           const isSelected = form.commercialAnswer === opt;
           return (
             <button key={opt} type="button" onClick={() => update("commercialAnswer", opt)} className="rd-option h-14" data-selected={isSelected}>
-              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${isSelected ? "border-[#4a2c7d]" : "border-[#1d1d1f33]"}`}>
-                {isSelected && <span className="h-2.5 w-2.5 rounded-full bg-[#4a2c7d]" />}
+              <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-[1.5px] ${isSelected ? "border-action" : "border-ink/30"}`}>
+                {isSelected && <span className="h-2.5 w-2.5 rounded-full bg-action" />}
               </span>
-              <span className="text-sm text-[#1d1d1f]">{opt}</span>
+              <span className="text-sm text-ink">{opt}</span>
             </button>
           );
         })}
-        <p className="flex items-center gap-2 pt-3 text-xs text-[#6e6e73]">
+        <p className="flex items-center gap-2 pt-3 text-xs text-ink/60">
           <Icon name="info" size={14} />
           Pergunta não pontuada: entra como gancho comercial e qualificação de dor, não no cálculo de maturidade.
         </p>
@@ -463,13 +470,13 @@ export default function DiagnosticoPage() {
     questionTitle = "Consentimento";
     questionBody = (
       <div className="space-y-4">
-        <p className="flex gap-3 rounded-xl bg-[#f5f4f8] p-4 text-[13px] leading-relaxed text-[#6e6e73]">
+        <p className="flex gap-3 rounded-xl bg-bg-surface p-4 text-[13px] leading-relaxed text-ink/70">
           <Icon name="info" size={14} className="mt-0.5 shrink-0" />
           {SCREENER_CONTRACT.meta.aviso_metodologico}
         </p>
-        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-[#1d1d1f1f] p-4">
-          <input type="checkbox" checked={form.consent} onChange={(e) => update("consent", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#4a2c7d]" />
-          <span className="text-sm leading-relaxed text-[#6e6e73]">
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-ink/15 p-4">
+          <input type="checkbox" checked={form.consent} onChange={(e) => update("consent", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-action" />
+          <span className="text-sm leading-relaxed text-ink/70">
             Autorizo o uso dos meus dados para fins de diagnóstico de maturidade de dados e contato comercial pela Rhema Data.
           </span>
         </label>
@@ -491,13 +498,14 @@ export default function DiagnosticoPage() {
   return (
     <PageShell>
       <Toolbar>
-        <span className="rd-eyebrow">
-          Etapa {stepIndex() + 1} de {TOTAL_STEPS}
-        </span>
-        <div className="flex items-center gap-1" aria-hidden="true">
-          {Array.from({ length: TOTAL_STEPS }, (_, i) => (
-            <span key={i} className={`h-1 w-[11px] rounded-sm ${i <= stepIndex() ? "bg-[#4a2c7d]" : "bg-[#1d1d1f1a]"}`} />
-          ))}
+        <div className="flex items-center gap-3">
+          <VoiceMark className="h-5" />
+          <span className="font-poppins text-sm font-medium text-ink/80">
+            Etapa {stepIndex() + 1} de {TOTAL_STEPS}
+          </span>
+        </div>
+        <div className="hidden h-2 w-40 items-end border-b border-ink/15 sm:flex" aria-hidden="true">
+          <div className="h-0.5 bg-action" style={{ width: `${progress}%` }} />
         </div>
       </Toolbar>
 
@@ -506,17 +514,17 @@ export default function DiagnosticoPage() {
           <div className="flex flex-col gap-3.5 pb-7">
             <span className="rd-badge">{dimBadge}</span>
             <h2 className="rd-h text-2xl leading-tight md:text-[32px]">{questionTitle}</h2>
-            {questionSub && <p className="text-sm text-[#6e6e73]">{questionSub}</p>}
+            {questionSub && <p className="text-sm text-ink/70">{questionSub}</p>}
           </div>
           {questionBody}
           {serverError && (
-            <p className="mt-4 rounded-xl bg-[#f9eae8] p-3 text-sm text-[#b23a34]">{serverError}</p>
+            <p className="mt-4 rounded-xl bg-error/10 p-3 text-sm text-error">{serverError}</p>
           )}
         </div>
       </section>
 
       <div className="fixed inset-x-0 bottom-0 flex justify-center px-6 pb-6">
-        <div className="flex w-full max-w-[1280px] items-center justify-between rounded-[18px] bg-[#fafafa] px-6 py-4 shadow-[0_8px_24px_#00000012]">
+        <div className="flex w-full max-w-[1280px] items-center justify-between rounded-2xl border border-ink/15 bg-white px-6 py-4">
           <button type="button" onClick={goBack} disabled={step.kind === "info"} className="rd-link flex items-center gap-2 disabled:opacity-30 disabled:cursor-not-allowed">
             <Icon name="arrowLeft" size={14} /> Anterior
           </button>
