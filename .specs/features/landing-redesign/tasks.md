@@ -87,7 +87,7 @@ T45 → T46 → T47 → T48 → T49 → T50
 ### Phase 8: Insights, legenda, menu e fontes (lane F)
 
 ```
-T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58
+T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58 → T59
 ```
 
 ---
@@ -1648,5 +1648,32 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58
 **Gate**: quick
 
 **Commit**: `test(portal): cor sólida da barra de risco`
+
+---
+
+### T59: Legenda menor e marcador de risco dentro da coluna
+
+**Lane**: F
+**What**: `MaturityWave`: legenda entre 9px e 11px; "maior risco" em 9px, quebrando em duas linhas quando não cabe na coluna.
+**Where**: `src/components/motion/MaturityWave.tsx`
+**Depends on**: T58
+**Reuses**: -
+**Requirement**: HERO-11, HERO-14
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: tamanho da legenda entre 9 e 11px, 11px na maior largura
+- [ ] Teste: marcador em 9px e mais estreito que a coluna; em coluna estreita sai em duas linhas
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(motion): legenda menor e marcador de risco dentro da coluna`
 
 ---

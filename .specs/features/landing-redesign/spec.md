@@ -109,9 +109,10 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 6. WHILE a canvas is outside the viewport or the tab is hidden the canvas SHALL stop its animation loop.
 9. WHEN the tab becomes hidden THEN `HeroBackdrop` and `MaturityWave` SHALL cancel the pending animation frame and request no new one.
 10. IF a dimension label of `MaturityWave` is wider than its column THEN the labels SHALL alternate between two rows (even columns on the first, odd on the second), so that no two labels overlap.
-11. The `MaturityWave` label font SHALL be the largest size between 9.5px and 13px at which every label fits its available width (one column, or two columns when alternating), recalculated on resize.
+11. The `MaturityWave` label font SHALL be the largest size between 9px and 11px at which every label fits its available width (one column, or two columns when alternating), recalculated on resize (decisão do dono, 2026-12-09: legenda menor).
 12. WHILE the viewport is below 768px the `MaturityWave` SHALL draw the numbers 1–10 under the columns and render, below the canvas, a text legend pairing each number with the dimension name.
 13. The `MaturityWave` bars and digits SHALL be drawn with opacity of at most 0.65, so the animation reads as a translucent layer; labels keep at least 0.75.
+14. The "maior risco" marker SHALL be drawn at 9px and fit inside its own column width (minus 4px), breaking into two lines ("maior" / "risco") when one line does not fit, so it never overlaps the neighbor columns.
 7. The lead form SHALL stay in the first viewport at 1280×800 and SHALL be interactive without waiting for any canvas.
 8. The lead form SHALL keep its current fields, labels, validation and submit behavior unchanged.
 
@@ -315,6 +316,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | HERO-11 | P1: Hero — fonte da legenda ajustada | Tasks | In Tasks |
 | HERO-12 | P1: Hero — legenda em texto no celular | Tasks | In Tasks |
 | HERO-13 | P1: Hero — animação translúcida | Tasks | In Tasks |
+| HERO-14 | P1: Hero — marcador de maior risco dentro da coluna | Tasks | In Tasks |
 | PREV-01 | P1: Prévia — seção `#relatorio` | Tasks | In Tasks |
 | PREV-02 | P1: Prévia — cinco seções na ordem do relatório | Tasks | In Tasks |
 | PREV-03 | P1: Prévia — visual real + significado | Tasks | In Tasks |
@@ -353,7 +355,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | ADM-01 | P2: Admin — tokens e barra | Tasks | In Tasks |
 | ADM-02 | P2: Admin — contraste das pílulas | Tasks | In Tasks |
 
-**Coverage:** 63 total, 63 mapped to tasks (T1–T58), 0 unmapped
+**Coverage:** 64 total, 64 mapped to tasks (T1–T59), 0 unmapped
 
 ---
 
