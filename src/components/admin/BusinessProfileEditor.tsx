@@ -145,7 +145,7 @@ function ListEditor({
             <button
               type="button"
               aria-label={`Remover ${label} ${index + 1}`}
-              className="shrink-0 rounded-lg border border-[#1d1d1f1f] px-3 py-2 text-xs text-[#6e6e73] transition-colors hover:border-[#b23a34] hover:text-[#b23a34] disabled:opacity-40"
+              className="shrink-0 rounded-lg border border-ink/15 px-3 py-2 text-xs text-ink/70 transition-colors hover:border-error hover:text-error disabled:opacity-40"
               disabled={disabled}
               onClick={() => onChange(items.filter((_, position) => position !== index))}
             >
@@ -157,15 +157,15 @@ function ListEditor({
       <button
         type="button"
         aria-label={`Adicionar ${label}`}
-        className="mt-2 rounded-lg border border-[#1d1d1f1f] px-3 py-1.5 text-xs font-medium text-[#4a2c7d] transition-colors hover:border-[#4a2c7d] disabled:opacity-40"
+        className="mt-2 rounded-lg border border-ink/15 px-3 py-1.5 text-xs font-medium text-action transition-colors hover:border-action disabled:opacity-40"
         disabled={disabled || items.length >= max}
         onClick={() => onChange([...items, ""])}
       >
         Adicionar
       </button>
-      <p className="mt-1 text-xs text-[#707077]">{items.length} de {max}</p>
+      <p className="mt-1 text-xs text-ink/60">{items.length} de {max}</p>
       {error && (
-        <p role="alert" className="mt-1 text-xs text-[#b23a34]">{error}</p>
+        <p role="alert" className="mt-1 text-xs text-error">{error}</p>
       )}
     </div>
   );
@@ -249,7 +249,7 @@ export function BusinessProfileEditor({
           onChange={updateText("descricao_curta")}
         />
         {errors.descricao_curta && (
-          <p role="alert" className="mt-1 text-xs text-[#b23a34]">{errors.descricao_curta}</p>
+          <p role="alert" className="mt-1 text-xs text-error">{errors.descricao_curta}</p>
         )}
       </div>
 
@@ -270,7 +270,7 @@ export function BusinessProfileEditor({
             ))}
           </select>
           {errors.modelo_negocio && (
-            <p role="alert" className="mt-1 text-xs text-[#b23a34]">{errors.modelo_negocio}</p>
+            <p role="alert" className="mt-1 text-xs text-error">{errors.modelo_negocio}</p>
           )}
         </div>
 
@@ -286,7 +286,7 @@ export function BusinessProfileEditor({
             onChange={updateText("modelo_negocio_detalhe")}
           />
           {errors.modelo_negocio_detalhe && (
-            <p role="alert" className="mt-1 text-xs text-[#b23a34]">{errors.modelo_negocio_detalhe}</p>
+            <p role="alert" className="mt-1 text-xs text-error">{errors.modelo_negocio_detalhe}</p>
           )}
         </div>
       </div>
@@ -306,7 +306,7 @@ export function BusinessProfileEditor({
             ))}
           </select>
           {errors.publico && (
-            <p role="alert" className="mt-1 text-xs text-[#b23a34]">{errors.publico}</p>
+            <p role="alert" className="mt-1 text-xs text-error">{errors.publico}</p>
           )}
         </div>
 
@@ -322,7 +322,7 @@ export function BusinessProfileEditor({
             onChange={updateText("clientes_alvo")}
           />
           {errors.clientes_alvo && (
-            <p role="alert" className="mt-1 text-xs text-[#b23a34]">{errors.clientes_alvo}</p>
+            <p role="alert" className="mt-1 text-xs text-error">{errors.clientes_alvo}</p>
           )}
         </div>
       </div>

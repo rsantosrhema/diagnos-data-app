@@ -826,8 +826,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `BusinessProfileEditor.test.tsx` verde
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] `BusinessProfileEditor.test.tsx` verde
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
