@@ -206,3 +206,19 @@ describe("CountrySelect", () => {
     expect(input.getAttribute("aria-invalid")).toBe("true");
   });
 });
+
+describe("CountrySelect - visual (SEL-01, SEL-02)", () => {
+  it("abre a lista num painel flutuante, sem a altura fixa de rd-input", () => {
+    const { input } = renderSelect();
+    fireEvent.focus(input);
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.classList.contains("rd-listbox")).toBe(true);
+    expect(listbox.classList.contains("rd-input")).toBe(false);
+    expect(input.parentElement?.contains(listbox)).toBe(true);
+  });
+
+  it("mostra a seta igual à do select de Cargo", () => {
+    const { input } = renderSelect();
+    expect(input.classList.contains("rd-input--chevron")).toBe(true);
+  });
+});

@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from "react";
 import {
   getCountry,
   searchCountries,
@@ -15,7 +20,12 @@ interface CountrySelectProps {
   error?: string;
 }
 
-export default function CountrySelect({ id, value, onChange, error }: CountrySelectProps) {
+export default function CountrySelect({
+  id,
+  value,
+  onChange,
+  error,
+}: CountrySelectProps) {
   const listId = `${id}-listbox`;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -114,15 +124,13 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
           type="text"
           role="combobox"
           autoComplete="off"
-          className={`rd-input ${value ? "pl-9" : ""} ${error ? "error" : ""}`}
+          className={`rd-input rd-input--chevron ${value ? "pl-9" : ""} ${error ? "error" : ""}`}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
           aria-invalid={error ? true : undefined}
           aria-activedescendant={
-            open && activeCode
-              ? `${listId}-${activeCode}`
-              : undefined
+            open && activeCode ? `${listId}-${activeCode}` : undefined
           }
           placeholder="Selecione o país"
           value={inputValue}
@@ -131,52 +139,52 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
           onKeyDown={handleKeyDown}
           onBlur={closeList}
         />
-      </div>
-      {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-labelledby={`${id}-label`}
-          className="rd-input mt-1 max-h-60 overflow-y-auto p-0"
-        >
-          {options.length === 0 ? (
-            <li
-              role="option"
-              aria-disabled="true"
-              aria-selected={false}
-              className="px-3 py-2 text-xs text-[#6e6e73]"
-            >
-              Nenhum país encontrado
-            </li>
-          ) : (
-            options.map((country, index) => (
+        {open && (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-labelledby={`${id}-label`}
+            className="rd-listbox"
+          >
+            {options.length === 0 ? (
               <li
-                key={country.code}
-                id={`${listId}-${country.code}`}
                 role="option"
-                aria-selected={country.code === value}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
-                  index === activeIndex ? "bg-[#f1ecf8]" : ""
-                }`}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => select(country)}
+                aria-disabled="true"
+                aria-selected={false}
+                className="px-3 py-2 text-xs text-ink/70"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/flags/4x3/${country.code.toLowerCase()}.svg`}
-                  alt=""
-                  aria-hidden="true"
-                  width={20}
-                  height={15}
-                  loading="lazy"
-                />
-                {country.nome}
+                Nenhum país encontrado
               </li>
-            ))
-          )}
-        </ul>
-      )}
-      {error && <p className="mt-1 text-xs text-[#b23a34]">{error}</p>}
+            ) : (
+              options.map((country, index) => (
+                <li
+                  key={country.code}
+                  id={`${listId}-${country.code}`}
+                  role="option"
+                  aria-selected={country.code === value}
+                  className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
+                    index === activeIndex ? "bg-bg-surface" : ""
+                  }`}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => select(country)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/flags/4x3/${country.code.toLowerCase()}.svg`}
+                    alt=""
+                    aria-hidden="true"
+                    width={20}
+                    height={15}
+                    loading="lazy"
+                  />
+                  {country.nome}
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </div>
+      {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
   );
 }

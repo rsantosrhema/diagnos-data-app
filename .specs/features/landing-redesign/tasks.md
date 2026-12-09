@@ -1071,10 +1071,10 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Teste: listbox aberta tem `rd-listbox` e não `rd-input`
-- [ ] Teste: seta presente
-- [ ] Suíte existente verde
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: listbox aberta tem `rd-listbox` e não `rd-input`
+- [x] Teste: seta presente
+- [x] Suíte existente verde
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
