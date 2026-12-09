@@ -1,14 +1,15 @@
 # Evidências visuais — landing-redesign
 
-Capturadas em 2026-12-09 com Chrome headless (DevTools Protocol, emulação de dispositivo) contra `npm run dev` em `http://localhost:3010`, HEAD `ddc59ab`.
+Capturadas em 2026-12-09 com Chrome headless (DevTools Protocol, emulação de dispositivo) contra `npm run dev` em `http://localhost:3010`, HEAD `cbcf61d`.
 
 | Arquivo | Tela | Viewport | Observação |
 | --- | --- | --- | --- |
 | `landing-1280.png` | `/` | 1280×800 | Menu em pílula; hero com animação (quadro intermediário). Título, subtítulo e o campo "Nome completo" visíveis sem rolar (HERO-07) |
-| `landing-1280-full.png` | `/` inteira | 1280, página toda | Movimento reduzido: hero, Como funciona, prévia em 5 seções com sumário, CTA |
-| `landing-1280-lista-pais.png` | `/` com a lista de País aberta | 1280×800 | Painel flutuante com rolagem, sem corte (SEL-01); setas iguais nos 4 campos (SEL-02) |
+| `landing-1280-full.png` | `/` inteira | 1280, página toda | Movimento reduzido: hero, Como funciona, prévia em 5 seções com sumário lateral (PREV-10), estágio em cor sólida e barras sólidas (PORT-02, PORT-05), CTA |
+| `landing-1280-lista-pais.png` | `/` com a lista de País aberta | 1280×800 | Painel flutuante com rolagem, sem corte (SEL-01); setas iguais nos 4 campos (SEL-02); legenda da onda em duas linhas (HERO-10) |
+| `landing-1100-reduced.png` | `/` | 1100×1000 | Legenda da onda alternada em duas linhas, sem sobreposição (HERO-10) |
 | `landing-390.png` | `/` | 390×844 | Celular, botão do menu compacto |
-| `landing-390-full.png` | `/` inteira | 390, página toda | Movimento reduzido |
+| `landing-390-full.png` | `/` inteira | 390, página toda | Movimento reduzido; sem o sumário lateral da prévia (só a partir de 1024px, PREV-10) |
 | `landing-360-reduced.png` | `/` | 360×800 | Movimento reduzido |
 | `wizard-1280-perfil.png` | `/diagnostico` etapa de perfil | 1280×800 | Lead fictício no `sessionStorage` |
 | `wizard-390-perfil.png` | `/diagnostico` etapa de perfil | 390×844 | |
