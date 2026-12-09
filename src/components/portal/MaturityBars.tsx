@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { SCALE_LEGEND } from "@/lib/maturity/methodology";
+import { PORTAL_SCALE_LEGEND } from "@/lib/maturity/methodology";
 
 export interface MaturityBarDimension {
   id: string;
@@ -15,7 +15,6 @@ interface MaturityBarsProps {
 
 const RISK_COLOR = "var(--color-error)";
 const BAR_COLOR = "var(--color-primary)";
-const BAR_GRADIENT = "linear-gradient(to top, #3B1F6B, #9682BD)";
 
 export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsProps) {
   const highlightedSet = new Set(highlightIds ?? []);
@@ -50,7 +49,7 @@ export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsP
       </div>
 
       <p className="mb-4 font-inter text-[11px] leading-relaxed text-ink/70">
-        {SCALE_LEGEND}
+        {PORTAL_SCALE_LEGEND}
       </p>
 
       <div className="relative flex-1">
@@ -102,7 +101,7 @@ export function MaturityBars({ dimensions, riskId, highlightIds }: MaturityBarsP
                     role="meter"
                     title={`${dim.name} — nível ${clamped}`}
                     className="w-full rounded-t-md transition-[height] duration-700 ease-[cubic-bezier(0.32,0.72,0,1)]"
-                    style={{ height, background: isRisk ? RISK_COLOR : BAR_GRADIENT }}
+                    style={{ height, background: isRisk ? RISK_COLOR : BAR_COLOR }}
                   />
                 </div>
               </div>

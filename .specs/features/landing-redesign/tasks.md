@@ -1343,9 +1343,9 @@ T45 → T46 → T47 → T48 → T49 → T50
 
 **Done when**:
 
-- [ ] Teste: nenhuma barra com `gradient` no `background`
-- [ ] Teste: legenda sem DAMA-DMBOK
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: nenhuma barra com `gradient` no `background`
+- [x] Teste: legenda sem DAMA-DMBOK
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
