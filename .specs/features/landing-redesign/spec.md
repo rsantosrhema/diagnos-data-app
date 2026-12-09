@@ -1,0 +1,259 @@
+# Diagnos by Rhema Data — marca, design system e prévia do relatório — Specification
+
+## Problem Statement
+
+O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra outra identidade: o nome do produto não aparece, as fontes, botões em pílula, sombras e rótulos em caixa-alta contradizem o design system da Rhema, e não há nada que mostre o que ele vai receber. A landing pede 7 campos sem provar o valor do relatório. Precisamos que a aplicação inteira (landing, wizard, portal e admin) fale a língua visual da Rhema, tenha o nome Diagnos e mostre, de forma palpável, por que o diagnóstico é necessário.
+
+## Goals
+
+- [ ] O nome "Diagnos" com "by Rhema Data" aparece na barra de todas as telas (landing, `/diagnostico`, `/admin`, `/admin/fila`, `/admin/leads/[leadId]`, `/r/[token]`).
+- [ ] Landing, wizard, portal e admin usam só os tokens, fontes (Poppins + Inter) e componentes do design system da Rhema; zero ocorrência de Plus Jakarta Sans, Instrument Serif, botões em pílula com sombra ou rótulos em caixa-alta acima de títulos nas telas públicas.
+- [ ] A landing tem, abaixo da dobra, uma prévia do relatório com os quatro blocos (maturidade, insights de melhoria, concorrentes, posicionamento no setor) e o significado de cada um.
+- [ ] O hero tem a onda da marca (`.wave-text`, campo de algarismos e a onda de maturidade) sem atrasar o formulário nem quebrar com movimento reduzido.
+- [ ] O fluxo de cadastro e de envio do questionário continua igual: os testes existentes de `src/app/page.test.tsx` e `src/app/diagnostico/page.test.tsx` passam sem mudar o comportamento testado.
+
+## Out of Scope
+
+| Feature | Reason |
+| --- | --- |
+| Mudar campos, validação ou fluxo do formulário de cadastro | Decisão do dono: "o formulário deixe como está". |
+| Redesenho do PDF (`src/lib/report/`) | O PDF usa @react-pdf com estilos próprios; fica para uma spec seguinte. |
+| Tema escuro | A Rhema tem tema escuro com alternador; aqui só o tema claro. Os tokens ficam prontos para ele. |
+| Benchmark numérico contra outros players do setor | O relatório não produz esse dado; a prévia não promete o que o relatório não entrega. |
+| Mudanças de API, banco, agentes ou scoring | Feature puramente de apresentação. |
+| Navegação do site institucional (Serviços, Cases etc.) | O Diagnos tem só "Como funciona", "O relatório" e o acesso ao painel. |
+
+---
+
+## Assumptions & Open Questions
+
+| Assumption / decision | Chosen default | Rationale | Confirmed? |
+| --- | --- | --- | --- |
+| Título do hero | "Quanto os seus dados já falam?" com "dados já falam" em `.wave-text` | Escolha do dono (segundo lema); conversa com o "onde os dados falam" do site da Rhema. | y |
+| Logo do produto | Componente SVG `DiagnosLogo`: marca de 5 barras crescentes (níveis 1→5) no degradê da onda da logo Rhema (#9682BD → #3B1F6B) + "Diagnos" em Poppins 600 cor `heading` + "by Rhema Data" em Inter, ~40% do corpo do nome, `ink/60` | Pedido do dono (nome com "by Rhema Data" pequeno); as barras ligam maturidade (1–5) à voz da marca. | y |
+| Origem do design system | Copiar tokens, regras de cor por tom (`tone-*`, `ink`, `heading`, `accent`, `action`), `.wave-text`, `hero-rise`, `voice-mark`, `HeroBackdrop`, `VoiceWave`-like e `lib/noise.ts` do repositório `rhema-data-landing` (branch `feature-new-designer`) | Não há pacote compartilhado; cópia controlada mantém os dois repos independentes. | y |
+| Classes `rd-*` existentes | Permanecem como apelidos reestilizados com os novos tokens; telas migram para os papéis de cor sem renomear tudo de uma vez | O app inteiro usa `rd-*` (≈200 usos); trocar o visual sem quebrar telas não migradas. | y |
+| Fontes | Poppins + Inter via `next/font/google` (self-hosted no build); remover Plus Jakarta Sans, Instrument Serif e JetBrains Mono | Regra da Rhema: no máximo duas famílias. `next/font` evita a requisição externa em runtime. | y |
+| Uso de mono no admin | Onde houver `font-mono` (ids, tokens), usar a pilha `ui-monospace` do sistema | Não adiciona família web. | y |
+| Dados da prévia | Empresa fictícia "Exemplo Indústria Ltda." em arquivo estático, com a etiqueta "Exemplo ilustrativo" em todos os blocos; sem chamada de API | Nunca expor dados de lead real; a prévia tem que ser fiel ao formato real. | y |
+| Componentes da prévia | Reusar `RadarSpider`, `MaturityBars`, `InsightsBoard` e `CompetitorsGrid` do portal com os dados fictícios | Mostra exatamente o que o cliente recebe; um ajuste visual vale para portal e prévia. | y |
+| "Comparação com outros players do setor" | Bloco "Posicionamento no setor" = concorrentes diretos e indiretos mapeados (cidade/UF + modelo de negócio) com contexto e diferencial, mais a leitura do estágio CMMI | É o que o relatório entrega hoje; sem placar inventado. | n |
+| Onda de maturidade (motion principal) | Canvas com 10 colunas (d01–d10, nomes do contrato): algarismos soltos se alinham e viram barras que sobem até níveis 1–5 de um perfil fictício; ao fim, mostra a faixa ("Estruturado") e recomeça; ciclo de 9 s | Mesmo gesto "dados viram voz" da Rhema, aplicado ao diagnóstico. | y |
+| Página `/brandkit` | Atualizada para os novos tokens e a logo Diagnos | É a referência visual interna do app. | y |
+| Admin | Recebe tokens, fontes, barra com a logo e botões novos via apelidos `rd-*`; sem mudança de estrutura | "A aplicação toda se converse" sem reescrever telas de operação. | y |
+
+**Open questions:** none - all resolved or logged above.
+
+---
+
+## User Stories
+
+### P1: Marca Diagnos em todas as telas ⭐ MVP
+
+**User Story**: As a lead vindo do rhemadata.com, I want ver o nome do produto e a assinatura da Rhema so that eu saiba o que estou usando e confie nele.
+
+**Why P1**: Sem nome não há produto; é o pedido central do dono.
+
+**Acceptance Criteria**:
+
+1. The `DiagnosLogo` component SHALL render the text "Diagnos" and the text "by Rhema Data" with an accessible name "Diagnos by Rhema Data".
+2. The toolbar of `/`, `/diagnostico`, `/admin`, `/admin/fila`, `/admin/leads/[leadId]` and `/r/[token]` SHALL render `DiagnosLogo` linking to `/`.
+3. The root layout SHALL set the document title to "Diagnos by Rhema Data — Diagnóstico de Maturidade de Dados".
+4. The site footer SHALL render the Rhema Data logo and the text "Diagnos é um produto Rhema Data".
+
+**Independent Test**: Render de cada página mostra a logo com nome acessível "Diagnos by Rhema Data"; teste de componente do `DiagnosLogo`.
+
+---
+
+### P1: Design system da Rhema na aplicação inteira ⭐ MVP
+
+**User Story**: As a lead, I want que o Diagnos tenha a mesma cara do site da Rhema so that a passagem de um para o outro pareça a mesma empresa.
+
+**Why P1**: Sem isso, o redesign da landing ficaria isolado do resto do fluxo.
+
+**Acceptance Criteria**:
+
+1. The global stylesheet SHALL define the Rhema tokens `--color-bg #F8F7FC`, `--color-bg-surface #F0ECF7`, `--color-bg-elevated #E7DEF2`, `--color-fg #333333`, `--color-primary #4A2C7D`, `--color-primary-deep #3B1F6B`, `--color-secondary-deep #0F766E` and the role variables `--ink`, `--heading`, `--accent`, `--action`, `--on-action`.
+2. The root layout SHALL load only Poppins and Inter, through `next/font/google`.
+3. The stylesheet and `src/**/*.tsx` SHALL contain no reference to "Plus Jakarta Sans", "Instrument Serif" or "JetBrains Mono".
+4. The primary button (`rd-btn`) SHALL have border-radius 0.75rem, Poppins 600, background `--action`, and no box-shadow in any state.
+5. Cards (`rd-card`) SHALL use a 1px border in `ink` at 15% opacity and no box-shadow.
+6. The pages `/`, `/diagnostico` and `/r/[token]` SHALL render no element with class `rd-eyebrow`.
+7. Every `h1`–`h4` SHALL use Poppins with letter-spacing -0.032em.
+8. Every focusable element SHALL show a 2px outline in `--accent` with 3px offset on `:focus-visible`.
+
+**Independent Test**: Grep nas fontes para os critérios 3 e 6; teste que lê `globals.css` para 1, 4, 5; capturas das seis telas em `evidence/`.
+
+---
+
+### P1: Hero com a onda da marca ⭐ MVP
+
+**User Story**: As a lead, I want um primeiro impacto sério e vivo so that eu me interesse em começar o diagnóstico.
+
+**Why P1**: É a primeira impressão e o pedido de motion do dono.
+
+**Acceptance Criteria**:
+
+1. The landing hero SHALL render an `h1` with the text "Quanto os seus dados já falam?" where "dados já falam" has class `wave-text`.
+2. The landing hero SHALL render the `HeroBackdrop` canvas behind the title with `aria-hidden="true"` and opacity at most 15%.
+3. The landing hero SHALL render the `MaturityWave` canvas with `aria-hidden="true"` and a visually hidden text describing it ("Animação: dados de 10 dimensões se organizam em níveis de maturidade").
+4. The `MaturityWave` SHALL draw 10 columns labeled with the dimension names read from `SCREENER_CONTRACT`, never hardcoded.
+5. WHILE `prefers-reduced-motion: reduce` is active the `HeroBackdrop` and `MaturityWave` SHALL draw one static frame and request no animation frame.
+6. WHILE a canvas is outside the viewport or the tab is hidden the canvas SHALL stop its animation loop.
+7. The lead form SHALL stay in the first viewport at 1280×800 and SHALL be interactive without waiting for any canvas.
+8. The lead form SHALL keep its current fields, labels, validation and submit behavior unchanged.
+
+**Independent Test**: Teste de componente com `matchMedia` reduzido (nenhum `requestAnimationFrame`); teste da landing para o `h1` e os rótulos do formulário; gravação curta do hero em `evidence/`.
+
+---
+
+### P1: Prévia do relatório abaixo da dobra ⭐ MVP
+
+**User Story**: As a lead, I want ver como é o relatório que vou receber e o que cada parte significa so that eu entenda por que o diagnóstico é necessário.
+
+**Why P1**: É o argumento de conversão pedido pelo dono.
+
+**Acceptance Criteria**:
+
+1. The landing SHALL render a section with `id="relatorio"` titled "O que você recebe" after the hero.
+2. The section SHALL render four blocks in this order: "Maturidade em 10 dimensões", "Insights de melhoria priorizados", "Análise de concorrentes", "Posicionamento no setor".
+3. Each block SHALL render a visual built from the portal components (`RadarSpider` + `MaturityBars`, `InsightsBoard`, `CompetitorsGrid`, stage card) fed by the static fixture, and a "O que isso significa" text of at most 45 words.
+4. Each block SHALL render the tag "Exemplo ilustrativo".
+5. The preview SHALL make no network request.
+6. The section SHALL end with a call to action "Fazer meu diagnóstico" that moves focus to the first field of the lead form.
+7. WHEN a block enters the viewport THEN the block SHALL animate in once (opacity and 16px rise, 600–900 ms).
+8. WHILE `prefers-reduced-motion: reduce` is active the blocks SHALL render already visible, without animation.
+9. The toolbar SHALL have a link "O relatório" that scrolls to `#relatorio`.
+
+**Independent Test**: Teste da landing verifica os quatro títulos, as quatro etiquetas e o CTA; `fetch` espionado sem chamadas ao renderizar a seção.
+
+---
+
+### P1: Wizard no novo design ⭐ MVP
+
+**User Story**: As a lead respondendo o questionário, I want a mesma identidade e um progresso claro so that eu termine sem sentir que mudei de site.
+
+**Why P1**: O dono incluiu o wizard no escopo; é onde o lead passa mais tempo.
+
+**Acceptance Criteria**:
+
+1. The `/diagnostico` page SHALL render the progress as 5-bar voice marks or a 1px bar in `--action`, with the text "Etapa X de Y".
+2. The answer options SHALL render as selectable rows with 1px border, radius 0.75rem, and selected state with border in `--action` and background `--color-bg-surface`.
+3. The `/diagnostico` page SHALL keep step order, draft persistence, validation and submission unchanged.
+4. The existing tests in `src/app/diagnostico/page.test.tsx` SHALL pass without changing their assertions about behavior.
+
+**Independent Test**: Suíte do wizard verde; capturas de cada tipo de etapa em `evidence/`.
+
+---
+
+### P1: Portal no novo design ⭐ MVP
+
+**User Story**: As a cliente abrindo o link compartilhado, I want um relatório com a mesma identidade so that a entrega pareça premium e coerente.
+
+**Why P1**: O dono incluiu o portal; a prévia reusa os mesmos componentes.
+
+**Acceptance Criteria**:
+
+1. The components `StageHero`, `MaturityBars`, `RadarSpider`, `InsightsBoard`, `CompetitorsGrid`, `AnswersTable`, `AnalysisPlaceholder` and `SourcesList` SHALL use the role colors and contain no box-shadow utility.
+2. The `/r/[token]` and `/admin/leads/[leadId]` pages SHALL render the `DiagnosLogo` toolbar and the stage title with the `wave-text` treatment on the band name.
+3. The public portal SHALL keep hiding email, phone, market sources and internal next steps.
+4. The existing portal tests SHALL pass without changing their assertions about behavior.
+
+**Independent Test**: Suítes do portal verdes; captura de `/r/[token]` com um lead local em `evidence/`.
+
+---
+
+### P2: Admin alinhado
+
+**User Story**: As a gerente comercial, I want o painel com a mesma identidade so that a ferramenta pareça uma só.
+
+**Why P2**: Operação interna; muda só pela troca de tokens e da barra.
+
+**Acceptance Criteria**:
+
+1. The `/admin` and `/admin/fila` pages SHALL render with the new tokens and toolbar and keep all current actions working.
+2. Status pills (`rd-pill--*`) SHALL keep distinct, legible colors with text contrast of at least 4.5:1.
+
+**Independent Test**: Capturas do admin; suítes existentes do admin verdes.
+
+---
+
+## Edge Cases
+
+- IF the canvas 2D context is unavailable THEN `HeroBackdrop` and `MaturityWave` SHALL render nothing and the page SHALL keep working.
+- WHEN the viewport is 360px wide THEN `/`, `/diagnostico` and `/r/[token]` SHALL have no horizontal scroll.
+- WHEN the viewport is below 768px THEN the `MaturityWave` SHALL render below the hero text and above the form, with at most 50% of the desktop particle count.
+- IF the web fonts fail to load THEN text SHALL render in the sans-serif fallback with no layout shift from the canvases.
+
+---
+
+## Implicit-requirement dimensions
+
+| Dimension | Coverage |
+| --- | --- |
+| Input validation & bounds | N/A because the form and its validation are unchanged (HERO-08). |
+| Failure / partial-failure states | Canvas without context degrades to nothing (Edge Cases). |
+| Idempotency / retry / duplicate handling | N/A because no new writes or requests. |
+| Auth boundaries & rate limits | N/A because no new routes; portal sanitization kept (PORT-03). |
+| Concurrency / ordering | N/A because there is no shared state. |
+| Data lifecycle / expiry | N/A because the preview uses a static fixture. |
+| Observability | N/A because no new server behavior. |
+| External-dependency failure | Fonts self-hosted by `next/font`; preview makes no request (PREV-05). |
+| State-transition integrity | N/A because wizard steps and submission are unchanged (WIZ-03). |
+
+---
+
+## Requirement Traceability
+
+| Requirement ID | Story | Phase | Status |
+| --- | --- | --- | --- |
+| BRAND-01 | P1: Marca — logo e nome acessível | Tasks | In Tasks |
+| BRAND-02 | P1: Marca — barra em todas as telas | Tasks | In Tasks |
+| BRAND-03 | P1: Marca — título do documento | Tasks | In Tasks |
+| BRAND-04 | P1: Marca — rodapé | Tasks | In Tasks |
+| DS-01 | P1: Design system — tokens | Tasks | In Tasks |
+| DS-02 | P1: Design system — Poppins + Inter via next/font | Tasks | In Tasks |
+| DS-03 | P1: Design system — fontes removidas | Tasks | In Tasks |
+| DS-04 | P1: Design system — botão primário | Tasks | In Tasks |
+| DS-05 | P1: Design system — cartões sem sombra | Tasks | In Tasks |
+| DS-06 | P1: Design system — sem rótulo em caixa-alta | Tasks | In Tasks |
+| DS-07 | P1: Design system — títulos Poppins -0.032em | Tasks | In Tasks |
+| DS-08 | P1: Design system — foco | Tasks | In Tasks |
+| HERO-01 | P1: Hero — título com onda | Tasks | In Tasks |
+| HERO-02 | P1: Hero — HeroBackdrop | Tasks | In Tasks |
+| HERO-03 | P1: Hero — MaturityWave acessível | Tasks | In Tasks |
+| HERO-04 | P1: Hero — dimensões do contrato | Tasks | In Tasks |
+| HERO-05 | P1: Hero — movimento reduzido | Tasks | In Tasks |
+| HERO-06 | P1: Hero — pausa fora da tela | Tasks | In Tasks |
+| HERO-07 | P1: Hero — formulário na primeira dobra | Tasks | In Tasks |
+| HERO-08 | P1: Hero — formulário inalterado | Tasks | In Tasks |
+| PREV-01 | P1: Prévia — seção `#relatorio` | Tasks | In Tasks |
+| PREV-02 | P1: Prévia — quatro blocos em ordem | Tasks | In Tasks |
+| PREV-03 | P1: Prévia — visual real + significado | Tasks | In Tasks |
+| PREV-04 | P1: Prévia — etiqueta "Exemplo ilustrativo" | Tasks | In Tasks |
+| PREV-05 | P1: Prévia — sem rede | Tasks | In Tasks |
+| PREV-06 | P1: Prévia — CTA para o formulário | Tasks | In Tasks |
+| PREV-07 | P1: Prévia — entrada animada | Tasks | In Tasks |
+| PREV-08 | P1: Prévia — movimento reduzido | Tasks | In Tasks |
+| PREV-09 | P1: Prévia — link "O relatório" | Tasks | In Tasks |
+| WIZ-01 | P1: Wizard — progresso | Tasks | In Tasks |
+| WIZ-02 | P1: Wizard — opções | Tasks | In Tasks |
+| WIZ-03 | P1: Wizard — comportamento inalterado | Tasks | In Tasks |
+| WIZ-04 | P1: Wizard — testes verdes | Tasks | In Tasks |
+| PORT-01 | P1: Portal — componentes nos papéis de cor | Tasks | In Tasks |
+| PORT-02 | P1: Portal — barra e estágio com onda | Tasks | In Tasks |
+| PORT-03 | P1: Portal — sanitização mantida | Tasks | In Tasks |
+| PORT-04 | P1: Portal — testes verdes | Tasks | In Tasks |
+| ADM-01 | P2: Admin — tokens e barra | Tasks | In Tasks |
+| ADM-02 | P2: Admin — contraste das pílulas | Tasks | In Tasks |
+
+**Coverage:** 39 total, 39 mapped to tasks (T1–T33), 0 unmapped
+
+---
+
+## Success Criteria
+
+- [ ] As seis telas listadas em BRAND-02 mostram a logo Diagnos e passam pela revisão visual do dono em `http://localhost:3010`.
+- [ ] `npm run typecheck`, `npm run lint`, `npm run test` e `npm run build` verdes no worktree.
+- [ ] Nenhuma rolagem horizontal a 360px nas telas públicas.
+- [ ] Com movimento reduzido, nenhuma animação contínua na landing.
