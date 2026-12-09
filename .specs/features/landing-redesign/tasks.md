@@ -748,8 +748,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `src/app/admin/fila/page.test.tsx`: renderiza com fetch mockado e mostra a logo
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Novo `src/app/admin/fila/page.test.tsx`: renderiza com fetch mockado e mostra a logo
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
