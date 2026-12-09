@@ -164,6 +164,24 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: evidence/landing-1280-lista-pais.png (SEL-01) (evidence)
 - last seen: 2026-12-09T14:41:52Z
 
+### L-027 - Assert the exact placement rule (which items go on which row) and the declared font size, not just that neighbouring items differ
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `motion` · harmful: 0
+- features: landing-redesign
+- evidence: M19/M20 MaturityWave.test.tsx:104-125 (motion)
+- last seen: 2026-12-09T14:50:16Z
+
+### L-028 - Test the page-level wiring of data-driven props, not only the component fed with the contract directly
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `landing` · harmful: 0
+- features: landing-redesign
+- evidence: M45 app/page.tsx:21 (landing)
+- last seen: 2026-12-09T14:50:17Z
+
+### L-029 - When a spec caps a visual property, assert it on every draw call that sets it (fill and text), not only one
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `motion` · harmful: 0
+- features: landing-redesign
+- evidence: M29 HeroBackdrop.test.tsx:16-23 (motion)
+- last seen: 2026-12-09T14:50:17Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

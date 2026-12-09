@@ -84,6 +84,12 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 T45 → T46 → T47 → T48 → T49 → T50
 ```
 
+### Phase 8: Insights, legenda, menu e fontes (lane F)
+
+```
+T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58
+```
+
 ---
 
 ## Task Breakdown
@@ -1429,5 +1435,218 @@ T45 → T46 → T47 → T48 → T49 → T50
 **Gate**: full
 
 **Commit**: `test(portal): uma única menção ao DAMA-DMBOK no relatório do cliente`
+
+---
+
+### T51: Insights com cor e hover
+
+**Lane**: F
+**What**: `InsightsBoard`: ícone com as cores da prioridade e estado de hover em todos os cartões; cursor de clique só nos que filtram.
+**Where**: `src/components/portal/InsightsBoard.tsx`
+**Depends on**: None (fase anterior concluída)
+**Reuses**: Cores das `rd-pill--*`
+**Requirement**: INS-01, INS-02
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: ícone de cada prioridade com as classes de cor literais
+- [ ] Teste: todos os cartões com `hover:bg-bg-surface`; `cursor-pointer` só com filtro
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(portal): ícone dos insights na cor da prioridade e hover em todos`
+
+---
+
+### T52: Legenda da onda legível em qualquer largura
+
+**Lane**: F
+**What**: `MaturityWave`: fonte da legenda ajustada (9.5–13px), alternância só quando precisa, números 1–10 e legenda em texto abaixo de 768px, barras e algarismos com opacidade ≤ 0.65.
+**Where**: `src/components/motion/MaturityWave.tsx`
+**Depends on**: T51
+**Reuses**: -
+**Requirement**: HERO-11, HERO-12, HERO-13
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: fonte maior em largura maior e cabendo nas colunas
+- [ ] Teste: abaixo de 768px números 1–10 no canvas e legenda em texto com os 10 nomes
+- [ ] Teste: nenhum `globalAlpha` de barra/algarismo acima de 0.65
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(motion): legenda da onda ajustada à largura e animação translúcida`
+
+---
+
+### T53: Menu hambúrguer e logo Rhema com link
+
+**Lane**: F
+**What**: `Toolbar`: prop `links` com navegação inline a partir de 1024px e menu hambúrguer abaixo; `SiteFooter`: logo Rhema com link para rhemadata.com.
+**Where**: `src/app/components/PageShell.tsx`
+**Depends on**: T52
+**Reuses**: Menu móvel da Rhema
+**Requirement**: NAV-03, BRAND-05
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: botão Abrir menu com `aria-expanded`, painel com todos os links, Esc e clique fecham
+- [ ] Teste: logo Rhema com `href` https://rhemadata.com, `target=_blank` e `rel`
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(ui): menu hambúrguer e logo da Rhema com link para o site`
+
+---
+
+### T54: Landing usa os links do menu
+
+**Lane**: F
+**What**: `page.tsx` passa Como funciona, O relatório e Painel gerencial em `links`; CTA continua visível.
+**Where**: `src/app/page.tsx`
+**Depends on**: T53
+**Reuses**: -
+**Requirement**: NAV-03
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Suíte da landing verde; link O relatório continua com `href=#relatorio`
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(landing): links do menu no hambúrguer em telas menores`
+
+---
+
+### T55: Fontes recolhidas e voltar compacto no portal
+
+**Lane**: F
+**What**: `DiagnosticPortal`: fontes do gerente atrás de "Mostrar fontes (N)"; voltar ao painel só com ícone abaixo de 640px.
+**Where**: `src/components/portal/DiagnosticPortal.tsx`
+**Depends on**: T54
+**Reuses**: -
+**Requirement**: PORT-07, NAV-04
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: fontes ocultas até clicar, rótulo alterna, `aria-expanded`
+- [ ] Teste: link voltar com nome acessível "Voltar ao painel"
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(portal): botão para mostrar e esconder as fontes do gerente`
+
+---
+
+### T56: Voltar compacto na fila
+
+**Lane**: F
+**What**: `/admin/fila`: voltar ao painel só com ícone abaixo de 640px, nome acessível mantido.
+**Where**: `src/app/admin/fila/page.tsx`
+**Depends on**: T55
+**Reuses**: -
+**Requirement**: NAV-04
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: link com nome acessível "Voltar ao painel" e texto em `hidden sm:inline`
+- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+
+**Tests**: unit
+**Gate**: full
+
+**Commit**: `fix(admin): voltar ao painel compacto no celular`
+
+---
+
+### T57: Teto de opacidade também nas barras do fundo
+
+**Lane**: F
+**What**: Teste do `HeroBackdrop` mede `globalAlpha` também no `fill` das barras.
+**Where**: `src/components/motion/HeroBackdrop.test.tsx`
+**Depends on**: T56
+**Reuses**: -
+**Requirement**: HERO-02
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste falha com `MAX_ALPHA` 0.4
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `test(motion): teto de opacidade também nas barras do fundo`
+
+---
+
+### T58: Cor sólida da barra de risco
+
+**Lane**: F
+**What**: Teste do `MaturityBars` afirma `var(--color-error)` na barra de risco.
+**Where**: `src/components/portal/MaturityBars.test.tsx`
+**Depends on**: T57
+**Reuses**: -
+**Requirement**: PORT-05
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste afirma a cor literal da barra de risco
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `test(portal): cor sólida da barra de risco`
 
 ---

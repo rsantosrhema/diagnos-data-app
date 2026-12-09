@@ -66,6 +66,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 2. The toolbar of `/`, `/diagnostico`, `/admin`, `/admin/fila`, `/admin/leads/[leadId]` and `/r/[token]` SHALL render `DiagnosLogo` linking to `/`.
 3. The root layout SHALL set the document title to "Diagnos by Rhema Data — Diagnóstico de Maturidade de Dados".
 4. The site footer SHALL render the Rhema Data logo and the text "Diagnos é um produto Rhema Data", and SHALL NOT render the "Créditos" link nor the "Localidades" attribution (decisão do dono, AD-036).
+5. The Rhema Data logo in the footer SHALL link to `https://rhemadata.com`, opening in a new tab with `rel="noopener noreferrer"`.
 
 **Independent Test**: Render de cada página mostra a logo com nome acessível "Diagnos by Rhema Data"; teste de componente do `DiagnosLogo`.
 
@@ -107,7 +108,10 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 5. WHILE `prefers-reduced-motion: reduce` is active the `HeroBackdrop` and `MaturityWave` SHALL draw one static frame and request no animation frame.
 6. WHILE a canvas is outside the viewport or the tab is hidden the canvas SHALL stop its animation loop.
 9. WHEN the tab becomes hidden THEN `HeroBackdrop` and `MaturityWave` SHALL cancel the pending animation frame and request no new one.
-10. IF a dimension label of `MaturityWave` is wider than its column THEN the labels SHALL alternate between two rows (even columns on the first, odd on the second), so that no two labels overlap, keeping the 10px font.
+10. IF a dimension label of `MaturityWave` is wider than its column THEN the labels SHALL alternate between two rows (even columns on the first, odd on the second), so that no two labels overlap.
+11. The `MaturityWave` label font SHALL be the largest size between 9.5px and 13px at which every label fits its available width (one column, or two columns when alternating), recalculated on resize.
+12. WHILE the viewport is below 768px the `MaturityWave` SHALL draw the numbers 1–10 under the columns and render, below the canvas, a text legend pairing each number with the dimension name.
+13. The `MaturityWave` bars and digits SHALL be drawn with opacity of at most 0.65, so the animation reads as a translucent layer; labels keep at least 0.75.
 7. The lead form SHALL stay in the first viewport at 1280×800 and SHALL be interactive without waiting for any canvas.
 8. The lead form SHALL keep its current fields, labels, validation and submit behavior unchanged.
 
@@ -182,6 +186,8 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 
 1. The `Toolbar` SHALL render a floating bar with `rounded-full`, a 1px border in `ink` at 12%, translucent `sheet` background and backdrop blur, sticky at the top of the viewport.
 2. WHERE the page is the landing the `Toolbar` SHALL render a pill call to action "Fazer diagnóstico" with the `VoiceMark` that moves focus to the first field of the lead form.
+3. WHILE the viewport is below 1024px the `Toolbar` navigation links SHALL be reachable through a menu button ("Abrir menu", `aria-expanded`, `aria-controls`) that opens a panel listing every link; Esc and choosing a link close it.
+4. The `Toolbar` SHALL fit in a 360px viewport on every page without horizontal overflow; back links in the manager screens show only the arrow icon below 640px, keeping their accessible name.
 
 **Independent Test**: Teste do `PageShell` verifica as classes da pílula; teste da landing verifica o CTA.
 
@@ -217,9 +223,25 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 3. The public portal SHALL keep hiding email, phone, market sources and internal next steps.
 4. The existing portal tests SHALL pass without changing their assertions about behavior.
 5. `MaturityBars` SHALL fill every non-risk bar with the solid color `var(--color-primary)` and the risk bar with the solid risk color, with no gradient.
+7. WHILE in manager mode the market sources SHALL start collapsed behind a button "Mostrar fontes (N)", which toggles to "Esconder fontes" and back (`aria-expanded`).
 6. The client report (`DiagnosticPortal` in public mode) SHALL mention "DAMA-DMBOK" exactly once, in the methodology note; the index label SHALL read "Índice de Maturidade Rhema" and the scale legend SHALL read "Escala de níveis: 1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado".
 
 **Independent Test**: Suítes do portal verdes; captura de `/r/[token]` com um lead local em `evidence/`.
+
+---
+
+### P1: Insights legíveis no relatório ⭐ MVP
+
+**User Story**: As a cliente lendo o relatório, I want ver a prioridade de cada insight pela cor do ícone e ter retorno ao passar o mouse em qualquer cartão so that a lista seja fácil de percorrer.
+
+**Why P1**: Pedido do dono; a reestilização tirou a cor do ícone.
+
+**Acceptance Criteria**:
+
+1. The insight icon SHALL use the priority colors of the pills: high on `#FBEAE8`/`#9F2F2D`, medium on `#FAF1DF`/`#7A4F06`, low on `#EFEAF7`/`#4A2C7D`.
+2. WHEN the pointer is over any insight card THEN the card SHALL show the hover state (border `action` at 50% and background `bg-surface`), whether or not it filters dimensions; only cards that filter show the pointer cursor.
+
+**Independent Test**: Teste do `InsightsBoard` verifica classes de cor do ícone por prioridade e de hover em todos os cartões.
 
 ---
 
@@ -271,6 +293,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | BRAND-02 | P1: Marca — barra em todas as telas | Tasks | In Tasks |
 | BRAND-03 | P1: Marca — título do documento | Tasks | In Tasks |
 | BRAND-04 | P1: Marca — rodapé | Tasks | In Tasks |
+| BRAND-05 | P1: Marca — logo Rhema leva ao site | Tasks | In Tasks |
 | DS-01 | P1: Design system — tokens | Tasks | In Tasks |
 | DS-02 | P1: Design system — Poppins + Inter via next/font | Tasks | In Tasks |
 | DS-03 | P1: Design system — fontes removidas | Tasks | In Tasks |
@@ -289,6 +312,9 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | HERO-08 | P1: Hero — formulário inalterado | Tasks | In Tasks |
 | HERO-09 | P1: Hero — aba oculta cancela o quadro | Tasks | In Tasks |
 | HERO-10 | P1: Hero — rótulos sem sobreposição | Tasks | In Tasks |
+| HERO-11 | P1: Hero — fonte da legenda ajustada | Tasks | In Tasks |
+| HERO-12 | P1: Hero — legenda em texto no celular | Tasks | In Tasks |
+| HERO-13 | P1: Hero — animação translúcida | Tasks | In Tasks |
 | PREV-01 | P1: Prévia — seção `#relatorio` | Tasks | In Tasks |
 | PREV-02 | P1: Prévia — cinco seções na ordem do relatório | Tasks | In Tasks |
 | PREV-03 | P1: Prévia — visual real + significado | Tasks | In Tasks |
@@ -309,6 +335,10 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | SEL-03 | P1: Seleção — comportamento mantido | Tasks | In Tasks |
 | NAV-01 | P1: Menu — pílula | Tasks | In Tasks |
 | NAV-02 | P1: Menu — CTA da landing | Tasks | In Tasks |
+| NAV-03 | P1: Menu — hambúrguer abaixo de 1024px | Tasks | In Tasks |
+| NAV-04 | P1: Menu — cabe em 360px em todas as telas | Tasks | In Tasks |
+| INS-01 | P1: Insights — ícone na cor da prioridade | Tasks | In Tasks |
+| INS-02 | P1: Insights — hover em todos os cartões | Tasks | In Tasks |
 | WIZ-01 | P1: Wizard — progresso | Tasks | In Tasks |
 | WIZ-02 | P1: Wizard — opções | Tasks | In Tasks |
 | WIZ-03 | P1: Wizard — comportamento inalterado | Tasks | In Tasks |
@@ -319,10 +349,11 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | PORT-04 | P1: Portal — testes verdes | Tasks | In Tasks |
 | PORT-05 | P1: Portal — barras em cor sólida | Tasks | In Tasks |
 | PORT-06 | P1: Portal — uma menção ao DAMA-DMBOK | Tasks | In Tasks |
+| PORT-07 | P1: Portal — fontes recolhidas no modo gerente | Tasks | In Tasks |
 | ADM-01 | P2: Admin — tokens e barra | Tasks | In Tasks |
 | ADM-02 | P2: Admin — contraste das pílulas | Tasks | In Tasks |
 
-**Coverage:** 54 total, 54 mapped to tasks (T1–T50), 0 unmapped
+**Coverage:** 63 total, 63 mapped to tasks (T1–T58), 0 unmapped
 
 ---
 

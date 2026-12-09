@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 27,
+  "next_id": 30,
   "lessons": [
     {
       "id": "L-002",
@@ -454,6 +454,60 @@
       ],
       "created": "2026-12-09T14:41:52Z",
       "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-027",
+      "key": "surviving_mutant::assert the exact placement rule which items go on which row and the declared font size not just that neighbouring items differ",
+      "text": "Assert the exact placement rule (which items go on which row) and the declared font size, not just that neighbouring items differ",
+      "signal": "surviving_mutant",
+      "scope": "motion",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M19/M20 MaturityWave.test.tsx:104-125 (motion)"
+      ],
+      "created": "2026-12-09T14:50:16Z",
+      "last_seen": "2026-12-09T14:50:16Z"
+    },
+    {
+      "id": "L-028",
+      "key": "surviving_mutant::test the page level wiring of data driven props not only the component fed with the contract directly",
+      "text": "Test the page-level wiring of data-driven props, not only the component fed with the contract directly",
+      "signal": "surviving_mutant",
+      "scope": "landing",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M45 app/page.tsx:21 (landing)"
+      ],
+      "created": "2026-12-09T14:50:17Z",
+      "last_seen": "2026-12-09T14:50:17Z"
+    },
+    {
+      "id": "L-029",
+      "key": "surviving_mutant::when a spec caps a visual property assert it on every draw call that sets it fill and text not only one",
+      "text": "When a spec caps a visual property, assert it on every draw call that sets it (fill and text), not only one",
+      "signal": "surviving_mutant",
+      "scope": "motion",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M29 HeroBackdrop.test.tsx:16-23 (motion)"
+      ],
+      "created": "2026-12-09T14:50:17Z",
+      "last_seen": "2026-12-09T14:50:17Z"
     }
   ]
 }
