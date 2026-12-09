@@ -1,17 +1,28 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageShell, Toolbar, SiteFooter, Icon } from "./components/PageShell";
+import { HeroBackdrop } from "@/components/motion/HeroBackdrop";
+import { MaturityWave } from "@/components/motion/MaturityWave";
+import { ReportPreview } from "@/components/landing/ReportPreview";
+import { PREVIEW_LEVELS, REPORT_PREVIEW } from "@/lib/report-preview/fixture";
 import { submitLead, type LeadInput } from "@/lib/api/client";
 import { getCities, getSubdivisions, type Subdivision } from "@/lib/api/localidades-client";
-import { CARGOS } from "@/lib/screener/contract";
+import { CARGOS, SCREENER_CONTRACT } from "@/lib/screener/contract";
 import { ESTADOS } from "@/lib/localidades/estados";
 import { LEAD_STORAGE_KEY, type StoredLead } from "@/lib/lead-storage";
 import CountrySelect from "./components/CountrySelect";
 import SearchableCombobox from "./components/SearchableCombobox";
 import type { PaisCode } from "@/lib/geo/countries";
+
+const HERO_DIMENSIONS = SCREENER_CONTRACT.dimensoes.map((d) => ({ id: d.id, nome: d.nome }));
+
+// Ordem de entrada de cada bloco do hero
+function rise(order: number): CSSProperties {
+  return { "--order": order } as CSSProperties;
+}
 
 type LeadForm = LeadInput & { city: string; state: string };
 
@@ -241,7 +252,7 @@ export default function HomePage() {
           value={form[f.id]}
           onChange={(e) => update(f.id, e.target.value)}
         />
-        {errors[f.id] && <p className="mt-1 text-xs text-[#b23a34]">{errors[f.id]}</p>}
+        {errors[f.id] && <p className="mt-1 text-xs text-error">{errors[f.id]}</p>}
       </div>
     );
   }
@@ -249,160 +260,183 @@ export default function HomePage() {
   return (
     <PageShell>
       <Toolbar>
-        <a href="#como-funciona" className="rd-link">Como funciona</a>
-        <Link href="/admin" className="rd-link">Painel gerencial</Link>
+        <a href="#como-funciona" className="rd-link hidden sm:inline">Como funciona</a>
+        <a href="#relatorio" className="rd-link">O relatório</a>
+        <Link href="/admin" className="rd-link hidden sm:inline">Painel gerencial</Link>
       </Toolbar>
 
-      <section className="rd-container grid flex-1 items-center gap-12 py-16 md:grid-cols-[1fr_512px] md:gap-24">
-        <div className="max-w-[640px]">
-          <p className="rd-eyebrow mb-5 flex items-center gap-3">
-            <span className="h-0.5 w-4 bg-[#4a2c7d]" />
-            Diagnóstico de maturidade de dados
-          </p>
-          <h1 className="rd-h text-4xl leading-[1.1] md:text-5xl">
-            Sua empresa está pronta para{" "}
-            <span className="text-[#3b2366]">extrair valor real</span> dos dados?
-          </h1>
-          <p className="mt-6 max-w-[580px] text-base leading-relaxed text-[#6e6e73] md:text-lg">
-            Avalie o nível de maturidade da gestão de dados da sua empresa com base no
-            framework DAMA-DMBOK. Receba um relatório completo com recomendações práticas.
-          </p>
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-xs text-[#6e6e73]">
-            {([["layers", "Framework DAMA-DMBOK"], ["timer", "Menos de 10 minutos"], ["file", "Relatório executivo"]] as const).map(([icon, text]) => (
-              <li key={text} className="flex items-center gap-2">
-                <Icon name={icon} size={14} />
-                {text}
-              </li>
-            ))}
-          </ul>
+      <section className="relative overflow-hidden">
+        <div
+          style={rise(1)}
+          className="hero-fade pointer-events-none absolute inset-0 [mask-image:linear-gradient(to_bottom,black,black_55%,transparent_88%)]"
+        >
+          <HeroBackdrop className="h-full w-full" />
         </div>
-
-        <div className="rd-card p-8 md:p-[34px]">
-          <h2 className="rd-h text-[22px]">Comece seu diagnóstico</h2>
-          <p className="mb-6 mt-1 text-[13px] text-[#6e6e73]">
-            Preencha os dados abaixo para iniciar agora.
-          </p>
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            <input
-              type="text"
-              name="website"
-              value={form.website}
-              onChange={(e) => update("website", e.target.value)}
-              className="hidden"
-              tabIndex={-1}
-              autoComplete="off"
-            />
-            {fields.map(renderField)}
-            <div
-              className="grid grid-cols-1 gap-4 md:grid-cols-2"
-              data-testid="localizacao-pais-estado"
+        <div className="rd-container relative grid items-start gap-12 pb-20 pt-12 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-16 lg:pt-16">
+          <div className="min-w-0">
+            <h1
+              style={rise(0)}
+              className="hero-rise text-[clamp(2.5rem,5.6vw,4.5rem)] font-semibold leading-[1.04] text-heading"
             >
-              <CountrySelect
-                id="pais"
-                value={form.pais as PaisCode | ""}
-                onChange={handleCountryChange}
-                error={errors.pais}
+              Quanto os seus <span className="wave-text font-bold">dados já falam</span>?
+            </h1>
+            <p
+              style={rise(1)}
+              className="hero-rise mt-6 max-w-[54ch] font-poppins text-lg leading-snug tracking-[-0.032em] text-ink/80"
+            >
+              O Diagnos avalia a maturidade de dados da sua empresa em 10 dimensões do DAMA-DMBOK e entrega um
+              relatório com o que priorizar, quem está à frente no seu setor e por onde começar.
+            </p>
+            <ul style={rise(2)} className="hero-rise mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink/70">
+              {([["layers", "10 dimensões DAMA-DMBOK"], ["timer", "Menos de 10 minutos"], ["file", "Relatório executivo"]] as const).map(([icon, text]) => (
+                <li key={text} className="flex items-center gap-2">
+                  <Icon name={icon} size={15} className="text-action" />
+                  {text}
+                </li>
+              ))}
+            </ul>
+            <div style={rise(3)} className="hero-fade mt-10">
+              <MaturityWave
+                dimensions={HERO_DIMENSIONS}
+                levels={PREVIEW_LEVELS}
+                band={REPORT_PREVIEW.score.faixa}
+                className="h-[230px] w-full lg:h-[280px]"
               />
-              {mostrarEstado && (
-                <SearchableCombobox
-                  id="state"
-                  label="Estado / província"
-                  options={subdivisoes.map((subdivisao) => ({
-                    value: subdivisao.codigo,
-                    label: subdivisao.nome,
-                    hint: subdivisao.codigo,
-                  }))}
-                  value={form.state}
-                  onChange={handleStateChange}
-                  placeholder="Selecione o estado"
-                  loading={loadingEstado}
-                  disabled={loadingEstado}
-                  error={errors.state}
-                  emptyText="Nenhum estado encontrado"
-                />
-              )}
             </div>
-            <div>
-              {cidadeTexto ? (
-                <>
-                  <label htmlFor="city" className="rd-label">Cidade</label>
-                  <input
-                    id="city"
-                    type="text"
-                    className={`rd-input ${errors.city ? "error" : ""}`}
-                    placeholder={form.pais === "BR" ? "Sua cidade" : "Cidade da empresa"}
-                    value={form.city}
-                    onChange={(e) => update("city", e.target.value)}
-                  />
-                </>
-              ) : (
-                <SearchableCombobox
-                  id="city"
-                  label="Cidade"
-                  options={cidades.map((nome) => ({ value: nome, label: nome }))}
-                  value={form.city}
-                  onChange={(nome) => update("city", nome)}
-                  placeholder="Selecione sua cidade"
-                  loading={loadingCidades}
-                  disabled={!form.state || loadingCidades}
-                  emptyText="Nenhuma cidade encontrada"
-                />
-              )}
-              {form.pais !== "BR" && !cityManual && !cityFallback && !estadoListaVazia && (
-                <button
-                  type="button"
-                  className="mt-1 text-xs text-[#4a2c7d] underline"
-                  onClick={handleCityManual}
-                >
-                  Minha cidade não está na lista
-                </button>
-              )}
-              {errors.city && <p className="mt-1 text-xs text-[#b23a34]">{errors.city}</p>}
-            </div>
-            <div>
-              <label htmlFor="role" className="rd-label">Cargo</label>
-              <select
-                id="role"
-                className={`rd-input ${errors.role ? "error" : ""}`}
-                value={form.role}
-                onChange={(e) => update("role", e.target.value)}
+          </div>
+
+          <div style={rise(2)} className="hero-rise rd-card p-6 md:p-8">
+            <h2 className="rd-h text-[22px]">Comece seu diagnóstico</h2>
+            <p className="mb-6 mt-1 text-sm text-ink/70">
+              Preencha os dados abaixo para iniciar agora.
+            </p>
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <input
+                type="text"
+                name="website"
+                value={form.website}
+                onChange={(e) => update("website", e.target.value)}
+                className="hidden"
+                tabIndex={-1}
+                autoComplete="off"
+              />
+              {fields.map(renderField)}
+              <div
+                className="grid grid-cols-1 gap-4 md:grid-cols-2"
+                data-testid="localizacao-pais-estado"
               >
-                <option value="" disabled>Selecione seu cargo</option>
-                {CARGOS.map((cargo) => (
-                  <option key={cargo} value={cargo}>{cargo}</option>
-                ))}
-              </select>
-              {errors.role && <p className="mt-1 text-xs text-[#b23a34]">{errors.role}</p>}
-            </div>
-            {contactFields.map(renderField)}
-            {serverError && (
-              <p className="rounded-xl bg-[#f9eae8] p-3 text-sm text-[#b23a34]">{serverError}</p>
-            )}
-            <button type="submit" disabled={status === "submitting"} className="rd-btn mt-2 w-full">
-              {status === "submitting" ? "Enviando..." : <>Iniciar diagnóstico <Icon name="arrowRight" /></>}
-            </button>
-          </form>
+                <CountrySelect
+                  id="pais"
+                  value={form.pais as PaisCode | ""}
+                  onChange={handleCountryChange}
+                  error={errors.pais}
+                />
+                {mostrarEstado && (
+                  <SearchableCombobox
+                    id="state"
+                    label="Estado / província"
+                    options={subdivisoes.map((subdivisao) => ({
+                      value: subdivisao.codigo,
+                      label: subdivisao.nome,
+                      hint: subdivisao.codigo,
+                    }))}
+                    value={form.state}
+                    onChange={handleStateChange}
+                    placeholder="Selecione o estado"
+                    loading={loadingEstado}
+                    disabled={loadingEstado}
+                    error={errors.state}
+                    emptyText="Nenhum estado encontrado"
+                  />
+                )}
+              </div>
+              <div>
+                {cidadeTexto ? (
+                  <>
+                    <label htmlFor="city" className="rd-label">Cidade</label>
+                    <input
+                      id="city"
+                      type="text"
+                      className={`rd-input ${errors.city ? "error" : ""}`}
+                      placeholder={form.pais === "BR" ? "Sua cidade" : "Cidade da empresa"}
+                      value={form.city}
+                      onChange={(e) => update("city", e.target.value)}
+                    />
+                  </>
+                ) : (
+                  <SearchableCombobox
+                    id="city"
+                    label="Cidade"
+                    options={cidades.map((nome) => ({ value: nome, label: nome }))}
+                    value={form.city}
+                    onChange={(nome) => update("city", nome)}
+                    placeholder="Selecione sua cidade"
+                    loading={loadingCidades}
+                    disabled={!form.state || loadingCidades}
+                    emptyText="Nenhuma cidade encontrada"
+                  />
+                )}
+                {form.pais !== "BR" && !cityManual && !cityFallback && !estadoListaVazia && (
+                  <button
+                    type="button"
+                    className="mt-1 text-xs text-accent underline"
+                    onClick={handleCityManual}
+                  >
+                    Minha cidade não está na lista
+                  </button>
+                )}
+                {errors.city && <p className="mt-1 text-xs text-error">{errors.city}</p>}
+              </div>
+              <div>
+                <label htmlFor="role" className="rd-label">Cargo</label>
+                <select
+                  id="role"
+                  className={`rd-input ${errors.role ? "error" : ""}`}
+                  value={form.role}
+                  onChange={(e) => update("role", e.target.value)}
+                >
+                  <option value="" disabled>Selecione seu cargo</option>
+                  {CARGOS.map((cargo) => (
+                    <option key={cargo} value={cargo}>{cargo}</option>
+                  ))}
+                </select>
+                {errors.role && <p className="mt-1 text-xs text-error">{errors.role}</p>}
+              </div>
+              {contactFields.map(renderField)}
+              {serverError && (
+                <p className="rounded-xl bg-error/10 p-3 text-sm text-error">{serverError}</p>
+              )}
+              <button type="submit" disabled={status === "submitting"} className="rd-btn mt-2 w-full">
+                {status === "submitting" ? "Enviando..." : <>Iniciar diagnóstico <Icon name="arrowRight" /></>}
+              </button>
+            </form>
+          </div>
         </div>
       </section>
 
-      <section id="como-funciona" className="rd-container pt-8">
-        <div className="mb-4 flex items-center gap-4">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#4a2c7d]">Como funciona</span>
-          <span className="h-px flex-1 bg-[#1d1d1f1f]" />
-          <span className="text-xs text-[#707077]">Sem custo para começar</span>
-        </div>
-        <div className="rd-card grid gap-8 p-9 md:grid-cols-3 md:gap-0 md:p-9">
-          {[
-            ["01", "Cadastre-se", "Preencha o formulário ao lado com seus dados e os da sua empresa. Leva menos de 1 minuto."],
-            ["02", "Responda o questionário", "Perguntas sobre práticas de gestão de dados da sua empresa. Leva menos de 10 minutos."],
-            ["03", "Receba o relatório", "Nosso time comercial analisa seu diagnóstico e envia um relatório detalhado com scores, recomendações e plano de ação."],
-          ].map(([n, title, desc], i) => (
-            <div key={n} className={`md:px-9 ${i > 0 ? "md:border-l md:border-[#1d1d1f12]" : "md:pl-0"}`}>
-              <p className="font-poppins text-[72px] font-semibold leading-none text-[#c9bedb]">{n}</p>
-              <h3 className="rd-h mt-6 text-[17px]">{title}</h3>
-              <p className="mt-3 text-[13px] leading-relaxed text-[#6e6e73]">{desc}</p>
-            </div>
-          ))}
+      <ReportPreview />
+
+      <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="section-y border-t border-ink/10">
+        <div className="rd-container">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="como-funciona-titulo" className="text-[2.25rem] leading-[1.05] text-heading sm:text-5xl">
+              Como funciona
+            </h2>
+            <p className="text-sm text-ink/60">Sem custo para começar</p>
+          </div>
+          <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
+            {[
+              ["01", "Cadastre-se", "Preencha o formulário ao lado com seus dados e os da sua empresa. Leva menos de 1 minuto."],
+              ["02", "Responda o questionário", "Perguntas sobre práticas de gestão de dados da sua empresa. Leva menos de 10 minutos."],
+              ["03", "Receba o relatório", "Nosso time comercial analisa seu diagnóstico e envia um relatório detalhado com scores, recomendações e plano de ação."],
+            ].map(([n, title, desc]) => (
+              <li key={n} className="border-t border-ink/15 pt-6">
+                <p className="font-poppins text-sm font-medium tracking-[-0.032em] text-ink/50">{n}</p>
+                <h3 className="mt-3 text-xl text-heading">{title}</h3>
+                <p className="mt-3 max-w-[40ch] text-base leading-relaxed text-ink/75">{desc}</p>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
 

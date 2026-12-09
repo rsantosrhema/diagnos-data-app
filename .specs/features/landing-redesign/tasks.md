@@ -425,11 +425,11 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `src/app/page.test.tsx` existente verde sem mudar asserções de comportamento
-- [ ] Novo teste: `h1` com texto "Quanto os seus dados já falam?" e `span.wave-text` "dados já falam"
-- [ ] Novo teste: link "O relatório" com `href="#relatorio"`
-- [ ] Nenhum `.rd-eyebrow` na página
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] `src/app/page.test.tsx` existente verde sem mudar asserções de comportamento
+- [x] Novo teste: `h1` com texto "Quanto os seus dados já falam?" e `span.wave-text` "dados já falam"
+- [x] Novo teste: link "O relatório" com `href="#relatorio"`
+- [x] Nenhum `.rd-eyebrow` na página
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full

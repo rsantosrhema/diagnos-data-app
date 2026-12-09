@@ -609,3 +609,25 @@ describe("HomePage - leads de fora do Brasil (LOC-03..10, LOC-28)", () => {
     expect(grid.contains(screen.getByLabelText("Cidade"))).toBe(false);
   });
 });
+
+describe("HomePage - hero Diagnos", () => {
+  it("o título pergunta quanto os dados já falam, com a onda em dados já falam (HERO-01)", () => {
+    renderPage();
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title.textContent).toBe("Quanto os seus dados já falam?");
+    const wave = title.querySelector(".wave-text");
+    expect(wave?.textContent).toBe("dados já falam");
+  });
+
+  it("a barra tem o link O relatório para a seção #relatorio (PREV-09)", () => {
+    renderPage();
+    const link = screen.getByRole("link", { name: "O relatório" });
+    expect(link.getAttribute("href")).toBe("#relatorio");
+    expect(document.getElementById("relatorio")).not.toBeNull();
+  });
+
+  it("não usa rótulo em caixa-alta (DS-06)", () => {
+    renderPage();
+    expect(document.querySelector(".rd-eyebrow")).toBeNull();
+  });
+});
