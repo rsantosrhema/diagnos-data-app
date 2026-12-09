@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { SiteFooter, Toolbar } from "./PageShell";
 
 vi.mock("next/link", () => ({
@@ -36,5 +36,56 @@ describe("marca Diagnos", () => {
     render(React.createElement(SiteFooter));
     expect(screen.getByRole("img", { name: "Rhema Data" })).toBeTruthy();
     expect(screen.getByText("Diagnos é um produto Rhema Data")).toBeTruthy();
+  });
+
+  it("a logo da Rhema no rodapé leva ao site rhemadata.com em nova aba (BRAND-05)", () => {
+    render(React.createElement(SiteFooter));
+    const link = screen.getByRole("link", { name: /Rhema Data/ });
+    expect(link.getAttribute("href")).toBe("https://rhemadata.com");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.querySelector('img[alt="Rhema Data"]')).not.toBeNull();
+  });
+});
+
+describe("Toolbar - menu hambúrguer (NAV-03)", () => {
+  const LINKS = [
+    { href: "#como-funciona", label: "Como funciona" },
+    { href: "#relatorio", label: "O relatório" },
+    { href: "/admin", label: "Painel gerencial" },
+  ];
+
+  it("mostra os links em linha só a partir de 1024px e um botão de menu abaixo disso", () => {
+    render(React.createElement(Toolbar, { links: LINKS }));
+    const inline = screen.getByRole("navigation", { name: "Principal" });
+    expect(inline.className).toContain("hidden");
+    expect(inline.className).toContain("lg:flex");
+    const button = screen.getByRole("button", { name: "Abrir menu" });
+    expect(button.className).toContain("lg:hidden");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("abre um painel com todos os links e fecha com Esc e ao escolher um link", () => {
+    render(React.createElement(Toolbar, { links: LINKS }));
+    const button = screen.getByRole("button", { name: "Abrir menu" });
+    fireEvent.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    const panel = screen.getByRole("navigation", { name: "Menu" });
+    expect(button.getAttribute("aria-controls")).toBe(panel.id);
+    const items = Array.from(panel.querySelectorAll("a"));
+    expect(items.map((a) => [a.textContent, a.getAttribute("href")])).toEqual(LINKS.map((l) => [l.label, l.href]));
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("navigation", { name: "Menu" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Abrir menu" }).getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+    fireEvent.click(within(screen.getByRole("navigation", { name: "Menu" })).getByText("O relatório"));
+    expect(screen.queryByRole("navigation", { name: "Menu" })).toBeNull();
+  });
+
+  it("sem links não mostra botão de menu", () => {
+    render(React.createElement(Toolbar));
+    expect(screen.queryByRole("button", { name: "Abrir menu" })).toBeNull();
   });
 });

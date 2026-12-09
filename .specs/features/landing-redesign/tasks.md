@@ -1509,9 +1509,9 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58
 
 **Done when**:
 
-- [ ] Teste: botão Abrir menu com `aria-expanded`, painel com todos os links, Esc e clique fecham
-- [ ] Teste: logo Rhema com `href` https://rhemadata.com, `target=_blank` e `rel`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: botão Abrir menu com `aria-expanded`, painel com todos os links, Esc e clique fecham
+- [x] Teste: logo Rhema com `href` https://rhemadata.com, `target=_blank` e `rel`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

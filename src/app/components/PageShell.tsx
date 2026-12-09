@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useId, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { DiagnosLogo } from "./DiagnosLogo";
 
@@ -14,14 +16,76 @@ export function Brand({ width = 152 }: { width?: number }) {
   );
 }
 
-export function Toolbar({ children }: { children?: ReactNode }) {
+export type ToolbarLink = { href: string; label: string };
+
+// Menu em pílula. Os links ficam em linha a partir de 1024px; abaixo disso, num painel aberto pelo botão de menu
+export function Toolbar({ children, links }: { children?: ReactNode; links?: ToolbarLink[] }) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const hasLinks = Boolean(links && links.length > 0);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
   return (
     <div className="rd-toolbar-wrap">
-      <header className="rd-toolbar">
-        <Link href="/" className="rounded-md">
+      <header className="rd-toolbar relative">
+        <Link href="/" className="shrink-0 rounded-md">
           <DiagnosLogo />
         </Link>
-        <nav className="flex items-center gap-3 sm:gap-6">{children}</nav>
+        <div className="flex min-w-0 items-center gap-3 sm:gap-6">
+          {hasLinks && (
+            <nav aria-label="Principal" className="hidden items-center gap-6 lg:flex">
+              {links!.map((link) => (
+                <a key={link.href} href={link.href} className="rd-link">
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+          )}
+          <div className="flex items-center gap-3 sm:gap-6">{children}</div>
+          {hasLinks && (
+            <button
+              type="button"
+              aria-label={open ? "Fechar menu" : "Abrir menu"}
+              aria-expanded={open}
+              aria-controls={menuId}
+              data-open={open}
+              onClick={() => setOpen((value) => !value)}
+              className="menu-toggle shrink-0 rounded-full lg:hidden"
+            >
+              <span aria-hidden="true" />
+              <span aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {hasLinks && open && (
+          <nav
+            id={menuId}
+            aria-label="Menu"
+            className="absolute inset-x-0 top-[calc(100%+8px)] rounded-3xl border border-ink/12 bg-bg p-2 shadow-[0_16px_32px_-16px_rgb(36_19_64/0.3)] lg:hidden"
+          >
+            <ul>
+              {links!.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={link.href}
+                    onClick={() => setOpen(false)}
+                    className="block rounded-2xl px-4 py-3 font-poppins text-base font-medium tracking-[-0.032em] text-heading hover:bg-ink/5"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
       </header>
     </div>
   );
@@ -32,7 +96,15 @@ export function SiteFooter() {
     <footer className="rd-container mt-auto pb-8 pt-16">
       <div className="flex flex-col gap-4 border-t border-ink/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <Brand width={111} />
+          <a
+            href="https://rhemadata.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Rhema Data (abre o site em nova aba)"
+            className="rounded-md"
+          >
+            <Brand width={111} />
+          </a>
           <span className="text-xs text-ink/70">Diagnos é um produto Rhema Data</span>
         </div>
         <p className="text-xs text-ink/70">
