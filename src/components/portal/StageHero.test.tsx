@@ -59,4 +59,19 @@ describe("StageHero", () => {
     expect(screen.getByText(INDEX_LABEL)).toBeTruthy();
     expect(screen.queryByText(/CMMI/)).toBeNull();
   });
+
+  it("aplica o tratamento de onda no nome da faixa (PORT-02)", () => {
+    render(<StageHero stage={STAGE} score={{ valor: 3.1, faixa: "Estruturado" }} />);
+    const label = screen.getByText("Estruturado");
+    expect(label.tagName).toBe("SPAN");
+    expect(label.className).toContain("wave-text");
+    expect(label.closest("h2")).toBeTruthy();
+  });
+
+  it("não usa nenhuma classe de sombra (PORT-01)", () => {
+    const { container } = render(
+      <StageHero stage={STAGE} score={{ valor: 3.1, faixa: "Estruturado" }} />,
+    );
+    expect(container.innerHTML).not.toContain("shadow-");
+  });
 });

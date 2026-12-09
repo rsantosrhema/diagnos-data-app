@@ -454,9 +454,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde
-- [ ] Novo: nome da faixa dentro de `.wave-text`; nenhum `class` com `shadow-`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte existente verde
+- [x] Novo: nome da faixa dentro de `.wave-text`; nenhum `class` com `shadow-`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -481,9 +481,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde
-- [ ] Novo: nenhum `shadow-` nem hex fora do brand kit
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte existente verde
+- [x] Novo: nenhum `shadow-` nem hex fora do brand kit
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -508,9 +508,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde
-- [ ] Novo: nenhum `shadow-`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte existente verde
+- [x] Novo: nenhum `shadow-`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -535,9 +535,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde
-- [ ] Novo: nenhum `shadow-` nem `uppercase`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte existente verde
+- [x] Novo: nenhum `shadow-` nem `uppercase`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -562,9 +562,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde
-- [ ] Novo: nenhum `shadow-` nem `uppercase`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte existente verde
+- [x] Novo: nenhum `shadow-` nem `uppercase`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -589,9 +589,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde
-- [ ] Novo: nenhum `shadow-`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte existente verde
+- [x] Novo: nenhum `shadow-`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -616,8 +616,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `AnalysisPlaceholder.test.tsx`: renderiza e não tem `shadow-`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Novo `AnalysisPlaceholder.test.tsx`: renderiza e não tem `shadow-`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -642,8 +642,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `SourcesList.test.tsx`: renderiza links e não tem `shadow-`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Novo `SourcesList.test.tsx`: renderiza links e não tem `shadow-`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
@@ -668,9 +668,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde (inclui ocultação de PII, fontes e próximos passos)
-- [ ] Novo: logo "Diagnos by Rhema Data" presente; nenhum `shadow-`
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Suíte existente verde (inclui ocultação de PII, fontes e próximos passos)
+- [x] Novo: logo "Diagnos by Rhema Data" presente; nenhum `shadow-`
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full

@@ -430,4 +430,15 @@ describe("DiagnosticPortal", () => {
     expect(screen.getByRole("heading", { name: "Nota metodológica" })).toBeTruthy();
     expect(screen.getByText(METHOD_NOTE)).toBeTruthy();
   });
+
+  it("mostra a logo Diagnos by Rhema Data e não usa sombra (PORT-01, PORT-02)", () => {
+    const { container } = render(
+      <DiagnosticPortal data={portalData()} mode="public" />,
+    );
+    expect(
+      screen.getByRole("img", { name: "Diagnos by Rhema Data" }),
+    ).toBeTruthy();
+    expect(container.innerHTML).not.toContain("shadow-");
+    expect(container.innerHTML).not.toContain("rd-eyebrow");
+  });
 });

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import React from "react";
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { SCALE_LEGEND } from "@/lib/maturity/methodology";
@@ -50,5 +51,20 @@ describe("MaturityBars", () => {
   it("mostra a legenda da escala DMBOK2 (MET-31)", () => {
     render(<MaturityBars dimensions={DIMS} riskId="d03" />);
     expect(screen.getByText(SCALE_LEGEND)).toBeTruthy();
+  });
+
+  it("não usa sombra nem hex fora do brand kit (PORT-01)", () => {
+    const { container } = render(<MaturityBars dimensions={DIMS} riskId="d03" />);
+    expect(container.innerHTML).not.toContain("shadow-");
+
+    const brandHex = new Set(["#4A2C7D", "#3B1F6B", "#9682BD", "#C9BFE0", "#0F766E"]);
+    const source = readFileSync(
+      `${process.cwd()}/src/components/portal/MaturityBars.tsx`,
+      "utf8",
+    );
+    const hexes = source.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
+    for (const hex of hexes) {
+      expect(brandHex.has(hex.toUpperCase())).toBe(true);
+    }
   });
 });

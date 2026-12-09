@@ -68,6 +68,16 @@ describe("InsightsBoard", () => {
     fireEvent.click(screen.getByText("Insight antigo sem enriquecimento."));
     expect(onFilter).not.toHaveBeenCalled();
   });
+
+  it("usa filetes e rótulos sem caixa-alta, sem sombra (PORT-01)", () => {
+    const { container } = render(<InsightsBoard insights={{ bullets: BULLETS }} />);
+    expect(container.innerHTML).not.toContain("shadow-");
+    expect(container.innerHTML).not.toContain("uppercase");
+
+    const pill = screen.getByText("Prioridade alta");
+    expect(pill.className).toContain("rd-pill");
+    expect(pill.className).toContain("rd-pill--risk");
+  });
 });
 
 describe("AnalysisPlaceholder", () => {

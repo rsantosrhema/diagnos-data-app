@@ -17,26 +17,11 @@ interface InsightsBoardProps {
 
 const PRIORITY_CONFIG: Record<
   InsightCard["prioridade"],
-  { color: string; soft: string; label: string; heading: string }
+  { pill: string; heading: string }
 > = {
-  alta: {
-    color: "#C0392B",
-    soft: "rgba(192,57,43,0.08)",
-    label: "Prioridade alta",
-    heading: "Prioridade alta",
-  },
-  media: {
-    color: "#B7791F",
-    soft: "rgba(183,121,31,0.10)",
-    label: "Prioridade média",
-    heading: "Prioridade média",
-  },
-  baixa: {
-    color: "#2980B9",
-    soft: "rgba(41,128,185,0.10)",
-    label: "Prioridade baixa",
-    heading: "Prioridade baixa",
-  },
+  alta: { pill: "rd-pill--risk", heading: "Prioridade alta" },
+  media: { pill: "rd-pill--amber", heading: "Prioridade média" },
+  baixa: { pill: "rd-pill--blue", heading: "Prioridade baixa" },
 };
 
 const PRIORITY_ORDER: InsightCard["prioridade"][] = ["alta", "media", "baixa"];
@@ -63,7 +48,7 @@ export function InsightsBoard({ insights, onDimensaoFilter }: InsightsBoardProps
 
   if (insights.bullets.length === 0) {
     return (
-      <p className="rounded-2xl border border-rhema-lavender-light bg-white px-6 py-8 text-center font-inter text-sm text-rhema-dark/50 shadow-[0_8px_32px_rgba(59,35,102,0.12)]">
+      <p className="rounded-3xl border border-ink/15 bg-white px-6 py-8 text-center font-inter text-sm text-ink/60">
         Sem insights de análise para exibir.
       </p>
     );
@@ -73,20 +58,11 @@ export function InsightsBoard({ insights, onDimensaoFilter }: InsightsBoardProps
     <div className="space-y-8">
       {grouped.map(({ priority, items }) => (
         <div key={priority}>
-          <p
-            className="mb-3 flex items-center gap-2 font-poppins text-xs font-semibold uppercase tracking-wide"
-            style={{ color: PRIORITY_CONFIG[priority].color }}
-          >
-            <span
-              aria-hidden
-              className="inline-block h-2.5 w-2.5 rounded-full"
-              style={{ backgroundColor: PRIORITY_CONFIG[priority].color }}
-            />
+          <p className={`rd-pill mb-3 ${PRIORITY_CONFIG[priority].pill}`}>
             {PRIORITY_CONFIG[priority].heading}
           </p>
           <div className="grid items-stretch gap-4 md:grid-cols-2">
             {items.map((bullet, idx) => {
-              const config = PRIORITY_CONFIG[priority];
               const hasFilter =
                 Boolean(onDimensaoFilter) &&
                 Array.isArray(bullet.dimensao_ids) &&
@@ -96,19 +72,17 @@ export function InsightsBoard({ insights, onDimensaoFilter }: InsightsBoardProps
                   key={`${priority}-${idx}`}
                   data-dimensao-filter={hasFilter ? "true" : undefined}
                   onClick={(event) => handleClick(bullet, event)}
-                  className={`flex h-full flex-col overflow-hidden rounded-2xl border border-rhema-lavender-light bg-white shadow-[0_8px_32px_rgba(59,35,102,0.10)] ${
+                  className={`flex h-full flex-col overflow-hidden rounded-3xl border border-ink/15 bg-white transition-colors duration-300 ${
                     hasFilter
-                      ? "cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 hover:shadow-[0_18px_48px_rgba(59,35,102,0.14)]"
+                      ? "cursor-pointer hover:border-action/50 hover:bg-bg-surface"
                       : ""
                   }`}
-                  style={{ borderLeft: `4px solid ${config.color}` }}
                 >
                   <div className="flex flex-1 flex-col gap-3 p-5 md:p-6">
                     <div className="flex items-start gap-3">
                       <span
                         aria-hidden
-                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-                        style={{ backgroundColor: config.soft, color: config.color }}
+                        className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-bg-surface text-heading"
                       >
                         <svg
                           className="h-4 w-4"
@@ -122,7 +96,7 @@ export function InsightsBoard({ insights, onDimensaoFilter }: InsightsBoardProps
                           <path d="M8 1.5 9.9 6l4.6.3-3.6 3 1.2 4.5L8 11.3 3.9 13.8 5.1 9.3 1.5 6.3 6.1 6z" />
                         </svg>
                       </span>
-                      <h3 className="font-poppins text-base font-semibold leading-snug text-rhema-institutional">
+                      <h3 className="font-poppins text-base font-semibold leading-snug text-heading">
                         {bullet.titulo ??
                           (bullet.dimensao_ids
                             ? fallbackTitle(bullet.texto)
@@ -130,18 +104,15 @@ export function InsightsBoard({ insights, onDimensaoFilter }: InsightsBoardProps
                       </h3>
                     </div>
 
-                    <p className="font-inter text-sm leading-relaxed text-rhema-dark/70">
+                    <p className="font-inter text-sm leading-relaxed text-ink/70">
                       {bullet.texto}
                     </p>
                   </div>
 
                   {bullet.proximo_passo && (
-                    <div
-                      className="mx-5 mb-5 rounded-xl border border-rhema-lavender-light px-4 py-3 md:mx-6 md:mb-6"
-                      style={{ backgroundColor: config.soft }}
-                    >
-                      <p className="font-inter text-sm leading-relaxed text-rhema-dark/80">
-                        <span className="font-semibold text-rhema-primary">
+                    <div className="mx-5 mb-5 rounded-xl border border-ink/15 bg-bg-surface px-4 py-3 md:mx-6 md:mb-6">
+                      <p className="font-inter text-sm leading-relaxed text-ink/70">
+                        <span className="font-semibold text-action">
                           Próximo passo:{" "}
                         </span>
                         {bullet.proximo_passo}
