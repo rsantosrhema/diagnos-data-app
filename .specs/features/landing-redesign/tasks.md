@@ -283,11 +283,11 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste com `getContext` mockado e `matchMedia` reduzido: `requestAnimationFrame` não é chamado e `fillText` é chamado
-- [ ] Com `getContext` nulo: render sem erro
-- [ ] Canvas com `aria-hidden="true"`
-- [ ] Com `IntersectionObserver` reportando fora da tela: `cancelAnimationFrame` chamado
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste com `getContext` mockado e `matchMedia` reduzido: `requestAnimationFrame` não é chamado e `fillText` é chamado
+- [x] Com `getContext` nulo: render sem erro
+- [x] Canvas com `aria-hidden="true"`
+- [x] Com `IntersectionObserver` reportando fora da tela: `cancelAnimationFrame` chamado
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
