@@ -237,6 +237,22 @@ describe("leadSchema estado de qualquer país (LOC-19)", () => {
     issueDoCampo({ ...baseLead(), cityManual: false }, "cityManual");
   });
 
+  it("aceita estadoIndisponivel igual a true", () => {
+    const { state: _state, ...semEstado } = baseLead();
+    const data = parseLead({
+      ...semEstado,
+      pais: "AR",
+      city: "La Plata",
+      estadoIndisponivel: true,
+    });
+
+    expect(data.estadoIndisponivel).toBe(true);
+  });
+
+  it("rejeita estadoIndisponivel igual a false", () => {
+    issueDoCampo({ ...baseLead(), estadoIndisponivel: false }, "estadoIndisponivel");
+  });
+
   it("aceita país da lista expandida", () => {
     const { state: _state, ...semEstado } = baseLead();
     const data = parseLead({ ...semEstado, pais: "JP", city: "Tóquio" });

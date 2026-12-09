@@ -48,6 +48,7 @@ export async function POST(req: Request) {
       state: parsed.data.state ?? null,
       stateName: parsed.data.stateName ? sanitizeText(parsed.data.stateName) : null,
       cityManual: parsed.data.cityManual,
+      estadoIndisponivel: parsed.data.estadoIndisponivel,
     });
     return NextResponse.json(result, { status: 201 });
   } catch (err) {

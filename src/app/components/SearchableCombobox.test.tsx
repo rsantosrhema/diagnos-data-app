@@ -39,6 +39,9 @@ describe("SearchableCombobox", () => {
     expect(screen.getByRole("listbox").getAttribute("aria-labelledby")).toBe(
       "estado-label",
     );
+    expect(screen.getByRole("listbox").className).toContain("rd-listbox");
+    expect(screen.getByRole("listbox").className).not.toContain("rd-input");
+    expect(screen.getByRole("listbox").parentElement?.className).toContain("relative");
 
     fireEvent.blur(input);
 

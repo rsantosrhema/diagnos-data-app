@@ -205,6 +205,17 @@ describe("CountrySelect", () => {
     expect(screen.getByText("Selecione o país")).toBeTruthy();
     expect(input.getAttribute("aria-invalid")).toBe("true");
   });
+
+  it("usa a classe de painel da lista, ancorada no campo, sem herdar a altura do input", () => {
+    const { input } = renderSelect();
+
+    fireEvent.focus(input);
+
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.className).toContain("rd-listbox");
+    expect(listbox.className).not.toContain("rd-input");
+    expect(listbox.parentElement?.className).toContain("relative");
+  });
 });
 
 describe("CountrySelect - visual (SEL-01, SEL-02)", () => {

@@ -88,4 +88,15 @@ describe("Toolbar - menu hambúrguer (NAV-03)", () => {
     render(React.createElement(Toolbar));
     expect(screen.queryByRole("button", { name: "Abrir menu" })).toBeNull();
   });
+
+  // AD-036: nenhum rodapé exibe Créditos ou a atribuição de localidades (a landing incluída)
+  it("não exibe Créditos nem a atribuição de localidades em nenhuma página", () => {
+    render(React.createElement(SiteFooter));
+
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.textContent).toContain("Todos os direitos reservados");
+    expect(screen.queryByRole("link", { name: "Créditos" })).toBeNull();
+    expect(footer.textContent).not.toContain("ODbL");
+    expect(footer.textContent).not.toContain("Localidades");
+  });
 });
