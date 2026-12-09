@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 18,
+  "next_id": 22,
   "lessons": [
     {
       "id": "L-002",
@@ -292,6 +292,78 @@
       ],
       "created": "2026-12-07T23:15:53Z",
       "last_seen": "2026-12-07T23:15:53Z"
+    },
+    {
+      "id": "L-018",
+      "key": "surviving_mutant::when an ac lists several stop conditions joined by or write one test per condition viewport exit and hidden tab not just the first",
+      "text": "When an AC lists several stop conditions joined by 'or', write one test per condition (viewport exit and hidden tab), not just the first",
+      "signal": "surviving_mutant",
+      "scope": "motion",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M11 HeroBackdrop.tsx:101 (motion)"
+      ],
+      "created": "2026-12-09T14:26:06Z",
+      "last_seen": "2026-12-09T14:26:06Z"
+    },
+    {
+      "id": "L-019",
+      "key": "surviving_mutant::assert css only behavior timing distance wrapper use by reading the rule text component logic tests do not protect stylesheet values",
+      "text": "Assert CSS-only behavior (timing, distance, wrapper use) by reading the rule text; component logic tests do not protect stylesheet values",
+      "signal": "surviving_mutant",
+      "scope": "css",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M17-M19 globals.css:196-202 (css)"
+      ],
+      "created": "2026-12-09T14:26:06Z",
+      "last_seen": "2026-12-09T14:26:06Z"
+    },
+    {
+      "id": "L-020",
+      "key": "ac_gap::every visual ac needs either a css rule assertion or a captured file in evidence a design system gate must not leave stateful styles selected contrast unasserted",
+      "text": "Every visual AC needs either a CSS-rule assertion or a captured file in evidence/; a design-system gate must not leave stateful styles (selected, contrast) unasserted",
+      "signal": "ac_gap",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "WIZ-02, ADM-02 (ui)"
+      ],
+      "created": "2026-12-09T14:26:06Z",
+      "last_seen": "2026-12-09T14:26:06Z"
+    },
+    {
+      "id": "L-021",
+      "key": "spec_precision_gap::define first viewport acs as a measurable element and viewport size e g submit button bottom 800px not just that the form stays in it",
+      "text": "Define 'first viewport' ACs as a measurable element and viewport size (e.g. submit button bottom <= 800px), not just that the form stays in it",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PREC-1 HERO-07 (spec)"
+      ],
+      "created": "2026-12-09T14:26:06Z",
+      "last_seen": "2026-12-09T14:26:06Z"
     }
   ]
 }

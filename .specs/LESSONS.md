@@ -110,6 +110,30 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: S2 src/lib/service/analysis-service.ts:41 (src/lib/service)
 - last seen: 2026-12-07T23:15:53Z
 
+### L-018 - When an AC lists several stop conditions joined by 'or', write one test per condition (viewport exit and hidden tab), not just the first
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `motion` · harmful: 0
+- features: landing-redesign
+- evidence: M11 HeroBackdrop.tsx:101 (motion)
+- last seen: 2026-12-09T14:26:06Z
+
+### L-019 - Assert CSS-only behavior (timing, distance, wrapper use) by reading the rule text; component logic tests do not protect stylesheet values
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `css` · harmful: 0
+- features: landing-redesign
+- evidence: M17-M19 globals.css:196-202 (css)
+- last seen: 2026-12-09T14:26:06Z
+
+### L-020 - Every visual AC needs either a CSS-rule assertion or a captured file in evidence/; a design-system gate must not leave stateful styles (selected, contrast) unasserted
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: landing-redesign
+- evidence: WIZ-02, ADM-02 (ui)
+- last seen: 2026-12-09T14:26:06Z
+
+### L-021 - Define 'first viewport' ACs as a measurable element and viewport size (e.g. submit button bottom <= 800px), not just that the form stays in it
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: landing-redesign
+- evidence: PREC-1 HERO-07 (spec)
+- last seen: 2026-12-09T14:26:06Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
