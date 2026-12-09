@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from "react";
 import { normalizeSearch } from "@/lib/geo/countries";
 
 export interface ComboOption {
@@ -33,7 +38,8 @@ function defaultMatch(option: ComboOption, normalizedQuery: string): number {
   const hint = option.hint ? normalizeSearch(option.hint) : "";
   const value = normalizeSearch(option.value);
 
-  if (hint.startsWith(normalizedQuery) || value.startsWith(normalizedQuery)) return 2;
+  if (hint.startsWith(normalizedQuery) || value.startsWith(normalizedQuery))
+    return 2;
   if (normalizeSearch(option.label).includes(normalizedQuery)) return 1;
   return 0;
 }
@@ -80,7 +86,12 @@ export default function SearchableCombobox({
   const [activeIndex, setActiveIndex] = useState(0);
   const [touched, setTouched] = useState(false);
 
-  const visible = rankOptions(options, normalizeSearch(query), match, maxVisible);
+  const visible = rankOptions(
+    options,
+    normalizeSearch(query),
+    match,
+    maxVisible,
+  );
   const selected = options.find((option) => option.value === value);
   const inputValue = open ? query : selected ? optionText(selected) : "";
   const activeOption = visible[activeIndex];
@@ -97,7 +108,12 @@ export default function SearchableCombobox({
     setOpen(true);
     setTouched(false);
 
-    const ranked = rankOptions(options, normalizeSearch(text), match, maxVisible);
+    const ranked = rankOptions(
+      options,
+      normalizeSearch(text),
+      match,
+      maxVisible,
+    );
     const selectedIndex = ranked.findIndex((option) => option.value === value);
     setActiveIndex(text === "" && selectedIndex >= 0 ? selectedIndex : 0);
   }
@@ -172,7 +188,7 @@ export default function SearchableCombobox({
           type="text"
           role="combobox"
           autoComplete="off"
-          className={`rd-input ${selected?.icon && !open ? "pl-9" : ""} ${error ? "error" : ""}`}
+          className={`rd-input rd-input--chevron ${selected?.icon && !open ? "pl-9" : ""} ${error ? "error" : ""}`}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
@@ -192,63 +208,63 @@ export default function SearchableCombobox({
           onKeyDown={handleKeyDown}
           onBlur={closeList}
         />
-      </div>
-      {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-labelledby={`${id}-label`}
-          className="rd-input mt-1 max-h-60 overflow-y-auto p-0"
-        >
-          {loading ? (
-            <li
-              role="option"
-              aria-disabled="true"
-              aria-selected={false}
-              className="px-3 py-2 text-xs text-[#6e6e73]"
-            >
-              Carregando...
-            </li>
-          ) : visible.length === 0 ? (
-            <li
-              role="option"
-              aria-disabled="true"
-              aria-selected={false}
-              className="px-3 py-2 text-xs text-[#6e6e73]"
-            >
-              {emptyText ?? "Nenhuma opção encontrada"}
-            </li>
-          ) : (
-            visible.map((option, index) => (
+        {open && (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-labelledby={`${id}-label`}
+            className="rd-listbox"
+          >
+            {loading ? (
               <li
-                key={`${option.value}-${index}`}
-                id={`${listId}-${index}`}
                 role="option"
-                aria-selected={option.value === value}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
-                  index === activeIndex ? "bg-[#f1ecf8]" : ""
-                }`}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => select(option)}
+                aria-disabled="true"
+                aria-selected={false}
+                className="px-3 py-2 text-xs text-ink/70"
               >
-                {option.icon && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={option.icon}
-                    alt=""
-                    aria-hidden="true"
-                    width={20}
-                    height={15}
-                    loading="lazy"
-                  />
-                )}
-                <span>{optionText(option)}</span>
+                Carregando...
               </li>
-            ))
-          )}
-        </ul>
-      )}
-      {error && <p className="mt-1 text-xs text-[#b23a34]">{error}</p>}
+            ) : visible.length === 0 ? (
+              <li
+                role="option"
+                aria-disabled="true"
+                aria-selected={false}
+                className="px-3 py-2 text-xs text-ink/70"
+              >
+                {emptyText ?? "Nenhuma opção encontrada"}
+              </li>
+            ) : (
+              visible.map((option, index) => (
+                <li
+                  key={`${option.value}-${index}`}
+                  id={`${listId}-${index}`}
+                  role="option"
+                  aria-selected={option.value === value}
+                  className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
+                    index === activeIndex ? "bg-bg-surface" : ""
+                  }`}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => select(option)}
+                >
+                  {option.icon && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={option.icon}
+                      alt=""
+                      aria-hidden="true"
+                      width={20}
+                      height={15}
+                      loading="lazy"
+                    />
+                  )}
+                  <span>{optionText(option)}</span>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </div>
+      {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
   );
 }
