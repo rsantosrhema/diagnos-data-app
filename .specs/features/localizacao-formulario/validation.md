@@ -9,6 +9,7 @@
 | LOC-01 | `src/app/components/CountrySelect.test.tsx` |
 | LOC-02 | `src/lib/geo/countries.test.ts` |
 | LOC-03..10, 28 | `src/app/page.test.tsx` |
+| LOC-07a | `src/app/page.test.tsx` (falha de subdivisões + submit com `estadoIndisponivel`) |
 | LOC-04, 05, 11, 28 | `src/app/components/SearchableCombobox.test.tsx` |
 | LOC-12 | `src/app/components/PageShell.test.tsx` |
 | LOC-29 | `src/app/creditos/page.test.tsx` |
@@ -45,3 +46,4 @@ npm run typecheck && npm run lint && npm run test && npm run build
 6. `NEXT_OUTPUT=standalone npm run build` e `node .next/standalone/server.js`: `curl` na rota interna com `?pais=US` responde 60 subdivisões (o tracing incluiu os dados).
 7. Bundle do cliente: `grep -r "countrystatecity" .next/static` vazio.
 8. Rodapé com a atribuição ODbL e link para `/creditos`; a página lista IBGE, dr5hn (ODbL) e flag-icons (MIT).
+9. Simular falha de `GET /localidades?pais=AR` (DevTools/offline) na landing: o campo Estado continua visível, o aviso aparece e o cadastro de um lead argentino conclui com `estadoIndisponivel: true`.

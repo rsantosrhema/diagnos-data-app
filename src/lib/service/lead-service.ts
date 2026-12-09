@@ -28,6 +28,7 @@ type CreateLeadParams = {
   state: string | null;
   stateName?: string | null;
   cityManual?: true;
+  estadoIndisponivel?: true;
   pais?: PaisCode;
 };
 
@@ -67,6 +68,14 @@ export function createLeadService(deps: {
 
   async function resolveLocation(params: CreateLeadParams): Promise<ResolvedLocation> {
     const pais = params.pais ?? "BR";
+
+    if (params.estadoIndisponivel) {
+      if (pais === "BR") {
+        throw new LeadServiceError("Informe o estado", 400);
+      }
+      return { city: params.city, state: null, stateName: null };
+    }
+
     const subdivisions = await safe(() => localidades.listSubdivisions(pais));
 
     let state: string | null = params.state;

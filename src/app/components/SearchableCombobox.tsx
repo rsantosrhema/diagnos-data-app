@@ -20,6 +20,8 @@ interface SearchableComboboxProps {
   disabled?: boolean;
   loading?: boolean;
   error?: string;
+  invalid?: boolean;
+  describedBy?: string;
   emptyText?: string;
   maxVisible?: number;
   match?: (option: ComboOption, normalizedQuery: string) => number;
@@ -70,6 +72,8 @@ export default function SearchableCombobox({
   disabled,
   loading,
   error,
+  invalid,
+  describedBy,
   emptyText,
   maxVisible = DEFAULT_MAX_VISIBLE,
   match = defaultMatch,
@@ -172,11 +176,12 @@ export default function SearchableCombobox({
           type="text"
           role="combobox"
           autoComplete="off"
-          className={`rd-input ${selected?.icon && !open ? "pl-9" : ""} ${error ? "error" : ""}`}
+          className={`rd-input ${selected?.icon && !open ? "pl-9" : ""} ${error || invalid ? "error" : ""}`}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
-          aria-invalid={error ? true : undefined}
+          aria-invalid={error || invalid ? true : undefined}
+          aria-describedby={describedBy}
           aria-busy={loading || undefined}
           aria-activedescendant={
             open && activeOption ? `${listId}-${activeIndex}` : undefined
@@ -192,62 +197,62 @@ export default function SearchableCombobox({
           onKeyDown={handleKeyDown}
           onBlur={closeList}
         />
-      </div>
-      {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-labelledby={`${id}-label`}
-          className="rd-input mt-1 max-h-60 overflow-y-auto p-0"
-        >
-          {loading ? (
-            <li
-              role="option"
-              aria-disabled="true"
-              aria-selected={false}
-              className="px-3 py-2 text-xs text-[#6e6e73]"
-            >
-              Carregando...
-            </li>
-          ) : visible.length === 0 ? (
-            <li
-              role="option"
-              aria-disabled="true"
-              aria-selected={false}
-              className="px-3 py-2 text-xs text-[#6e6e73]"
-            >
-              {emptyText ?? "Nenhuma opção encontrada"}
-            </li>
-          ) : (
-            visible.map((option, index) => (
+        {open && (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-labelledby={`${id}-label`}
+            className="rd-listbox"
+          >
+            {loading ? (
               <li
-                key={`${option.value}-${index}`}
-                id={`${listId}-${index}`}
                 role="option"
-                aria-selected={option.value === value}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
-                  index === activeIndex ? "bg-[#f1ecf8]" : ""
-                }`}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => select(option)}
+                aria-disabled="true"
+                aria-selected={false}
+                className="px-3 py-2 text-xs text-[#6e6e73]"
               >
-                {option.icon && (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={option.icon}
-                    alt=""
-                    aria-hidden="true"
-                    width={20}
-                    height={15}
-                    loading="lazy"
-                  />
-                )}
-                <span>{optionText(option)}</span>
+                Carregando...
               </li>
-            ))
-          )}
-        </ul>
-      )}
+            ) : visible.length === 0 ? (
+              <li
+                role="option"
+                aria-disabled="true"
+                aria-selected={false}
+                className="px-3 py-2 text-xs text-[#6e6e73]"
+              >
+                {emptyText ?? "Nenhuma opção encontrada"}
+              </li>
+            ) : (
+              visible.map((option, index) => (
+                <li
+                  key={`${option.value}-${index}`}
+                  id={`${listId}-${index}`}
+                  role="option"
+                  aria-selected={option.value === value}
+                  className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
+                    index === activeIndex ? "bg-[#f1ecf8]" : ""
+                  }`}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => select(option)}
+                >
+                  {option.icon && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={option.icon}
+                      alt=""
+                      aria-hidden="true"
+                      width={20}
+                      height={15}
+                      loading="lazy"
+                    />
+                  )}
+                  <span>{optionText(option)}</span>
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </div>
       {error && <p className="mt-1 text-xs text-[#b23a34]">{error}</p>}
     </div>
   );

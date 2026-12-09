@@ -145,6 +145,30 @@ describe("POST /api/leads", () => {
     );
   });
 
+  it("repassa estadoIndisponivel ao service (AC7a)", async () => {
+    mockCreateLead.mockResolvedValue({ ok: true, leadId: "lead-ar" });
+    const POST = await importRoute();
+    const res = await POST(
+      makeRequest({
+        ...VALID_BODY,
+        pais: "AR",
+        state: undefined,
+        city: "La Plata",
+        estadoIndisponivel: true,
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mockCreateLead).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pais: "AR",
+        state: null,
+        city: "La Plata",
+        estadoIndisponivel: true,
+      }),
+    );
+  });
+
   it("retorna 400 com issues.pais para país fora da lista", async () => {
     const POST = await importRoute();
     const res = await POST(makeRequest({ ...VALID_BODY, pais: "XX" }));

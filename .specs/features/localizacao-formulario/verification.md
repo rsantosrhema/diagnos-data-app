@@ -71,3 +71,11 @@ Itens 2, 3 e 6 (AR, US, standalone com `?pais=US` = 60) **não passam** pelo B1.
 - **Causa**: o pacote lê `dist/data` por `__dirname`/`import.meta.url`; empacotado pelo Next, o caminho deixa de existir e o catch do pacote retorna `[]`.
 - **Correção validada** (em cópia isolada em scratchpad, repositório intocado): acrescentar `serverComponentsExternalPackages: ["@countrystatecity/countries"]` em `experimental` do `next.config.mjs` → `next build && next start`: US 60, AR 24, AR/`B` 159 cidades.
 - **Sugestão adicional**: tratar lista vazia de um país conhecido como `502` (ou testar o pacote real em um teste de integração), porque hoje o fallback "aceita sanitizado" (LOC-22) e "sem subdivisões" (LOC-23) mascara a falha e grava `state = null`.
+
+## 6. Atualização 2026-12-09 — PR #10 (falha de subdivisões no cliente)
+
+- **AC 7a (novo)**: quando a requisição de subdivisões falha, o campo Estado permanece visível com aviso `role="alert"` e retry; o submit envia `estadoIndisponivel: true` e o serviço aceita lead estrangeiro sem estado.
+- **Testes**: `npx vitest run src/lib/schemas/lead.test.ts src/lib/service/lead-service.test.ts src/app/page.test.tsx` → **90 passed** (3 arquivos).
+- **Cobertura nova**: schema aceita/rejeita `estadoIndisponivel`; serviço grava `state = null` para estrangeiro com a flag e mantém 400 para Brasil; página conclui o cadastro após a falha e não renderiza atribuição no rodapé da landing.
+- **B1 do relatório original**: corrigido na `dev` por AD-034 (`@countrystatecity/countries` em `serverComponentsExternalPackages`), fora do escopo deste PR.
+- **Veredito do AC 7a**: **PASS**.

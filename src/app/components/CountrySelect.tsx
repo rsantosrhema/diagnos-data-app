@@ -131,51 +131,51 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
           onKeyDown={handleKeyDown}
           onBlur={closeList}
         />
-      </div>
-      {open && (
-        <ul
-          id={listId}
-          role="listbox"
-          aria-labelledby={`${id}-label`}
-          className="rd-input mt-1 max-h-60 overflow-y-auto p-0"
-        >
-          {options.length === 0 ? (
-            <li
-              role="option"
-              aria-disabled="true"
-              aria-selected={false}
-              className="px-3 py-2 text-xs text-[#6e6e73]"
-            >
-              Nenhum país encontrado
-            </li>
-          ) : (
-            options.map((country, index) => (
+        {open && (
+          <ul
+            id={listId}
+            role="listbox"
+            aria-labelledby={`${id}-label`}
+            className="rd-listbox"
+          >
+            {options.length === 0 ? (
               <li
-                key={country.code}
-                id={`${listId}-${country.code}`}
                 role="option"
-                aria-selected={country.code === value}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
-                  index === activeIndex ? "bg-[#f1ecf8]" : ""
-                }`}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => select(country)}
+                aria-disabled="true"
+                aria-selected={false}
+                className="px-3 py-2 text-xs text-[#6e6e73]"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/flags/4x3/${country.code.toLowerCase()}.svg`}
-                  alt=""
-                  aria-hidden="true"
-                  width={20}
-                  height={15}
-                  loading="lazy"
-                />
-                {country.nome}
+                Nenhum país encontrado
               </li>
-            ))
-          )}
-        </ul>
-      )}
+            ) : (
+              options.map((country, index) => (
+                <li
+                  key={country.code}
+                  id={`${listId}-${country.code}`}
+                  role="option"
+                  aria-selected={country.code === value}
+                  className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
+                    index === activeIndex ? "bg-[#f1ecf8]" : ""
+                  }`}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => select(country)}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`/flags/4x3/${country.code.toLowerCase()}.svg`}
+                    alt=""
+                    aria-hidden="true"
+                    width={20}
+                    height={15}
+                    loading="lazy"
+                  />
+                  {country.nome}
+                </li>
+              ))
+            )}
+          </ul>
+        )}
+      </div>
       {error && <p className="mt-1 text-xs text-[#b23a34]">{error}</p>}
     </div>
   );

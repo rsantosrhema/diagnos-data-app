@@ -36,7 +36,8 @@ export default function HomePage() {
   const [serverError, setServerError] = useState("");
   const [subdivisoes, setSubdivisoes] = useState<Subdivision[]>([]);
   const [loadingEstado, setLoadingEstado] = useState(true);
-  const [estadoFallback, setEstadoFallback] = useState(false);
+  const [estadoErro, setEstadoErro] = useState(false);
+  const [estadoAttempt, setEstadoAttempt] = useState(0);
   const [cidades, setCidades] = useState<string[]>([]);
   const [loadingCidades, setLoadingCidades] = useState(false);
   const [cityFallback, setCityFallback] = useState(false);
@@ -49,13 +50,12 @@ export default function HomePage() {
     latestStateRequest.current = requestId;
     setLoadingEstado(true);
     setSubdivisoes([]);
-    setEstadoFallback(false);
+    setEstadoErro(false);
 
     getSubdivisions(form.pais)
       .then((lista) => {
         if (latestStateRequest.current !== requestId) return;
         setSubdivisoes(lista);
-        setEstadoFallback(lista.length === 0);
       })
       .catch(() => {
         if (latestStateRequest.current !== requestId) return;
@@ -63,11 +63,12 @@ export default function HomePage() {
           setSubdivisoes(
             ESTADOS.map(({ sigla, nome }) => ({ codigo: sigla, nome })),
           );
-          setEstadoFallback(false);
           return;
         }
+        // Falha de rede/servidor não é o mesmo que país sem subdivisões: manter o
+        // campo visível (com aviso e recarga) evita perder o estado silenciosamente.
         setSubdivisoes([]);
-        setEstadoFallback(true);
+        setEstadoErro(true);
       })
       .finally(() => {
         if (latestStateRequest.current === requestId) setLoadingEstado(false);
@@ -76,7 +77,7 @@ export default function HomePage() {
     return () => {
       latestStateRequest.current += 1;
     };
-  }, [form.pais]);
+  }, [form.pais, estadoAttempt]);
 
   async function loadCities(pais: string, estado: string) {
     const requestId = latestCityRequest.current + 1;
@@ -137,7 +138,7 @@ export default function HomePage() {
       city: undefined,
     }));
     setSubdivisoes([]);
-    setEstadoFallback(false);
+    setEstadoErro(false);
     setLoadingEstado(true);
     setCidades([]);
     setCityFallback(false);
@@ -155,9 +156,9 @@ export default function HomePage() {
     setErrors((prev) => ({ ...prev, city: undefined }));
   }
 
-  const estadoListaVazia = !loadingEstado && subdivisoes.length === 0;
+  const estadoListaVazia = !estadoErro && !loadingEstado && subdivisoes.length === 0;
   const mostrarEstado = !estadoListaVazia;
-  const cidadeTexto = cityManual || cityFallback || estadoListaVazia;
+  const cidadeTexto = cityManual || cityFallback || estadoListaVazia || estadoErro;
 
   function validate(): boolean {
     const e: Partial<Record<keyof LeadForm, string>> = {};
@@ -166,7 +167,7 @@ export default function HomePage() {
     if (form.company.trim().length < 2) e.company = "Informe sua empresa";
     if (form.phone.trim().length < 8) e.phone = "Informe um telefone válido";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Informe um email válido";
-    if (!estadoListaVazia && !form.state) e.state = "Informe o estado";
+    if (!estadoListaVazia && !estadoErro && !form.state) e.state = "Informe o estado";
     if (form.city.trim().length < 2) e.city = "Informe a cidade";
     if (!form.role) e.role = "Selecione seu cargo";
     setErrors(e);
@@ -189,6 +190,7 @@ export default function HomePage() {
         state: form.state || undefined,
         stateName: stateName || undefined,
         cityManual: cityManual || undefined,
+        estadoIndisponivel: estadoErro || undefined,
       });
       try {
         const lead: StoredLead = {
@@ -304,22 +306,40 @@ export default function HomePage() {
                 error={errors.pais}
               />
               {mostrarEstado && (
-                <SearchableCombobox
-                  id="state"
-                  label="Estado / província"
-                  options={subdivisoes.map((subdivisao) => ({
-                    value: subdivisao.codigo,
-                    label: subdivisao.nome,
-                    hint: subdivisao.codigo,
-                  }))}
-                  value={form.state}
-                  onChange={handleStateChange}
-                  placeholder="Selecione o estado"
-                  loading={loadingEstado}
-                  disabled={loadingEstado}
-                  error={errors.state}
-                  emptyText="Nenhum estado encontrado"
-                />
+                <div>
+                  <SearchableCombobox
+                    id="state"
+                    label="Estado / província"
+                    options={subdivisoes.map((subdivisao) => ({
+                      value: subdivisao.codigo,
+                      label: subdivisao.nome,
+                      hint: subdivisao.codigo,
+                    }))}
+                    value={form.state}
+                    onChange={handleStateChange}
+                    placeholder="Selecione o estado"
+                    loading={loadingEstado}
+                    disabled={loadingEstado}
+                    error={errors.state}
+                    invalid={estadoErro}
+                    describedBy={estadoErro ? "state-error" : undefined}
+                    emptyText={
+                      estadoErro ? "Estados indisponíveis" : "Nenhum estado encontrado"
+                    }
+                  />
+                  {estadoErro && (
+                    <p id="state-error" role="alert" className="mt-1 text-xs text-[#b23a34]">
+                      Não foi possível carregar os estados.{" "}
+                      <button
+                        type="button"
+                        className="underline"
+                        onClick={() => setEstadoAttempt((attempt) => attempt + 1)}
+                      >
+                        Tentar novamente
+                      </button>
+                    </p>
+                  )}
+                </div>
               )}
             </div>
             <div>
@@ -348,7 +368,7 @@ export default function HomePage() {
                   emptyText="Nenhuma cidade encontrada"
                 />
               )}
-              {form.pais !== "BR" && !cityManual && !cityFallback && !estadoListaVazia && (
+              {form.pais !== "BR" && !cityManual && !cityFallback && !estadoListaVazia && !estadoErro && (
                 <button
                   type="button"
                   className="mt-1 text-xs text-[#4a2c7d] underline"
@@ -406,7 +426,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <SiteFooter />
+      <SiteFooter showAttribution={false} />
     </PageShell>
   );
 }
