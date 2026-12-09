@@ -631,3 +631,32 @@ describe("HomePage - hero Diagnos", () => {
     expect(document.querySelector(".rd-eyebrow")).toBeNull();
   });
 });
+
+describe("HomePage - ordem e menu", () => {
+  it("Como funciona vem antes de O que você recebe (HOW-01)", () => {
+    renderPage();
+    const how = document.getElementById("como-funciona")!;
+    const report = document.getElementById("relatorio")!;
+    expect(how.compareDocumentPosition(report) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("Como funciona mantém o formato original: título, filete, sem custo e três passos (HOW-02, HOW-03)", () => {
+    renderPage();
+    const how = document.getElementById("como-funciona")!;
+    expect(within(how).getByRole("heading", { level: 2 }).textContent).toBe("Como funciona");
+    expect(within(how).getByText("Sem custo para começar")).toBeTruthy();
+    const steps = within(how).getAllByRole("listitem");
+    expect(steps.map((li) => li.querySelector("p")?.textContent)).toEqual(["01", "02", "03"]);
+    expect(steps.map((li) => li.querySelector("h3")?.textContent)).toEqual([
+      "Cadastre-se",
+      "Responda o questionário",
+      "Receba o relatório",
+    ]);
+  });
+
+  it("o botão Fazer diagnóstico do menu leva o foco ao primeiro campo (NAV-02)", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Fazer diagnóstico" }));
+    expect(document.activeElement).toBe(screen.getByLabelText("Nome completo"));
+  });
+});

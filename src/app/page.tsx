@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { PageShell, Toolbar, SiteFooter, Icon } from "./components/PageShell";
 import { HeroBackdrop } from "@/components/motion/HeroBackdrop";
+import { VoiceMark } from "@/components/motion/VoiceMark";
 import { MaturityWave } from "@/components/motion/MaturityWave";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 import { PREVIEW_LEVELS, REPORT_PREVIEW } from "@/lib/report-preview/fixture";
@@ -22,6 +23,13 @@ const HERO_DIMENSIONS = SCREENER_CONTRACT.dimensoes.map((d) => ({ id: d.id, nome
 // Ordem de entrada de cada bloco do hero
 function rise(order: number): CSSProperties {
   return { "--order": order } as CSSProperties;
+}
+
+function focusLeadForm() {
+  const field = document.getElementById("name");
+  if (!field) return;
+  field.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  field.focus({ preventScroll: true });
 }
 
 type LeadForm = LeadInput & { city: string; state: string };
@@ -260,9 +268,17 @@ export default function HomePage() {
   return (
     <PageShell>
       <Toolbar>
-        <a href="#como-funciona" className="rd-link hidden sm:inline">Como funciona</a>
-        <a href="#relatorio" className="rd-link">O relatório</a>
-        <Link href="/admin" className="rd-link hidden sm:inline">Painel gerencial</Link>
+        <a href="#como-funciona" className="rd-link hidden lg:inline">Como funciona</a>
+        <a href="#relatorio" className="rd-link hidden sm:inline">O relatório</a>
+        <Link href="/admin" className="rd-link hidden lg:inline">Painel gerencial</Link>
+        <button
+          type="button"
+          onClick={focusLeadForm}
+          className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-action px-4 font-poppins text-sm font-semibold tracking-[-0.032em] text-on-action transition-colors hover:bg-action-hover lg:h-11 lg:px-5"
+        >
+          <VoiceMark className="h-3.5 gap-[3px] [&>span]:w-[3px] [&>span]:bg-on-action" />
+          Fazer diagnóstico
+        </button>
       </Toolbar>
 
       <section className="relative overflow-hidden">
@@ -391,7 +407,7 @@ export default function HomePage() {
                 <label htmlFor="role" className="rd-label">Cargo</label>
                 <select
                   id="role"
-                  className={`rd-input ${errors.role ? "error" : ""}`}
+                  className={`rd-input ${form.role ? "" : "text-ink/45"} [&>option]:text-ink ${errors.role ? "error" : ""}`}
                   value={form.role}
                   onChange={(e) => update("role", e.target.value)}
                 >
@@ -414,31 +430,32 @@ export default function HomePage() {
         </div>
       </section>
 
-      <ReportPreview />
-
-      <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="section-y border-t border-ink/10">
-        <div className="rd-container">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 id="como-funciona-titulo" className="text-[2.25rem] leading-[1.05] text-heading sm:text-5xl">
-              Como funciona
-            </h2>
-            <p className="text-sm text-ink/70">Sem custo para começar</p>
-          </div>
-          <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
-            {[
-              ["01", "Cadastre-se", "Preencha o formulário ao lado com seus dados e os da sua empresa. Leva menos de 1 minuto."],
-              ["02", "Responda o questionário", "Perguntas sobre práticas de gestão de dados da sua empresa. Leva menos de 10 minutos."],
-              ["03", "Receba o relatório", "Nosso time comercial analisa seu diagnóstico e envia um relatório detalhado com scores, recomendações e plano de ação."],
-            ].map(([n, title, desc]) => (
-              <li key={n} className="border-t border-ink/15 pt-6">
-                <p className="font-poppins text-sm font-medium tracking-[-0.032em] text-ink/70">{n}</p>
-                <h3 className="mt-3 text-xl text-heading">{title}</h3>
-                <p className="mt-3 max-w-[40ch] text-base leading-relaxed text-ink/75">{desc}</p>
-              </li>
-            ))}
-          </ol>
+      <section id="como-funciona" aria-labelledby="como-funciona-titulo" className="rd-container pt-4">
+        <div className="mb-4 flex items-center gap-4">
+          <h2 id="como-funciona-titulo" className="font-poppins text-base font-semibold text-heading">
+            Como funciona
+          </h2>
+          <span className="h-px flex-1 bg-ink/15" />
+          <span className="text-xs text-ink/70">Sem custo para começar</span>
         </div>
+        <ol className="rd-card grid gap-8 p-9 md:grid-cols-3 md:gap-0">
+          {[
+            ["01", "Cadastre-se", "Preencha o formulário ao lado com seus dados e os da sua empresa. Leva menos de 1 minuto."],
+            ["02", "Responda o questionário", "Perguntas sobre práticas de gestão de dados da sua empresa. Leva menos de 10 minutos."],
+            ["03", "Receba o relatório", "Nosso time comercial analisa seu diagnóstico e envia um relatório detalhado com scores, recomendações e plano de ação."],
+          ].map(([n, title, desc], i) => (
+            <li key={n} className={`md:px-9 ${i > 0 ? "md:border-l md:border-ink/15" : "md:pl-0"} ${i === 2 ? "md:pr-0" : ""}`}>
+              <p className="font-poppins text-[72px] font-semibold leading-none tracking-[-0.032em] text-[color:var(--voice-tip)]">
+                {n}
+              </p>
+              <h3 className="mt-6 text-[17px] text-heading">{title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-ink/80">{desc}</p>
+            </li>
+          ))}
+        </ol>
       </section>
+
+      <ReportPreview />
 
       <SiteFooter />
     </PageShell>

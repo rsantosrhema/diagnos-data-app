@@ -1203,11 +1203,11 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Teste: `#como-funciona` antes de `#relatorio`
-- [ ] Teste: 01/02/03 e títulos originais
-- [ ] Teste: CTA "Fazer diagnóstico" foca `#name`
-- [ ] Suíte existente da landing verde
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Teste: `#como-funciona` antes de `#relatorio`
+- [x] Teste: 01/02/03 e títulos originais
+- [x] Teste: CTA "Fazer diagnóstico" foca `#name`
+- [x] Suíte existente da landing verde
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full
