@@ -1481,10 +1481,10 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58
 
 **Done when**:
 
-- [ ] Teste: fonte maior em largura maior e cabendo nas colunas
-- [ ] Teste: abaixo de 768px números 1–10 no canvas e legenda em texto com os 10 nomes
-- [ ] Teste: nenhum `globalAlpha` de barra/algarismo acima de 0.65
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: fonte maior em largura maior e cabendo nas colunas
+- [x] Teste: abaixo de 768px números 1–10 no canvas e legenda em texto com os 10 nomes
+- [x] Teste: nenhum `globalAlpha` de barra/algarismo acima de 0.65
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

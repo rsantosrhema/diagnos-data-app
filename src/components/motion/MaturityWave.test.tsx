@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SCREENER_CONTRACT } from "@/lib/screener/contract";
 import { installCanvasEnv, resetCanvasEnv } from "./canvas-test-env";
-import { MaturityWave, shortDimensionLabel } from "./MaturityWave";
+import { MaturityWave, columnIndexLabel, shortDimensionLabel } from "./MaturityWave";
 
 const DIMENSIONS = SCREENER_CONTRACT.dimensoes.map((d) => ({ id: d.id, nome: d.nome }));
 const LEVELS = [3, 2, 4, 3, 2, 3, 4, 3, 1, 2];
@@ -133,5 +133,95 @@ describe("MaturityWave", () => {
       env.ctx!.fillText.mock.calls.filter((call) => labelSet.has(String(call[0]))).map((call) => Number(call[2])),
     );
     expect(ys.size).toBe(1);
+  });
+});
+
+type Drawn = { text: string; x: number; y: number; font: string; alpha: number };
+
+function recordText(env: ReturnType<typeof installCanvasEnv>): Drawn[] {
+  const drawn: Drawn[] = [];
+  env.ctx!.fillText.mockImplementation((text: string, x: number, y: number) => {
+    drawn.push({ text: String(text), x, y, font: env.ctx!.font, alpha: env.ctx!.globalAlpha });
+  });
+  return drawn;
+}
+
+function lastLabels(drawn: Drawn[]): Drawn[] {
+  const names = new Set(DIMENSIONS.map((d) => shortDimensionLabel(d.nome)));
+  return drawn.filter((d) => names.has(d.text)).slice(-10);
+}
+
+const fontPx = (font: string) => Number(font.match(/(\d+(?:\.\d+)?)px/)?.[1]);
+
+describe("MaturityWave - legenda legível em qualquer largura", () => {
+  it("alterna colunas pares na 1ª linha e ímpares na 2ª (HERO-10)", () => {
+    const env = installCanvasEnv({ reduce: true, width: 500, height: 260 });
+    Object.defineProperty(window, "innerWidth", { value: 1100, configurable: true });
+    const drawn = recordText(env);
+    render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
+    const labels = lastLabels(drawn);
+    const evenY = new Set(labels.filter((_, i) => i % 2 === 0).map((l) => l.y));
+    const oddY = new Set(labels.filter((_, i) => i % 2 === 1).map((l) => l.y));
+    expect(evenY.size).toBe(1);
+    expect(oddY.size).toBe(1);
+    expect([...evenY][0]).toBeLessThan([...oddY][0]);
+  });
+
+  it("usa o maior tamanho que cabe, entre 9.5px e 13px, e cresce com a largura (HERO-11)", () => {
+    const sizes: number[] = [];
+    for (const width of [500, 900, 1400]) {
+      const env = installCanvasEnv({ reduce: true, width, height: 300 });
+      Object.defineProperty(window, "innerWidth", { value: 1600, configurable: true });
+      const drawn = recordText(env);
+      const { unmount } = render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
+      const labels = lastLabels(drawn);
+      const size = fontPx(labels[0].font);
+      expect(labels.every((l) => fontPx(l.font) === size)).toBe(true);
+      expect(size).toBeGreaterThanOrEqual(9.5);
+      expect(size).toBeLessThanOrEqual(13);
+      // cabe na largura disponível (contexto falso: 7px por caractere a 10px, proporcional ao tamanho)
+      const colWidth = (width - 26) / 10;
+      const staggered = new Set(labels.map((l) => l.y)).size === 2;
+      const available = staggered ? 2 * colWidth - 8 : colWidth - 4;
+      const widest = Math.max(...labels.map((l) => (l.text.length * 7 * size) / 10));
+      expect(widest).toBeLessThanOrEqual(available + 0.01);
+      sizes.push(size);
+      unmount();
+      resetCanvasEnv();
+    }
+    expect(sizes[0]).toBe(9.5);
+    expect(sizes[2]).toBe(13);
+    expect(sizes[2]).toBeGreaterThan(sizes[0]);
+  });
+
+  it("abaixo de 768px desenha 01–10 e mostra a legenda em texto (HERO-12)", () => {
+    const env = installCanvasEnv({ reduce: true, width: 360, height: 220 });
+    Object.defineProperty(window, "innerWidth", { value: 390, configurable: true });
+    const drawn = recordText(env);
+    render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
+    const texts = drawn.map((d) => d.text);
+    for (let i = 0; i < 10; i++) expect(texts).toContain(columnIndexLabel(i));
+    const legend = screen.getByTestId("maturity-wave-legend");
+    expect(legend.className).toContain("md:hidden");
+    const items = Array.from(legend.querySelectorAll("li")).map((li) => li.textContent);
+    expect(items).toEqual(DIMENSIONS.map((d, i) => `${columnIndexLabel(i)}${shortDimensionLabel(d.nome)}`));
+  });
+
+  it("barras e algarismos ficam translúcidos (≤ 0.65) e a legenda firme (≥ 0.75) (HERO-13)", () => {
+    const env = installCanvasEnv({ reduce: false, width: 900, height: 300 });
+    Object.defineProperty(window, "innerWidth", { value: 1280, configurable: true });
+    const drawn = recordText(env);
+    const fillAlphas: number[] = [];
+    env.ctx!.fill.mockImplementation(() => fillAlphas.push(env.ctx!.globalAlpha));
+    render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
+    const loop = (env.raf.mock.calls[0] as unknown[])[0] as (now: number) => void;
+    for (const seconds of [1, 3, 4.5, 6.5, 8.2]) act(() => loop(performance.now() + seconds * 1000));
+    expect(fillAlphas.length).toBeGreaterThan(0);
+    expect(Math.max(...fillAlphas)).toBeLessThanOrEqual(0.65);
+    const glyphs = drawn.filter((d) => /^[0-9%+]$/.test(d.text) && !/^[1-5]$/.test(d.text) );
+    expect(glyphs.length).toBeGreaterThan(0);
+    expect(Math.max(...glyphs.map((g) => g.alpha))).toBeLessThanOrEqual(0.65);
+    const labels = lastLabels(drawn);
+    expect(labels.every((l) => l.alpha >= 0.75)).toBe(true);
   });
 });

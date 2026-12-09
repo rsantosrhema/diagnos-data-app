@@ -13,6 +13,16 @@ const BAR_SHAPE = [0.7, 1, 0.82] as const;
 const BAR_WIDTH = 6;
 const GRADIENT_TOP = "#9682BD";
 const GRADIENT_BASE = "#3B1F6B";
+// A animação é uma camada translúcida; a legenda fica mais firme para ser lida
+const SHAPE_MAX_ALPHA = 0.65;
+const LABEL_ALPHA = 0.75;
+const LABEL_MIN = 9.5;
+const LABEL_MAX = 13;
+
+// Rótulo do índice da coluna no celular: "01"…"10"
+export function columnIndexLabel(index: number): string {
+  return String(index + 1).padStart(2, "0");
+}
 
 export type MaturityWaveDimension = { id: string; nome: string };
 
@@ -73,10 +83,22 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
       const padLeft = 22;
       const padRight = 4;
       const top = 46;
-      const bottom = compact ? 6 : 34;
+      const colWidth = (width - padLeft - padRight) / count;
+
+      // Legenda: o maior tamanho (9.5–13px) em que todos os rótulos cabem; se numa linha
+      // só a fonte ficaria pequena, os rótulos alternam em duas linhas e cada um ganha duas colunas
+      const labels = dims.map((d) => shortDimensionLabel(d.nome));
+      ctx.font = `500 10px ${bodyFont}`;
+      const widest = Math.max(...labels.map((label) => ctx.measureText(label).width), 1);
+      const sizeFor = (available: number) => Math.min(LABEL_MAX, (available * 10) / widest);
+      const oneRow = sizeFor(colWidth - 4);
+      const staggered = !compact && oneRow < 10.5;
+      const labelSize = Math.max(LABEL_MIN, Math.floor((staggered ? sizeFor(2 * colWidth - 8) : oneRow) * 2) / 2);
+      const rowGap = Math.round(labelSize * 1.35);
+      const bottom = compact ? 22 : 10 + rowGap * (staggered ? 2 : 1) + 4;
+
       const plotHeight = Math.max(40, height - top - bottom);
       const base = top + plotHeight;
-      const colWidth = (width - padLeft - padRight) / count;
       const levelY = (level: number) => base - (plotHeight * level) / 5;
       const outro = 1 - smoothstep(7.9, 8.8, t);
       const reveal = smoothstep(4.6, 5.4, t) * (1 - smoothstep(7.8, 8.3, t));
@@ -91,7 +113,7 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
         const y = levelY(level);
         ctx.globalAlpha = 0.08;
         ctx.fillRect(padLeft, y, width - padLeft - padRight, 1);
-        ctx.globalAlpha = 0.4;
+        ctx.globalAlpha = 0.5;
         ctx.fillText(String(level), padLeft / 2 - 2, y);
       }
 
@@ -101,12 +123,6 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
       const gradient = ctx.createLinearGradient(0, top, 0, base);
       gradient.addColorStop(0, GRADIENT_TOP);
       gradient.addColorStop(1, GRADIENT_BASE);
-
-      const labelSize = 10;
-      const labels = dims.map((d) => shortDimensionLabel(d.nome));
-      ctx.font = `500 ${labelSize}px ${bodyFont}`;
-      // Se algum rótulo não cabe na coluna, alternam em duas linhas: cada um ganha a largura de duas colunas
-      const staggered = !compact && labels.some((label) => ctx.measureText(label).width > colWidth - 4);
 
       const digitsPerColumn = compact ? 3 : 6;
       for (let i = 0; i < count; i++) {
@@ -119,7 +135,7 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
         ctx.font = `600 12px ${bodyFont}`;
         for (let k = 0; k < digitsPerColumn; k++) {
           const h = hash(i * 17.3 + k * 3.1);
-          const alpha = 0.55 * (1 - rise) * (0.4 + 0.6 * h);
+          const alpha = SHAPE_MAX_ALPHA * 0.8 * (1 - rise) * (0.4 + 0.6 * h);
           if (alpha < 0.02) continue;
           const dx = (hash(i * 5.7 + k) - 0.5) * colWidth * 1.15;
           const fall = (hash(i * 2.3 + k * 7.7) * plotHeight + time * 10 * (0.5 + h)) % plotHeight;
@@ -144,7 +160,7 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
               ? 1 + 0.025 * Math.sin(time * 2.2 + i * 0.9)
               : 0.9 + 0.08 * Math.sin(time * 3.1 + i * 0.9 + b * 1.7);
             const barHeight = Math.max(4, target * rise * shape * speech + boost * plotHeight * 0.08);
-            ctx.globalAlpha = Math.min(1, rise * 1.6);
+            ctx.globalAlpha = Math.min(SHAPE_MAX_ALPHA, rise * 1.6);
             ctx.beginPath();
             ctx.roundRect(cx + offset - BAR_WIDTH / 2, base - barHeight, BAR_WIDTH, barHeight, BAR_WIDTH / 2);
             ctx.fill();
@@ -166,18 +182,22 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
           }
         }
 
-        if (!compact) {
-          ctx.globalAlpha = 0.6;
-          ctx.fillStyle = inkColor;
+        ctx.globalAlpha = LABEL_ALPHA;
+        ctx.fillStyle = inkColor;
+        if (compact) {
+          // Celular: só o número da coluna; os nomes ficam na legenda em texto abaixo do gráfico
+          ctx.font = `600 10px ${bodyFont}`;
+          ctx.fillText(columnIndexLabel(i), cx, base + 12);
+        } else {
           ctx.font = `500 ${labelSize}px ${bodyFont}`;
-          ctx.fillText(labels[i], cx, base + 13 + (staggered && i % 2 === 1 ? 13 : 0));
+          ctx.fillText(labels[i], cx, base + 10 + rowGap / 2 + (staggered && i % 2 === 1 ? rowGap : 0));
         }
       }
 
       // Faixa de maturidade do exemplo, no degradê da onda
       if (reveal > 0.01) {
         ctx.textAlign = "left";
-        ctx.globalAlpha = reveal * 0.6;
+        ctx.globalAlpha = reveal * LABEL_ALPHA;
         ctx.fillStyle = inkColor;
         ctx.font = `500 11px ${bodyFont}`;
         ctx.fillText("Faixa de maturidade", padLeft, 10);
@@ -261,8 +281,22 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
   }, []);
 
   return (
-    <div className={`relative ${className ?? ""}`}>
-      <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+    <div className="w-full">
+      <div className={`relative ${className ?? ""}`}>
+        <canvas ref={canvasRef} aria-hidden="true" className="absolute inset-0 h-full w-full" />
+      </div>
+      <ol
+        aria-hidden="true"
+        data-testid="maturity-wave-legend"
+        className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 font-inter text-xs text-ink/75 md:hidden"
+      >
+        {dimensions.map((dim, index) => (
+          <li key={dim.id} className="flex gap-1.5">
+            <span className="font-semibold tabular-nums text-heading">{columnIndexLabel(index)}</span>
+            {shortDimensionLabel(dim.nome)}
+          </li>
+        ))}
+      </ol>
       <p className="sr-only">Animação: dados de 10 dimensões se organizam em níveis de maturidade</p>
     </div>
   );
