@@ -16,6 +16,7 @@ describe("fixture da prévia do relatório (PREV-03)", () => {
       score: true,
       dimensions: true,
       risk: true,
+      imbalance: true,
       stage: true,
       analysis: true,
       insights: true,
@@ -24,6 +25,7 @@ describe("fixture da prévia do relatório (PREV-03)", () => {
       score: REPORT_PREVIEW.score,
       dimensions: REPORT_PREVIEW.dimensions,
       risk: REPORT_PREVIEW.risk,
+      imbalance: REPORT_PREVIEW.imbalance,
       stage: REPORT_PREVIEW.stage,
       analysis: REPORT_PREVIEW.analysis,
       insights: REPORT_PREVIEW.insights,
@@ -49,5 +51,10 @@ describe("fixture da prévia do relatório (PREV-03)", () => {
     for (const label of ["Empresa", "Cidade", "Telefone"]) {
       expect(strings).not.toContain(label);
     }
+  });
+
+  it("marca desequilíbrio pela regra do relatório (mais de 3 níveis entre maior e menor)", () => {
+    expect(REPORT_PREVIEW.imbalance).toBe(Math.max(...PREVIEW_LEVELS) - Math.min(...PREVIEW_LEVELS) > 3);
+    expect(REPORT_PREVIEW.imbalance).toBe(false);
   });
 });

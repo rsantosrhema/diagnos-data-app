@@ -4,7 +4,7 @@ import { SCREENER_CONTRACT } from "@/lib/screener/contract";
 
 // Empresa fictícia da prévia do relatório na landing. Nunca usar dados de lead real aqui.
 
-type PreviewData = Pick<PortalDTO, "score" | "dimensions" | "risk" | "stage" | "analysis" | "insights"> & {
+type PreviewData = Pick<PortalDTO, "score" | "dimensions" | "risk" | "imbalance" | "stage" | "analysis" | "insights"> & {
   empresa: string;
   segmento: string;
   local: string;
@@ -33,6 +33,9 @@ const band =
   SCREENER_CONTRACT.scoring.faixas.find((faixa) => scoreValue >= faixa.min && scoreValue < faixa.max) ??
   SCREENER_CONTRACT.scoring.faixas[SCREENER_CONTRACT.scoring.faixas.length - 1];
 const lowest = dimensions.reduce((min, d) => (d.nivel < min.nivel ? d : min), dimensions[0]);
+const levels = dimensions.map((d) => d.nivel);
+// Mesma regra do relatório: desequilíbrio quando mais de 3 níveis separam a maior e a menor dimensão
+const imbalance = Math.max(...levels) - Math.min(...levels) > 3;
 const byId = (id: string) => dimensions.find((d) => d.id === id)?.name ?? id;
 
 export const REPORT_PREVIEW: PreviewData = {
@@ -42,6 +45,7 @@ export const REPORT_PREVIEW: PreviewData = {
   score: { valor: scoreValue, faixa: band.rotulo, descricao: band.descricao },
   dimensions,
   risk: { id: lowest.id, name: lowest.name, nivel: lowest.nivel },
+  imbalance,
   stage: getStageByFaixa(band.rotulo),
   insights: {
     bullets: [

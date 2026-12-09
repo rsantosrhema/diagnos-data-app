@@ -1151,8 +1151,8 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Teste: `imbalance` igual a `max - min > 3` dos níveis
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: `imbalance` igual a `max - min > 3` dos níveis
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
