@@ -39,6 +39,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | Componentes da prévia | Reusar `RadarSpider`, `MaturityBars`, `InsightsBoard` e `CompetitorsGrid` do portal com os dados fictícios | Mostra exatamente o que o cliente recebe; um ajuste visual vale para portal e prévia. | y |
 | "Comparação com outros players do setor" | Bloco "Posicionamento no setor" = concorrentes diretos e indiretos mapeados (cidade/UF + modelo de negócio) com contexto e diferencial, mais a leitura do estágio CMMI | É o que o relatório entrega hoje; sem placar inventado. | n |
 | Onda de maturidade (motion principal) | Canvas com 10 colunas (d01–d10, nomes do contrato): algarismos soltos se alinham e viram barras que sobem até níveis 1–5 de um perfil fictício; ao fim, mostra a faixa ("Estruturado") e recomeça; ciclo de 9 s | Mesmo gesto "dados viram voz" da Rhema, aplicado ao diagnóstico. | y |
+| Rótulos de metodologia do PDF | O PDF continua com "base DAMA-DMBOK2" e a legenda com DAMA-DMBOK2 (`INDEX_LABEL`, `SCALE_LEGEND`); o portal ganha rótulos próprios | O PDF está fora desta spec; mudar as constantes compartilhadas alteraria o PDF sem pedido | y |
 | Página `/brandkit` | Atualizada para os novos tokens e a logo Diagnos | É a referência visual interna do app. | y |
 | Admin | Recebe tokens, fontes, barra com a logo e botões novos via apelidos `rd-*`; sem mudança de estrutura | "A aplicação toda se converse" sem reescrever telas de operação. | y |
 
@@ -106,6 +107,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 5. WHILE `prefers-reduced-motion: reduce` is active the `HeroBackdrop` and `MaturityWave` SHALL draw one static frame and request no animation frame.
 6. WHILE a canvas is outside the viewport or the tab is hidden the canvas SHALL stop its animation loop.
 9. WHEN the tab becomes hidden THEN `HeroBackdrop` and `MaturityWave` SHALL cancel the pending animation frame and request no new one.
+10. IF a dimension label of `MaturityWave` is wider than its column THEN the labels SHALL alternate between two rows (even columns on the first, odd on the second), so that no two labels overlap, keeping the 10px font.
 7. The lead form SHALL stay in the first viewport at 1280×800 and SHALL be interactive without waiting for any canvas.
 8. The lead form SHALL keep its current fields, labels, validation and submit behavior unchanged.
 
@@ -132,6 +134,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 9. The toolbar SHALL have a link "O relatório" that scrolls to `#relatorio`.
 10. WHERE the viewport is at least 1024px wide the section SHALL show a sticky index of the five report sections, each linking to its section anchor.
 11. The preview SHALL NOT render the sector-positioning text, which the client report does not show.
+12. The "Maturidade por dimensão" section SHALL render the radar and the bars in two panels titled "Radar de maturidade" and "Barras de maturidade", as the client report does, stacked so each legend has the full width of the sheet.
 
 **Independent Test**: Teste da prévia verifica os cinco títulos na ordem, os números, as cinco etiquetas, o índice, o CTA e a ausência de rede.
 
@@ -210,9 +213,11 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 **Acceptance Criteria**:
 
 1. The components `StageHero`, `MaturityBars`, `RadarSpider`, `InsightsBoard`, `CompetitorsGrid`, `AnswersTable`, `AnalysisPlaceholder` and `SourcesList` SHALL use the role colors and contain no box-shadow utility.
-2. The `/r/[token]` and `/admin/leads/[leadId]` pages SHALL render the `DiagnosLogo` toolbar and the stage title with the `wave-text` treatment on the band name.
+2. The `/r/[token]` and `/admin/leads/[leadId]` pages SHALL render the `DiagnosLogo` toolbar, and `StageHero` SHALL render the band name in a solid color (`stage.cor`), without the `wave-text` treatment (decisão do dono, 2026-12-09).
 3. The public portal SHALL keep hiding email, phone, market sources and internal next steps.
 4. The existing portal tests SHALL pass without changing their assertions about behavior.
+5. `MaturityBars` SHALL fill every non-risk bar with the solid color `var(--color-primary)` and the risk bar with the solid risk color, with no gradient.
+6. The client report (`DiagnosticPortal` in public mode) SHALL mention "DAMA-DMBOK" exactly once, in the methodology note; the index label SHALL read "Índice de Maturidade Rhema" and the scale legend SHALL read "Escala de níveis: 1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado".
 
 **Independent Test**: Suítes do portal verdes; captura de `/r/[token]` com um lead local em `evidence/`.
 
@@ -283,6 +288,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | HERO-07 | P1: Hero — formulário na primeira dobra | Tasks | In Tasks |
 | HERO-08 | P1: Hero — formulário inalterado | Tasks | In Tasks |
 | HERO-09 | P1: Hero — aba oculta cancela o quadro | Tasks | In Tasks |
+| HERO-10 | P1: Hero — rótulos sem sobreposição | Tasks | In Tasks |
 | PREV-01 | P1: Prévia — seção `#relatorio` | Tasks | In Tasks |
 | PREV-02 | P1: Prévia — cinco seções na ordem do relatório | Tasks | In Tasks |
 | PREV-03 | P1: Prévia — visual real + significado | Tasks | In Tasks |
@@ -294,6 +300,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | PREV-09 | P1: Prévia — link "O relatório" | Tasks | In Tasks |
 | PREV-10 | P1: Prévia — índice fixo | Tasks | In Tasks |
 | PREV-11 | P1: Prévia — sem texto de posicionamento | Tasks | In Tasks |
+| PREV-12 | P1: Prévia — radar e barras como no portal | Tasks | In Tasks |
 | HOW-01 | P1: Como funciona — antes da prévia | Tasks | In Tasks |
 | HOW-02 | P1: Como funciona — formato original | Tasks | In Tasks |
 | HOW-03 | P1: Como funciona — colunas numeradas | Tasks | In Tasks |
@@ -310,10 +317,12 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | PORT-02 | P1: Portal — barra e estágio com onda | Tasks | In Tasks |
 | PORT-03 | P1: Portal — sanitização mantida | Tasks | In Tasks |
 | PORT-04 | P1: Portal — testes verdes | Tasks | In Tasks |
+| PORT-05 | P1: Portal — barras em cor sólida | Tasks | In Tasks |
+| PORT-06 | P1: Portal — uma menção ao DAMA-DMBOK | Tasks | In Tasks |
 | ADM-01 | P2: Admin — tokens e barra | Tasks | In Tasks |
 | ADM-02 | P2: Admin — contraste das pílulas | Tasks | In Tasks |
 
-**Coverage:** 50 total, 50 mapped to tasks (T1–T44), 0 unmapped
+**Coverage:** 54 total, 54 mapped to tasks (T1–T50), 0 unmapped
 
 ---
 

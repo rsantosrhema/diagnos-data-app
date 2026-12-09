@@ -78,6 +78,12 @@ T32 → T33
 T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → T44
 ```
 
+### Phase 7: Relatório do cliente e legenda do hero (lane F)
+
+```
+T45 → T46 → T47 → T48 → T49 → T50
+```
+
 ---
 
 ## Task Breakdown
@@ -1265,5 +1271,163 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 **Gate**: full
 
 **Commit**: `test(motion): aba oculta pausa a onda de maturidade`
+
+---
+
+### T45: Rótulos de metodologia do portal
+
+**Lane**: F
+**What**: Adicionar `PORTAL_INDEX_LABEL` ("Índice de Maturidade Rhema") e `PORTAL_SCALE_LEGEND` ("Escala de níveis: …", do contrato) sem DAMA-DMBOK; manter as constantes do PDF.
+**Where**: `src/lib/maturity/methodology.ts`
+**Depends on**: None (fase anterior concluída)
+**Reuses**: `SCALE_LEGEND`
+**Requirement**: PORT-06
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: valores literais das duas constantes e ausência de "DMBOK"
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(portal): rótulos de metodologia do portal sem DAMA-DMBOK`
+
+---
+
+### T46: Estágio sem onda
+
+**Lane**: F
+**What**: `StageHero`: nome da faixa em cor sólida (`stage.cor`), sem `.wave-text`; rótulo `PORTAL_INDEX_LABEL`.
+**Where**: `src/components/portal/StageHero.tsx`
+**Depends on**: T45
+**Reuses**: -
+**Requirement**: PORT-02, PORT-06
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: faixa sem `.wave-text`, com a cor do estágio
+- [ ] Teste: rótulo "Índice de Maturidade Rhema"
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(portal): estágio em cor sólida, sem onda`
+
+---
+
+### T47: Barras sólidas
+
+**Lane**: F
+**What**: `MaturityBars`: barras em `var(--color-primary)` sólido e risco em vermelho sólido; legenda `PORTAL_SCALE_LEGEND`.
+**Where**: `src/components/portal/MaturityBars.tsx`
+**Depends on**: T46
+**Reuses**: -
+**Requirement**: PORT-05, PORT-06
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: nenhuma barra com `gradient` no `background`
+- [ ] Teste: legenda sem DAMA-DMBOK
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(portal): barras de maturidade em cor sólida`
+
+---
+
+### T48: Legenda da onda sem sobreposição
+
+**Lane**: F
+**What**: `MaturityWave`: rótulos alternam em duas linhas quando algum não cabe na coluna.
+**Where**: `src/components/motion/MaturityWave.tsx`
+**Depends on**: T47
+**Reuses**: -
+**Requirement**: HERO-10
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: em largura estreita os rótulos de colunas vizinhas ficam em linhas diferentes e nenhum par na mesma linha se sobrepõe
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(motion): legenda da onda em duas linhas sem sobreposição`
+
+---
+
+### T49: Prévia com radar e barras do portal
+
+**Lane**: F
+**What**: `ReportPreview`: seção 02 com os painéis "Radar de maturidade" e "Barras de maturidade", empilhados.
+**Where**: `src/components/landing/ReportPreview.tsx`
+**Depends on**: T48
+**Reuses**: Layout do `DiagnosticPortal`
+**Requirement**: PREV-12
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: os dois títulos dentro da seção 02, radar antes das barras
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(landing): prévia com radar e barras como no portal`
+
+---
+
+### T50: Uma menção ao DAMA-DMBOK no relatório
+
+**Lane**: F
+**What**: Teste do `DiagnosticPortal` público: "DAMA-DMBOK" aparece uma única vez, na nota metodológica.
+**Where**: `src/components/portal/DiagnosticPortal.test.tsx`
+**Depends on**: T49
+**Reuses**: -
+**Requirement**: PORT-06
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste novo passa e falha se o rótulo antigo voltar ao `StageHero`
+- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+
+**Tests**: unit
+**Gate**: full
+
+**Commit**: `test(portal): uma única menção ao DAMA-DMBOK no relatório do cliente`
 
 ---
