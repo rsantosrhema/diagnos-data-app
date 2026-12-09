@@ -340,8 +340,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste encontra o texto literal "Exemplo ilustrativo"
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste encontra o texto literal "Exemplo ilustrativo"
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
