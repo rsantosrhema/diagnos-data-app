@@ -394,13 +394,13 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste: `section#relatorio` com título "O que você recebe"
-- [ ] Os quatro títulos na ordem literal do PREV-02
-- [ ] Quatro "Exemplo ilustrativo"
-- [ ] Cada texto de significado com ≤ 45 palavras
-- [ ] `fetch` espionado não é chamado
-- [ ] Clique no CTA foca o elemento `#name` presente no documento
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: `section#relatorio` com título "O que você recebe"
+- [x] Os quatro títulos na ordem literal do PREV-02
+- [x] Quatro "Exemplo ilustrativo"
+- [x] Cada texto de significado com ≤ 45 palavras
+- [x] `fetch` espionado não é chamado
+- [x] Clique no CTA foca o elemento `#name` presente no documento
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
