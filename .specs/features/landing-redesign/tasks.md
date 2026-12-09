@@ -1667,9 +1667,9 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58 → T59
 
 **Done when**:
 
-- [ ] Teste: tamanho da legenda entre 9 e 11px, 11px na maior largura
-- [ ] Teste: marcador em 9px e mais estreito que a coluna; em coluna estreita sai em duas linhas
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: tamanho da legenda entre 9 e 11px, 11px na maior largura
+- [x] Teste: marcador em 9px e mais estreito que a coluna; em coluna estreita sai em duas linhas
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

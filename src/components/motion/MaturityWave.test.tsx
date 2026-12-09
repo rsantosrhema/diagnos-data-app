@@ -167,7 +167,7 @@ describe("MaturityWave - legenda legível em qualquer largura", () => {
     expect([...evenY][0]).toBeLessThan([...oddY][0]);
   });
 
-  it("usa o maior tamanho que cabe, entre 9.5px e 13px, e cresce com a largura (HERO-11)", () => {
+  it("usa o maior tamanho que cabe, entre 9px e 11px, e cresce com a largura (HERO-11)", () => {
     const sizes: number[] = [];
     for (const width of [500, 900, 1400]) {
       const env = installCanvasEnv({ reduce: true, width, height: 300 });
@@ -177,8 +177,8 @@ describe("MaturityWave - legenda legível em qualquer largura", () => {
       const labels = lastLabels(drawn);
       const size = fontPx(labels[0].font);
       expect(labels.every((l) => fontPx(l.font) === size)).toBe(true);
-      expect(size).toBeGreaterThanOrEqual(9.5);
-      expect(size).toBeLessThanOrEqual(13);
+      expect(size).toBeGreaterThanOrEqual(9);
+      expect(size).toBeLessThanOrEqual(11);
       // cabe na largura disponível (contexto falso: 7px por caractere a 10px, proporcional ao tamanho)
       const colWidth = (width - 26) / 10;
       const staggered = new Set(labels.map((l) => l.y)).size === 2;
@@ -190,7 +190,7 @@ describe("MaturityWave - legenda legível em qualquer largura", () => {
       resetCanvasEnv();
     }
     expect(sizes[0]).toBe(9.5);
-    expect(sizes[2]).toBe(13);
+    expect(sizes[2]).toBe(11);
     expect(sizes[2]).toBeGreaterThan(sizes[0]);
   });
 
@@ -223,5 +223,24 @@ describe("MaturityWave - legenda legível em qualquer largura", () => {
     expect(Math.max(...glyphs.map((g) => g.alpha))).toBeLessThanOrEqual(0.65);
     const labels = lastLabels(drawn);
     expect(labels.every((l) => l.alpha >= 0.75)).toBe(true);
+  });
+
+  it("o marcador de maior risco usa 9px e cabe na própria coluna (HERO-14)", () => {
+    for (const [width, expectSplit] of [[1400, false], [500, true]] as const) {
+      const env = installCanvasEnv({ reduce: true, width, height: 300 });
+      Object.defineProperty(window, "innerWidth", { value: 1600, configurable: true });
+      const drawn = recordText(env);
+      const { unmount } = render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
+      const colWidth = (width - 26) / 10;
+      const risk = drawn.filter((d) => ["maior risco", "maior", "risco"].includes(d.text)).slice(expectSplit ? -2 : -1);
+      expect(risk.map((d) => d.text)).toEqual(expectSplit ? ["maior", "risco"] : ["maior risco"]);
+      for (const d of risk) {
+        expect(fontPx(d.font)).toBe(9);
+        // contexto falso: 7px por caractere
+        expect(d.text.length * 7).toBeLessThanOrEqual(colWidth - 4);
+      }
+      unmount();
+      resetCanvasEnv();
+    }
   });
 });

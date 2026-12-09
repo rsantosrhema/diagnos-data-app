@@ -16,8 +16,9 @@ const GRADIENT_BASE = "#3B1F6B";
 // A animação é uma camada translúcida; a legenda fica mais firme para ser lida
 const SHAPE_MAX_ALPHA = 0.65;
 const LABEL_ALPHA = 0.75;
-const LABEL_MIN = 9.5;
-const LABEL_MAX = 13;
+const LABEL_MIN = 9;
+const LABEL_MAX = 11;
+const RISK_LABEL_SIZE = 9;
 
 // Rótulo do índice da coluna no celular: "01"…"10"
 export function columnIndexLabel(index: number): string {
@@ -92,7 +93,7 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
       const widest = Math.max(...labels.map((label) => ctx.measureText(label).width), 1);
       const sizeFor = (available: number) => Math.min(LABEL_MAX, (available * 10) / widest);
       const oneRow = sizeFor(colWidth - 4);
-      const staggered = !compact && oneRow < 10.5;
+      const staggered = !compact && oneRow < 9.5;
       const labelSize = Math.max(LABEL_MIN, Math.floor((staggered ? sizeFor(2 * colWidth - 8) : oneRow) * 2) / 2);
       const rowGap = Math.round(labelSize * 1.35);
       const bottom = compact ? 22 : 10 + rowGap * (staggered ? 2 : 1) + 4;
@@ -177,8 +178,14 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
             ctx.arc(cx, base - target - 10, 3, 0, Math.PI * 2);
             ctx.fill();
           } else {
-            ctx.font = `600 10px ${bodyFont}`;
-            ctx.fillText("maior risco", cx, base - target - 12);
+            // Sempre dentro da própria coluna, para não cobrir as barras vizinhas
+            ctx.font = `600 ${RISK_LABEL_SIZE}px ${bodyFont}`;
+            if (ctx.measureText("maior risco").width > colWidth - 4) {
+              ctx.fillText("maior", cx, base - target - 21);
+              ctx.fillText("risco", cx, base - target - 10);
+            } else {
+              ctx.fillText("maior risco", cx, base - target - 12);
+            }
           }
         }
 
