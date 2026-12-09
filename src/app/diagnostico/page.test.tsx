@@ -267,6 +267,31 @@ describe("DiagnosticoPage", () => {
     expect(screen.getByText(/1 de 13/i)).toBeTruthy();
   });
 
+  it("cabeçalho com marca de voz, 'Etapa 1 de' e barra de 1px, sem rd-eyebrow (WIZ-01)", () => {
+    const { container } = render(React.createElement(DiagnosticoPage));
+    expect(screen.getByText(/etapa 1 de 13/i)).toBeTruthy();
+    expect(screen.getByText(/etapa 1 de 13/i).className).toContain("font-poppins");
+    expect(container.querySelector(".voice-mark")).toBeTruthy();
+    expect(container.querySelector(".rd-eyebrow")).toBeNull();
+    expect(container.querySelector(".border-ink\\/15")).toBeTruthy();
+    expect(container.querySelector(".bg-action")).toBeTruthy();
+  });
+
+  it("tela de sucesso destaca 'enviado' com a onda da marca (WIZ-01)", async () => {
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/diagnóstico enviado/i)).toBeTruthy();
+    });
+    const wave = document.querySelector(".wave-text");
+    expect(wave?.textContent).toBe("enviado");
+  });
+
   it("botão anterior desabilitado no primeiro step", () => {
     render(React.createElement(DiagnosticoPage));
     const prevBtn = screen.getByText(/anterior/i);

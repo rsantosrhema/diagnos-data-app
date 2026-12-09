@@ -695,9 +695,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `src/app/diagnostico/page.test.tsx` existente verde sem mudar asserções de comportamento
-- [ ] Novo: texto "Etapa 1 de" presente e nenhum `.rd-eyebrow`
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] `src/app/diagnostico/page.test.tsx` existente verde sem mudar asserções de comportamento
+- [x] Novo: texto "Etapa 1 de" presente e nenhum `.rd-eyebrow`
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full
