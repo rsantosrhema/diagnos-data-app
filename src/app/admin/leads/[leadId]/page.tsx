@@ -48,7 +48,7 @@ function ToastStack({ toasts }: { toasts: Toast[] }) {
           key={t.id}
           role="status"
           aria-live="polite"
-          className="animate-fade-in-up flex items-start gap-3 rounded-2xl border border-rhema-lavender-light bg-white px-4 py-3 shadow-[0_8px_32px_rgba(59,35,102,0.12)]"
+          className="animate-fade-in-up flex items-start gap-3 rounded-2xl border border-ink/15 bg-white px-4 py-3"
         >
           <span
             className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
@@ -246,7 +246,7 @@ export default function LeadPortalPage() {
   const errorCopy = ERROR_COPY[pageError ?? "generic"];
 
   return (
-    <main className="flex min-h-screen flex-col bg-rhema-offwhite">
+    <main className="flex min-h-screen flex-col bg-bg">
       <DiagnosticPortal
         mode="manager"
         data={data ? toPortalData(data) : null}
@@ -259,14 +259,14 @@ export default function LeadPortalPage() {
             <div className="flex shrink-0 items-center gap-3">
               <button
                 onClick={handleReprocess}
-                className="rounded-full border border-rhema-lavender-light bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all duration-300 hover:border-rhema-primary hover:text-rhema-primary"
+                className="rd-btn-ghost"
               >
                 Gerar relatório
               </button>
               <button
                 onClick={handleDownloadPdf}
                 disabled={pdfBusy}
-                className="rounded-full border border-rhema-lavender-light bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all duration-300 hover:border-rhema-primary hover:text-rhema-primary disabled:opacity-50"
+                className="rd-btn-ghost"
               >
                 {pdfBusy ? "Gerando PDF..." : "Exportar PDF"}
               </button>
@@ -274,7 +274,7 @@ export default function LeadPortalPage() {
                 <button
                   onClick={handleRevoke}
                   disabled={shareBusy}
-                  className="rounded-full border border-rhema-lavender-light bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all duration-300 hover:border-red-300 hover:text-red-600 disabled:opacity-50"
+                  className="rd-btn-ghost hover:border-error hover:text-error"
                 >
                   Revogar link
                 </button>
@@ -282,7 +282,7 @@ export default function LeadPortalPage() {
               <button
                 onClick={handleCopyLink}
                 disabled={shareBusy}
-                className="btn-primary px-5 py-2.5"
+                className="rd-btn"
               >
                 {shareBusy ? "Copiando..." : "Copiar link cliente"}
               </button>
@@ -294,7 +294,7 @@ export default function LeadPortalPage() {
             title={errorCopy.title}
             description={errorCopy.description}
             action={
-              <Link href="/admin" className="btn-primary">
+              <Link href="/admin" className="rd-btn">
                 Voltar ao painel
               </Link>
             }
