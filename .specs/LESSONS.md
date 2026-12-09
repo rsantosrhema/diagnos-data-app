@@ -110,6 +110,78 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: S2 src/lib/service/analysis-service.ts:41 (src/lib/service)
 - last seen: 2026-12-07T23:15:53Z
 
+### L-018 - When an AC lists several stop conditions joined by 'or', write one test per condition (viewport exit and hidden tab), not just the first
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `motion` · harmful: 0
+- features: landing-redesign
+- evidence: M11 HeroBackdrop.tsx:101 (motion)
+- last seen: 2026-12-09T14:26:06Z
+
+### L-019 - Assert CSS-only behavior (timing, distance, wrapper use) by reading the rule text; component logic tests do not protect stylesheet values
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `css` · harmful: 0
+- features: landing-redesign
+- evidence: M17-M19 globals.css:196-202 (css)
+- last seen: 2026-12-09T14:26:06Z
+
+### L-020 - Every visual AC needs either a CSS-rule assertion or a captured file in evidence/; a design-system gate must not leave stateful styles (selected, contrast) unasserted
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: landing-redesign
+- evidence: WIZ-02, ADM-02 (ui)
+- last seen: 2026-12-09T14:26:06Z
+
+### L-021 - Define 'first viewport' ACs as a measurable element and viewport size (e.g. submit button bottom <= 800px), not just that the form stays in it
+- signal: `spec_precision_gap` · recurrence: 1 feature(s) · scope: `spec` · harmful: 0
+- features: landing-redesign
+- evidence: PREC-1 HERO-07 (spec)
+- last seen: 2026-12-09T14:26:06Z
+
+### L-022 - When a CSS rule keys on a data attribute, also assert the component sets that attribute with the exact value
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: landing-redesign
+- evidence: M12 diagnostico/page.tsx:434 (WIZ-02) (ui)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-023 - Assert that each section holds its own visual (scoped with within), not just that all visuals exist somewhere on the page
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: landing-redesign
+- evidence: M02 ReportPreview.tsx:70 (PREV-03) (ui)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-024 - When an AC pins a format (size, color token, separator), assert those literals in a test or the AC has no guard
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: landing-redesign
+- evidence: M21 page.tsx:49 (HOW-02/03) (ui)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-025 - A table-driven contrast test must fail when it finds fewer pairs than the stylesheet defines, so unmatched variants cannot slip out
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `css` · harmful: 0
+- features: landing-redesign
+- evidence: M23 globals.test.ts:137 (ADM-02) (css)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-026 - Open and inspect each evidence image against its README caption; a capture that does not show the claimed state is no evidence
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `evidence` · harmful: 0
+- features: landing-redesign
+- evidence: evidence/landing-1280-lista-pais.png (SEL-01) (evidence)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-027 - Assert the exact placement rule (which items go on which row) and the declared font size, not just that neighbouring items differ
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `motion` · harmful: 0
+- features: landing-redesign
+- evidence: M19/M20 MaturityWave.test.tsx:104-125 (motion)
+- last seen: 2026-12-09T14:50:16Z
+
+### L-028 - Test the page-level wiring of data-driven props, not only the component fed with the contract directly
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `landing` · harmful: 0
+- features: landing-redesign
+- evidence: M45 app/page.tsx:21 (landing)
+- last seen: 2026-12-09T14:50:17Z
+
+### L-029 - When a spec caps a visual property, assert it on every draw call that sets it (fill and text), not only one
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `motion` · harmful: 0
+- features: landing-redesign
+- evidence: M29 HeroBackdrop.test.tsx:16-23 (motion)
+- last seen: 2026-12-09T14:50:17Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

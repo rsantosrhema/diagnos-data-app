@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useState,
+  type ChangeEvent,
+  type KeyboardEvent,
+} from "react";
 import {
   getCountry,
   searchCountries,
@@ -15,7 +20,12 @@ interface CountrySelectProps {
   error?: string;
 }
 
-export default function CountrySelect({ id, value, onChange, error }: CountrySelectProps) {
+export default function CountrySelect({
+  id,
+  value,
+  onChange,
+  error,
+}: CountrySelectProps) {
   const listId = `${id}-listbox`;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -97,7 +107,7 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
         País
       </label>
       <div className="relative">
-        {value && (
+        {value && !open && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={`/flags/4x3/${value.toLowerCase()}.svg`}
@@ -114,15 +124,13 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
           type="text"
           role="combobox"
           autoComplete="off"
-          className={`rd-input ${value ? "pl-9" : ""} ${error ? "error" : ""}`}
+          className={`rd-input rd-input--chevron ${value && !open ? "pl-9" : ""} ${error ? "error" : ""}`}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
           aria-invalid={error ? true : undefined}
           aria-activedescendant={
-            open && activeCode
-              ? `${listId}-${activeCode}`
-              : undefined
+            open && activeCode ? `${listId}-${activeCode}` : undefined
           }
           placeholder="Selecione o país"
           value={inputValue}
@@ -143,7 +151,7 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
                 role="option"
                 aria-disabled="true"
                 aria-selected={false}
-                className="px-3 py-2 text-xs text-[#6e6e73]"
+                className="px-3 py-2 text-xs text-ink/70"
               >
                 Nenhum país encontrado
               </li>
@@ -155,7 +163,7 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
                   role="option"
                   aria-selected={country.code === value}
                   className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${
-                    index === activeIndex ? "bg-[#f1ecf8]" : ""
+                    index === activeIndex ? "bg-bg-surface" : ""
                   }`}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => select(country)}
@@ -176,7 +184,7 @@ export default function CountrySelect({ id, value, onChange, error }: CountrySel
           </ul>
         )}
       </div>
-      {error && <p className="mt-1 text-xs text-[#b23a34]">{error}</p>}
+      {error && <p className="mt-1 text-xs text-error">{error}</p>}
     </div>
   );
 }

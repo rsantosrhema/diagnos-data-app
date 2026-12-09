@@ -1,10 +1,25 @@
 import type { Metadata } from "next";
+import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 
+const poppins = Poppins({
+  variable: "--nf-poppins",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+const inter = Inter({
+  variable: "--nf-inter",
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Diagnos Data — Diagnóstico de Maturidade de Dados",
+  title: "Diagnos by Rhema Data — Diagnóstico de Maturidade de Dados",
   description:
-    "Avalie o nível de maturidade da gestão de dados da sua empresa com base no framework DAMA-DMBOK. Relatório completo e personalizado.",
+    "Descubra em minutos o nível de maturidade de dados da sua empresa em 10 dimensões e veja onde estão seus maiores riscos e oportunidades.",
 };
 
 export default function RootLayout({
@@ -13,30 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-          rel="stylesheet"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap"
-          rel="stylesheet"
-        />
-      </head>
-      <body className="min-h-screen bg-rhema-offwhite text-rhema-dark font-inter">
-        {children}
-      </body>
+    <html lang="pt-BR" className={`${poppins.variable} ${inter.variable}`}>
+      <body className="min-h-screen bg-bg font-inter text-ink">{children}</body>
     </html>
   );
 }

@@ -159,7 +159,7 @@ function ToastStack({ toasts }: { toasts: Toast[] }) {
           key={t.id}
           role="status"
           aria-live="polite"
-          className="animate-fade-in-up flex items-start gap-3 rounded-2xl border border-rhema-lavender-light bg-white px-4 py-3 shadow-[0_8px_32px_rgba(59,35,102,0.12)]"
+          className="animate-fade-in-up flex items-start gap-3 rounded-2xl border border-ink/15 bg-white px-4 py-3"
         >
           <span
             className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
@@ -188,7 +188,7 @@ function DataRow({ label, children }: { label: string; children: React.ReactNode
   return (
     <div>
       <dt className="rd-eyebrow">{label}</dt>
-      <dd className="mt-1 text-sm leading-relaxed text-[#1d1d1f]">{children}</dd>
+      <dd className="mt-1 text-sm leading-relaxed text-ink">{children}</dd>
     </div>
   );
 }
@@ -196,7 +196,7 @@ function DataRow({ label, children }: { label: string; children: React.ReactNode
 function Spinner() {
   return (
     <svg
-      className="h-5 w-5 animate-spin text-[#4a2c7d]"
+      className="h-5 w-5 animate-spin text-action"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -444,17 +444,17 @@ export default function BusinessProfileReviewPage() {
       </Toolbar>
 
       <main id="main-content" className="rd-container flex-1 pb-20 pt-14">
-        <p className="rd-eyebrow inline-flex items-center gap-2 rounded-full border border-[#1d1d1f1f] bg-white px-3 py-1.5">
-          <Icon name="pulse" size={12} className="text-[#4a2c7d]" /> Diagnos Data · Gerencial
+        <p className="rd-eyebrow inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white px-3 py-1.5">
+          <Icon name="pulse" size={12} className="text-action" /> Diagnos Data · Gerencial
         </p>
         <h1 className="rd-h mt-3 text-[40px] leading-tight">Perfil do negócio</h1>
-        <p className="mt-3 max-w-[620px] text-[15px] text-[#6e6e73]">
+        <p className="mt-3 max-w-[620px] text-[15px] text-ink/70">
           Revise o entendimento da empresa antes de gerar o relatório. A pesquisa de mercado
           parte deste perfil.
         </p>
 
         {phase === "carregando" && (
-          <p className="mt-8 text-sm text-[#6e6e73]">Carregando o perfil…</p>
+          <p className="mt-8 text-sm text-ink/70">Carregando o perfil…</p>
         )}
 
         {phase === "gerando" && (
@@ -462,7 +462,7 @@ export default function BusinessProfileReviewPage() {
             <Spinner />
             <div>
               <p className="rd-h text-base">Gerando o perfil do negócio…</p>
-              <p className="mt-1 text-sm text-[#6e6e73]">
+              <p className="mt-1 text-sm text-ink/70">
                 Isso pode levar até um minuto. A página atualiza sozinha.
               </p>
             </div>
@@ -472,7 +472,7 @@ export default function BusinessProfileReviewPage() {
         {phase === "erro" && pageError && (
           <section className="rd-card mt-8 p-8">
             <h2 className="rd-h text-lg">{errorCopy.title}</h2>
-            <p className="mt-2 text-sm text-[#6e6e73]">{errorCopy.description}</p>
+            <p className="mt-2 text-sm text-ink/70">{errorCopy.description}</p>
             <Link href="/admin" className="rd-btn mt-6">Voltar ao painel</Link>
           </section>
         )}
@@ -480,7 +480,7 @@ export default function BusinessProfileReviewPage() {
         {phase === "erro" && !pageError && (
           <section className="rd-card mt-8 p-8">
             <h2 className="rd-h text-lg">Não foi possível gerar o perfil do negócio</h2>
-            <p className="mt-2 text-sm text-[#6e6e73]">
+            <p className="mt-2 text-sm text-ink/70">
               {generateError ?? "Tente novamente ou preencha o perfil à mão."}
             </p>
             <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -489,7 +489,7 @@ export default function BusinessProfileReviewPage() {
               </button>
               <button
                 type="button"
-                className="rounded-full border border-rhema-lavender-light px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all hover:border-rhema-primary hover:text-rhema-primary"
+                className="rd-btn-ghost"
                 onClick={() => {
                   setData(emptyData(leadId));
                   setPerfil(null);
@@ -507,11 +507,11 @@ export default function BusinessProfileReviewPage() {
         {phase === "pronto" && data && (
           <>
             {generateError && (
-              <div className="mt-6 rounded-xl bg-[#fbe9e8] px-4 py-3" role="alert">
-                <p className="text-sm text-[#b23a34]">{generateError}</p>
+              <div className="mt-6 rounded-xl bg-error/10 px-4 py-3" role="alert">
+                <p className="text-sm text-error">{generateError}</p>
                 <button
                   type="button"
-                  className="mt-2 text-sm font-medium text-[#b23a34] underline disabled:opacity-50"
+                  className="mt-2 text-sm font-medium text-error underline disabled:opacity-50"
                   disabled={actionsDisabled}
                   onClick={() => void runGenerate(true)}
                 >
@@ -528,7 +528,7 @@ export default function BusinessProfileReviewPage() {
               </div>
 
               {data.origem === "legado" && (
-                <p className="mt-4 rounded-xl bg-[#fdf3e7] px-4 py-3 text-sm text-[#8a5a12]">
+                <p className="mt-4 rounded-xl border border-ink/15 bg-bg-surface px-4 py-3 text-sm text-ink/70">
                   Este lead não informou frase, site nem CNPJ
                 </p>
               )}
@@ -546,11 +546,11 @@ export default function BusinessProfileReviewPage() {
 
             <section className="rd-card mt-6 p-6">
               <h2 className="rd-h text-lg">Site e CNPJ do lead</h2>
-              <p className="mt-1 text-sm text-[#6e6e73]">
+              <p className="mt-1 text-sm text-ink/70">
                 Corrija as informações usadas como fonte do perfil e regere com os novos dados.
               </p>
               {data.entradasEditadasEm && (
-                <p className="mt-2 text-xs text-[#707077]">
+                <p className="mt-2 text-xs text-ink/70">
                   Corrigido por {data.entradasEditadasPorEmail ?? "gerente"} em{" "}
                   {new Date(data.entradasEditadasEm).toLocaleString("pt-BR")}.
                 </p>
@@ -576,7 +576,7 @@ export default function BusinessProfileReviewPage() {
                     }}
                   />
                   {inputErrors.companySite && (
-                    <p role="alert" className="mt-1 text-xs text-[#b23a34]">
+                    <p role="alert" className="mt-1 text-xs text-error">
                       {inputErrors.companySite}
                     </p>
                   )}
@@ -597,7 +597,7 @@ export default function BusinessProfileReviewPage() {
                       onChange={(event) => setInputCnpj(maskCnpj(event.target.value))}
                     />
                     {inputErrors.cnpj && (
-                      <p role="alert" className="mt-1 text-xs text-[#b23a34]">
+                      <p role="alert" className="mt-1 text-xs text-error">
                         {inputErrors.cnpj}
                       </p>
                     )}
@@ -615,7 +615,7 @@ export default function BusinessProfileReviewPage() {
                   {inputsSaved && (
                     <button
                       type="button"
-                      className="rounded-full border border-rhema-lavender-light bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all duration-300 hover:border-rhema-primary hover:text-rhema-primary disabled:opacity-50"
+                      className="rd-btn-ghost"
                       disabled={actionsDisabled}
                       onClick={() => void runGenerate(true)}
                     >
@@ -635,7 +635,7 @@ export default function BusinessProfileReviewPage() {
                       {CNPJ_STATUS_LABEL[data.fontes.cnpj.status] ?? data.fontes.cnpj.status}
                     </span>
                     {data.fontes.cnpj.dados && (
-                      <span className="mt-1 block text-[#6e6e73]">
+                      <span className="mt-1 block text-ink/70">
                         {data.fontes.cnpj.dados.razao_social}
                         {data.fontes.cnpj.dados.cnae_principal
                           ? ` · ${data.fontes.cnpj.dados.cnae_principal.descricao}`
@@ -653,9 +653,9 @@ export default function BusinessProfileReviewPage() {
                       {SITE_STATUS_LABEL[data.fontes.site.status] ?? data.fontes.site.status}
                     </span>
                     {data.fontes.site.titulo && (
-                      <span className="mt-1 block text-[#6e6e73]">{data.fontes.site.titulo}</span>
+                      <span className="mt-1 block text-ink/70">{data.fontes.site.titulo}</span>
                     )}
-                    <span className="mt-1 block text-[#6e6e73]">
+                    <span className="mt-1 block text-ink/70">
                       {data.fontes.site.caracteres} caracteres lidos
                     </span>
                   </DataRow>
@@ -673,17 +673,17 @@ export default function BusinessProfileReviewPage() {
                   <span className={`rd-pill ${IDENTITY_TONE[data.identidade.status]}`}>
                     {IDENTITY_LABEL[data.identidade.status]}
                   </span>
-                  <span className="text-xs font-medium tabular-nums text-[#6e6e73]">
+                  <span className="text-xs font-medium tabular-nums text-ink/70">
                     Confiança: {Math.round(data.identidade.confianca * 100)}%
                   </span>
                 </div>
-                <p className="mt-3 text-sm leading-relaxed text-[#6e6e73]">
+                <p className="mt-3 text-sm leading-relaxed text-ink/70">
                   {data.identidade.justificativa}
                 </p>
                 {data.identidade.alertas.length > 0 && (
                   <ul className="mt-3 space-y-1">
                     {data.identidade.alertas.map((alerta) => (
-                      <li key={alerta} className="text-sm text-[#b23a34]">
+                      <li key={alerta} className="text-sm text-error">
                         {alerta}
                       </li>
                     ))}
@@ -693,7 +693,7 @@ export default function BusinessProfileReviewPage() {
             )}
 
             {data.erro && (
-              <p className="mt-4 rounded-xl bg-[#fbe9e8] px-4 py-3 text-sm text-[#b23a34]">
+              <p className="mt-4 rounded-xl bg-error/10 px-4 py-3 text-sm text-error">
                 {data.erro}
               </p>
             )}
@@ -701,7 +701,7 @@ export default function BusinessProfileReviewPage() {
             <section className="rd-card mt-6 p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="rd-h text-lg">Perfil do negócio</h2>
-                <span className="text-xs text-[#6e6e73]">
+                <span className="text-xs text-ink/70">
                   {data.editado ? "Perfil editado pelo gerente" : "Perfil gerado automaticamente"}
                 </span>
               </div>
@@ -718,7 +718,7 @@ export default function BusinessProfileReviewPage() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                className="rounded-full border border-rhema-lavender-light bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all duration-300 hover:border-rhema-primary hover:text-rhema-primary disabled:opacity-50"
+                className="rd-btn-ghost"
                 disabled={saveDisabled}
                 onClick={handleSave}
               >
@@ -726,7 +726,7 @@ export default function BusinessProfileReviewPage() {
               </button>
               <button
                 type="button"
-                className="rounded-full border border-rhema-lavender-light bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-rhema-dark/70 transition-all duration-300 hover:border-rhema-primary hover:text-rhema-primary disabled:opacity-50"
+                className="rd-btn-ghost"
                 disabled={actionsDisabled}
                 onClick={data.status === "falha" ? () => void runGenerate(true) : handleRegenerate}
               >
@@ -734,7 +734,7 @@ export default function BusinessProfileReviewPage() {
               </button>
               <button
                 type="button"
-                className="btn-primary px-5 py-2.5"
+                className="rd-btn"
                 disabled={!perfil || actionsDisabled}
                 onClick={handleConfirm}
               >
@@ -743,7 +743,7 @@ export default function BusinessProfileReviewPage() {
               {canGenerateWithoutProfile && (
                 <button
                   type="button"
-                  className="rounded-full border border-[#1d1d1f1f] bg-transparent px-5 py-2.5 font-poppins text-sm font-medium text-[#6e6e73] transition-all duration-300 hover:border-[#b23a34] hover:text-[#b23a34] disabled:opacity-50"
+                  className="rd-btn-ghost hover:border-error hover:text-error"
                   disabled={actionsDisabled}
                   onClick={handleConfirmWithoutProfile}
                 >
@@ -755,7 +755,7 @@ export default function BusinessProfileReviewPage() {
         )}
 
         {data?.confirmadoEm && (
-          <p className="mt-4 text-xs text-[#707077]">
+          <p className="mt-4 text-xs text-ink/70">
             Perfil confirmado em {new Date(data.confirmadoEm).toLocaleString("pt-BR")}
             {data.confirmadoPorEmail ? ` por ${data.confirmadoPorEmail}` : ""}.
           </p>

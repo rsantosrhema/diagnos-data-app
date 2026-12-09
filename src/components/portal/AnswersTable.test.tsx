@@ -49,4 +49,12 @@ describe("AnswersTable", () => {
     expect(screen.getByText("Data Security")).toBeTruthy();
     expect(screen.getAllByText("Data Governance").length).toBe(9);
   });
+
+  it("usa filetes e papéis de cor sem sombra (PORT-01)", () => {
+    const { container } = render(<AnswersTable dimensions={DIMS} />);
+    expect(container.innerHTML).not.toContain("shadow-");
+
+    const section = container.querySelector("section");
+    expect(section?.className).toContain("border-ink/15");
+  });
 });

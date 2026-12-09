@@ -15,11 +15,11 @@ const RADIUS = 130;
 const LABEL_RADIUS = 150;
 const START_ANGLE = -90;
 
-const RING_STROKE = "#E4E0EC";
-const AXIS_STROKE = "#EDEAF2";
+const RING_STROKE = "#C9BFE0";
+const AXIS_STROKE = "#C9BFE0";
 const RING_FILL = "rgba(74,44,125,0.035)";
 const DATA_STROKE = "#4A2C7D";
-const LABEL_COLOR = "#3B2366";
+const LABEL_COLOR = "#3B1F6B";
 
 export function clampLevel(level: number): number {
   return Math.min(5, Math.max(1, level));
@@ -94,7 +94,8 @@ export function RadarSpider({ dimensions }: { dimensions: RadarDimension[] }) {
       points={pointsString(
         dimensions.map((dim, i) => polarPoint(dim.nivel, i, total, RADIUS)),
       )}
-      fill="rgba(74,44,125,0.18)"
+      fill="url(#radar-fill-gradient)"
+      fillOpacity={0.18}
       stroke={DATA_STROKE}
       strokeWidth={2}
       strokeLinejoin="round"
@@ -160,6 +161,13 @@ export function RadarSpider({ dimensions }: { dimensions: RadarDimension[] }) {
         role="img"
         aria-label="Radar de maturidade por dimensão"
       >
+        <defs>
+          {/* Id fixo: cada página tem um único radar (portal ou prévia da landing). Duas instâncias exigiriam useId. */}
+          <linearGradient id="radar-fill-gradient" x1="0" y1="1" x2="1" y2="0">
+            <stop offset="0" stopColor="#3B1F6B" />
+            <stop offset="1" stopColor="#9682BD" />
+          </linearGradient>
+        </defs>
         {rings}
         {axes}
         {dataPoly}
@@ -171,16 +179,16 @@ export function RadarSpider({ dimensions }: { dimensions: RadarDimension[] }) {
       <ul className="mt-5 grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2">
         {dimensions.map((dim, i) => (
           <li key={`legend-${i}`} className="flex items-center gap-2">
-            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-rhema-lavender-light font-mono text-[10px] font-semibold text-rhema-primary">
+            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-bg-surface font-mono text-[10px] font-semibold text-action">
               {i + 1}
             </span>
             <span
-              className="truncate font-inter text-xs text-rhema-dark/70"
+              className="truncate font-inter text-xs text-ink/70"
               title={dim.name}
             >
               {dim.name}
             </span>
-            <span className="ml-auto shrink-0 font-mono text-[11px] font-semibold text-rhema-primary">
+            <span className="ml-auto shrink-0 font-mono text-[11px] font-semibold text-action">
               N{clampLevel(dim.nivel)}
             </span>
           </li>

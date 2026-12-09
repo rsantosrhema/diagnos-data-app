@@ -191,3 +191,20 @@ describe("SearchableCombobox", () => {
     expect(screen.queryByRole("listbox")).toBeNull();
   });
 });
+
+describe("SearchableCombobox - visual (SEL-01, SEL-02)", () => {
+  it("abre a lista num painel flutuante, sem a altura fixa de rd-input", () => {
+    const { input } = renderCombo();
+    fireEvent.focus(input);
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.classList.contains("rd-listbox")).toBe(true);
+    expect(listbox.classList.contains("rd-input")).toBe(false);
+    expect(input.parentElement?.contains(listbox)).toBe(true);
+    expect(input.parentElement?.classList.contains("relative")).toBe(true);
+  });
+
+  it("mostra a seta igual à do select de Cargo", () => {
+    const { input } = renderCombo();
+    expect(input.classList.contains("rd-input--chevron")).toBe(true);
+  });
+});

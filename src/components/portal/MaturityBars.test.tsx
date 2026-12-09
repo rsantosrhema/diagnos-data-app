@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import React from "react";
+import { readFileSync } from "node:fs";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { SCALE_LEGEND } from "@/lib/maturity/methodology";
+import { PORTAL_SCALE_LEGEND } from "@/lib/maturity/methodology";
 import { MaturityBars } from "./MaturityBars";
 
 const DIMS = (
@@ -47,8 +48,43 @@ describe("MaturityBars", () => {
     expect(dimmed.getAttribute("style")).toContain("opacity: 0.35");
   });
 
-  it("mostra a legenda da escala DMBOK2 (MET-31)", () => {
+  // PORT-06: a legenda do portal não cita o DAMA-DMBOK (fica só na nota metodológica)
+  it("mostra a legenda da escala de níveis sem citar o DAMA-DMBOK (MET-31, PORT-06)", () => {
     render(<MaturityBars dimensions={DIMS} riskId="d03" />);
-    expect(screen.getByText(SCALE_LEGEND)).toBeTruthy();
+    expect(screen.getByText(PORTAL_SCALE_LEGEND)).toBeTruthy();
+    expect(screen.queryByText(/DMBOK/)).toBeNull();
+  });
+
+  it("pinta as barras com cor sólida, sem degradê (PORT-05)", () => {
+    render(<MaturityBars dimensions={DIMS} riskId="d03" />);
+    const bars = screen.getAllByRole("meter");
+    expect(bars.length).toBe(DIMS.length);
+    for (const bar of bars) {
+      expect(bar.getAttribute("style")).not.toContain("gradient");
+    }
+    const solid = bars.filter((bar) => bar.getAttribute("style")?.includes("var(--color-primary)"));
+    expect(solid.length).toBe(DIMS.length - 1);
+    const risk = bars.filter((bar) => bar.getAttribute("style")?.includes("var(--color-error)"));
+    expect(risk).toHaveLength(1);
+  });
+
+  it("não usa sombra nem hex fora do brand kit (PORT-01)", () => {
+    const { container } = render(<MaturityBars dimensions={DIMS} riskId="d03" />);
+    expect(container.innerHTML).not.toContain("shadow-");
+
+    const brandHex = new Set(["#4A2C7D", "#3B1F6B", "#9682BD", "#C9BFE0", "#0F766E"]);
+    const source = readFileSync(
+      `${process.cwd()}/src/components/portal/MaturityBars.tsx`,
+      "utf8",
+    );
+    const hexes = source.match(/#[0-9a-fA-F]{3,8}\b/g) ?? [];
+    for (const hex of hexes) {
+      expect(brandHex.has(hex.toUpperCase())).toBe(true);
+    }
+  });
+
+  it("o gráfico tem altura própria, para as barras em % não zerarem fora de uma grade esticada (PORT-05)", () => {
+    render(<MaturityBars dimensions={DIMS} riskId="d03" />);
+    expect(screen.getByTestId("maturity-chart").className).toContain("h-[220px]");
   });
 });
