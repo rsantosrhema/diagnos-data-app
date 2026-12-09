@@ -366,10 +366,10 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste: `portalDTOSchema` aceita as partes correspondentes da fixture
-- [ ] 10 dimensões com ids iguais a `DIMENSION_IDS` e nomes iguais aos do contrato
-- [ ] Nenhum texto da fixture igual a "Empresa", "Cidade" ou "Telefone"
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: `portalDTOSchema` aceita as partes correspondentes da fixture
+- [x] 10 dimensões com ids iguais a `DIMENSION_IDS` e nomes iguais aos do contrato
+- [x] Nenhum texto da fixture igual a "Empresa", "Cidade" ou "Telefone"
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
