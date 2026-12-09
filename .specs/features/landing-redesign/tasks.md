@@ -147,9 +147,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `src/app/layout.test.tsx` (com `vi.mock("next/font/google")`) asserta `metadata.title` literal
-- [ ] Nenhum `<link>` para fonts.googleapis.com no layout
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] `src/app/layout.test.tsx` (com `vi.mock("next/font/google")`) asserta `metadata.title` literal
+- [x] Nenhum `<link>` para fonts.googleapis.com no layout
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
