@@ -1,3 +1,5 @@
+> **⚠️ SUPERSEDED — Não aplicar.** Esta spec descreve o modelo da era do token de acesso único (`access_tokens`, `sessions`, `session_drafts`), removido na migration `0008_remove_token_flow` (2026-08-31). Desde então o schema evoluiu nas migrations 0010–0022 (fila pgmq com retry/revoke/cancel, RLS de `scoring_versions`, `share_tokens`, `lead_location`, país e subdivisão do lead, veredito do juiz, Arsenal Comercial e `business_profiles`). A referência viva do modelo é o doc que esta spec criou: `docs/data-model.md` (atualizar a cada migration). Este arquivo é mantido apenas por razões históricas.
+
 # Data Model Specification
 
 ## Problem Statement

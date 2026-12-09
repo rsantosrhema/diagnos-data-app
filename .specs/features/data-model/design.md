@@ -1,7 +1,9 @@
 # Data Model Design
 
 **Spec**: `.specs/features/data-model/spec.md`
-**Status**: Approved (escopo: schema + documentação + validação; sem UI)
+**Status**: Approved (escopo: schema + documentação + validação; sem UI) — **SUPERSEDED** (ver banner no spec).
+
+> **⚠️ SUPERSEDED — Não aplicar.** Este design descreve o modelo da era do token de acesso único (`access_tokens`, `sessions`, `session_drafts`), removido na migration `0008_remove_token_flow` (2026-08-31). O modelo atual (migrations 0010–0022) está documentado em `docs/data-model.md`. Este arquivo é mantido apenas por razões históricas.
 
 > **Escopo desta entrega:** fechar o modelo de dados com a tabela `diagnostics`, documentar o modelo completo com diagrama Mermaid em `docs/data-model.md`, e validar relacionamentos/constraints com seed + script SQL. As migrations são aplicadas via **supabase-mcp** pelo agente. Nenhuma UI Next.js é tocada.
 
