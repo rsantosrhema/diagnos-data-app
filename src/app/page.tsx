@@ -428,7 +428,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      <SiteFooter />
+      <SiteFooter showAttribution={false} />
     </PageShell>
   );
 }

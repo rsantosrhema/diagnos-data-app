@@ -37,10 +37,10 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 | Lista grande de cidades | Filtro no cliente; renderiza no máximo 50 opções por vez | Listas com milhares de itens. | y |
 | Validação no servidor | Estado e cidade conferidos contra a lista do país/estado; se a fonte falhar, aceitos com sanitização | Pedido do dono. | y |
 | Cidade fora da lista (dataset incompleto) | Fora do BR, link "Minha cidade não está na lista" troca para texto livre e envia `cityManual: true`; servidor aceita sanitizado | O dataset dr5hn não é exaustivo; o IBGE é. | y |
-| Atribuição ODbL | Rodapé do site: "Localidades: IBGE e Countries States Cities Database (dr5hn), ODbL 1.0" com links; arquivos `NOTICE-*` do pacote preservados (não editar `node_modules`, não excluir no build) | Exigência da licença. | y |
+| Atribuição ODbL | Atribuição "Localidades: IBGE e Countries States Cities Database (dr5hn), ODbL 1.0" nos rodapés das páginas internas e na página `/creditos`; omitida na landing a pedido do dono (2026-12-09); arquivos `NOTICE-*` do pacote preservados (não editar `node_modules`, não excluir no build) | Exigência da licença, mantida fora da landing; validação jurídica segue pendência do dono no STATE. | y |
 | Tamanho da imagem | Pacote (~75 MB em `node_modules`) incluído só para a rota `/api/localidades` via `outputFileTracingIncludes` | Server-only; evita perder os dados no build standalone. | y |
 
-| Suficiência da atribuição | Rodapé da landing + página `/creditos` bastam por ora (decisão do coordenador); validação jurídica fica como pendência do dono no STATE, sem bloquear | Decisão do coordenador (2026-12-08). | y |
+| Suficiência da atribuição | Página `/creditos` + rodapés das páginas internas (admin, portal, `/creditos`); landing sem atribuição a pedido do dono (2026-12-09). Validação jurídica fica como pendência do dono no STATE, sem bloquear | Decisão do coordenador (2026-12-08), ajustada pelo dono (2026-12-09). | y |
 
 **Open questions:** none - all resolved or logged above.
 
@@ -67,7 +67,7 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 9. WHERE o país não é BR the page SHALL oferecer o link "Minha cidade não está na lista", que troca para texto livre e envia `cityManual: true`.
 10. WHILE a largura é ≥ 768 px the page SHALL mostrar País e Estado lado a lado na mesma linha e Cidade em largura total na linha seguinte; abaixo disso, empilhados.
 11. The comboboxes SHALL ser acessíveis: `role="combobox"`, `aria-expanded`, `aria-controls`, `aria-activedescendant`, opções com `role="option"`, navegação por ↑/↓/Enter/Esc.
-12. The site footer SHALL exibir a atribuição "Localidades: IBGE e Countries States Cities Database (dr5hn), ODbL 1.0" com link para o repositório do dataset e link "Créditos" para `/creditos`.
+12. The landing footer (`/`) SHALL NOT exibir a atribuição de localidades nem o link "Créditos"; a atribuição "Localidades: IBGE e Countries States Cities Database (dr5hn), ODbL 1.0" com link para o dataset e o link para `/creditos` SHALL permanecer nos rodapés das demais páginas (admin, portal, `/creditos`).
 12a. The page `/creditos` SHALL listar as fontes de dados e ativos de terceiros com licença e link: IBGE (API de localidades), Countries States Cities Database (dr5hn, ODbL 1.0, via `@countrystatecity/countries`) e flag-icons (MIT).
 
 **Independent Test**: Teste da landing com o cliente de localidades mockado.

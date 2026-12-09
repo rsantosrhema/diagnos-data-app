@@ -27,4 +27,14 @@ describe("SiteFooter", () => {
     expect(footer.textContent).toContain("Localidades: IBGE");
     expect(footer.textContent).toContain("ODbL 1.0");
   });
+
+  it("na landing (showAttribution=false) não exibe Créditos nem a atribuição de localidades", () => {
+    render(React.createElement(SiteFooter, { showAttribution: false }));
+
+    const footer = screen.getByRole("contentinfo");
+    expect(footer.textContent).toContain("Todos os direitos reservados");
+    expect(screen.queryByRole("link", { name: "Créditos" })).toBeNull();
+    expect(footer.textContent).not.toContain("ODbL");
+    expect(footer.textContent).not.toContain("Localidades");
+  });
 });
