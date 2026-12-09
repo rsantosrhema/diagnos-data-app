@@ -272,7 +272,15 @@ export function buildCommercialPrompt(
               `- ${sanitizeUntrusted(competitor.nome, 200)}: ${sanitizeUntrusted(competitor.contexto, 500)}`,
           )
           .join("\n")
-      : "(sem contexto de concorrentes)";
+      : "(sem concorrentes diretos)";
+
+  const referenciasMercado = analysis.referencias_mercado ?? [];
+  const marketReferences = referenciasMercado
+    .map(
+      (referencia) =>
+        `- ${sanitizeUntrusted(referencia.nome, 200)}: ${sanitizeUntrusted(referencia.contexto, 500)}`,
+    )
+    .join("\n");
 
   const bullets =
     insights.bullets.length > 0
@@ -327,8 +335,11 @@ export function buildCommercialPrompt(
     `Resumo: ${sanitizeUntrusted(analysis.resumo, 2000)}`,
     "Dores:",
     pains,
-    "Concorrentes:",
+    "### Concorrentes diretos",
     competitors,
+    ...(referenciasMercado.length > 0
+      ? ["### Referências de mercado", marketReferences]
+      : []),
     "</dados_analise>",
     "",
     "<dados_insights>",

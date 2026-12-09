@@ -170,6 +170,63 @@ describe("scoreCandidate", () => {
   });
 });
 
+describe("estado fora do Brasil (LOC-25)", () => {
+  const ctxAR: IdentityContext = {
+    ...ctxBase,
+    cidade: null,
+    segmento: null,
+    estado: "B",
+    estadoNome: "Buenos Aires",
+    pais: "AR",
+  };
+
+  const ctxUS: IdentityContext = {
+    ...ctxBase,
+    cidade: null,
+    segmento: null,
+    estado: "CA",
+    estadoNome: null,
+    pais: "US",
+  };
+
+  it("marca o sinal estado pelo nome da subdivisão", () => {
+    const score = scoreCandidate(
+      candidate({ title: "Distribuidora del Plata", text: "empresa en buenos aires" }),
+      ctxAR,
+    );
+
+    expect(score.sinais).toContain("estado");
+  });
+
+  it("marca o sinal estado pelo código como palavra isolada em maiúsculas", () => {
+    const com = scoreCandidate(
+      candidate({ title: "Acme", text: "Offices in San Diego, CA" }),
+      ctxUS,
+    );
+    expect(com.sinais).toContain("estado");
+
+    const sem = scoreCandidate(candidate({ title: "Acme", text: "ca. 1990" }), ctxUS);
+    expect(sem.sinais).not.toContain("estado");
+  });
+
+  it("mantém o findEstado para leads do Brasil", () => {
+    const ctxBR: IdentityContext = {
+      ...ctxBase,
+      cidade: null,
+      segmento: null,
+      estadoNome: "São Paulo",
+      pais: "BR",
+    };
+
+    expect(scoreCandidate(candidate({ title: "Grupo Silva — filial SP" }), ctxBR).sinais).toContain(
+      "estado",
+    );
+    expect(scoreCandidate(candidate({ title: "Grupo Silva — filial SP" }), ctxBase).sinais).toContain(
+      "estado",
+    );
+  });
+});
+
 describe("resolveDomainUse", () => {
   it("resolve ausente, genérico, sem resultado, divergente e confirmado", () => {
     const comNome = candidate({ title: "Grupo Silva", url: "https://gruposilva.com.br" });

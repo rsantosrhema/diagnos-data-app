@@ -107,6 +107,18 @@ describe("researchSectionSchema", () => {
       researchSectionSchema.safeParse({ ...RESEARCH_SECTION, status: "falhou" }).success,
     ).toBe(false);
   });
+
+  it("aceita as chaves de mercado, uso_dados e indicadores", () => {
+    for (const key of ["mercado", "uso_dados", "indicadores"] as const) {
+      expect(researchSectionSchema.safeParse({ ...RESEARCH_SECTION, key }).success).toBe(true);
+    }
+  });
+
+  it("continua aceitando pesquisa antiga com faturamento e porte", () => {
+    for (const key of ["faturamento", "porte"] as const) {
+      expect(researchSectionSchema.safeParse({ ...RESEARCH_SECTION, key }).success).toBe(true);
+    }
+  });
 });
 
 describe("marketResearchSchema", () => {
@@ -242,6 +254,34 @@ describe("marketAnalysisSchema", () => {
     const parsed = marketAnalysisSchema.parse(MARKET_ANALYSIS);
     const verificado: MarketAnalysis = parsed;
     expect(verificado.dores).toHaveLength(1);
+  });
+
+  it("aceita análise antiga sem referencias_mercado", () => {
+    const parsed = marketAnalysisSchema.safeParse(MARKET_ANALYSIS);
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.referencias_mercado).toBeUndefined();
+  });
+
+  it("aceita 4 referências de mercado e recusa 5", () => {
+    const referencia = { nome: "Líder do setor", contexto: "Referência nacional" };
+    const quatro = Array.from({ length: 4 }, () => referencia);
+    expect(
+      marketAnalysisSchema.safeParse({ ...MARKET_ANALYSIS, referencias_mercado: quatro })
+        .success,
+    ).toBe(true);
+    expect(
+      marketAnalysisSchema.safeParse({
+        ...MARKET_ANALYSIS,
+        referencias_mercado: [...quatro, referencia],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("aceita a seção concorrentes_similares", () => {
+    expect(
+      researchSectionSchema.safeParse({ ...RESEARCH_SECTION, key: "concorrentes_similares" })
+        .success,
+    ).toBe(true);
   });
 });
 
@@ -549,6 +589,37 @@ describe("campos de deep research em MarketResearch", () => {
       }).success,
     ).toBe(false);
   });
+
+  it("aceita identidade antiga sem origem", () => {
+    const parsed = marketResearchSchema.safeParse({
+      ...MARKET_RESEARCH,
+      identidade: IDENTIDADE,
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.identidade?.origem).toBeUndefined();
+  });
+
+  it("aceita identidade vinda do perfil com os sinais novos", () => {
+    const parsed = marketResearchSchema.safeParse({
+      ...MARKET_RESEARCH,
+      identidade: {
+        ...IDENTIDADE,
+        origem: "perfil",
+        sinais: ["perfil", "nome", "site", "cnpj"],
+      },
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.identidade?.origem).toBe("perfil");
+  });
+
+  it("rejeita origem de identidade fora de perfil/busca", () => {
+    expect(
+      marketResearchSchema.safeParse({
+        ...MARKET_RESEARCH,
+        identidade: { ...IDENTIDADE, origem: "x" },
+      }).success,
+    ).toBe(false);
+  });
 });
 
 describe("judgeLlmOutputSchema", () => {
@@ -677,6 +748,17 @@ describe("researchFeedbackSchema", () => {
       }).success,
     ).toBe(false);
     expect(researchFeedbackSchema.safeParse({ ...FEEDBACK, extra: 1 }).success).toBe(false);
+  });
+
+  it("aceita queries sugeridas com as chaves sobre o mercado do cliente", () => {
+    for (const key of ["uso_dados", "mercado", "indicadores"] as const) {
+      expect(
+        researchFeedbackSchema.safeParse({
+          ...FEEDBACK,
+          queries_sugeridas: [{ key, query: "q" }],
+        }).success,
+      ).toBe(true);
+    }
   });
 });
 

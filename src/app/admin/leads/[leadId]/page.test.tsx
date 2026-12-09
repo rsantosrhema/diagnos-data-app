@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const pushMock = vi.hoisted(() => vi.fn());
+const searchParamsMock = vi.hoisted(() => ({ current: new URLSearchParams() }));
 
 vi.mock("@/lib/api/client", () => ({
   getManagerPortal: vi.fn(),
   createShareLink: vi.fn(),
   revokeShareLink: vi.fn(),
-  generateReport: vi.fn().mockResolvedValue({ ok: true, queued: true }),
+  generateReport: vi.fn(),
   downloadReportPdf: vi.fn(),
   ApiError: class ApiError extends Error {
     status: number;
@@ -20,7 +23,8 @@ vi.mock("@/lib/api/client", () => ({
 
 vi.mock("next/navigation", () => ({
   useParams: () => ({ leadId: "lead-1" }),
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: pushMock }),
+  useSearchParams: () => searchParamsMock.current,
 }));
 
 vi.mock("../../../components/RhemaLogo", () => ({
@@ -114,6 +118,7 @@ function mockPortal(data: unknown) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  searchParamsMock.current = new URLSearchParams();
   (getManagerPortal as ReturnType<typeof vi.fn>).mockReset();
   Object.assign(navigator, {
     clipboard: { writeText: vi.fn().mockResolvedValue(undefined) },
@@ -159,18 +164,46 @@ describe("Página portal do gerente", () => {
     render(<PortalPage />);
     await screen.findByText("Análise de mercado em processamento...");
     expect(screen.getByText("Estruturado")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Reprocessar" })).toBeNull();
+    expect(
+      within(screen.getByTestId("analysis-placeholder")).queryByRole("button"),
+    ).toBeNull();
   });
 
-  it("falha mostra placeholder com botão Reprocessar que chama generateReport", async () => {
+  it("falha mostra placeholder com botão Gerar relatório que leva à revisão do perfil", async () => {
     mockPortal(portalFixture({ analysisStatus: "falha", analysis: undefined, insights: undefined }));
     const { default: PortalPage } = await import("./page");
     render(<PortalPage />);
     await screen.findByText("Não foi possível concluir a análise");
-    fireEvent.click(screen.getByRole("button", { name: "Reprocessar" }));
+    fireEvent.click(
+      within(screen.getByTestId("analysis-placeholder")).getByRole("button", {
+        name: "Gerar relatório",
+      }),
+    );
     await waitFor(() => {
-      expect(generateReport).toHaveBeenCalledWith("lead-1");
+      expect(pushMock).toHaveBeenCalledWith("/admin/leads/lead-1/perfil");
     });
+  });
+
+  it("Gerar relatório no detalhe navega para a revisão do perfil sem chamar o reprocess", async () => {
+    mockPortal(portalFixture());
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+    await screen.findByText("Estruturado");
+    fireEvent.click(screen.getByRole("button", { name: "Gerar relatório" }));
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/admin/leads/lead-1/perfil");
+    });
+    expect(generateReport).not.toHaveBeenCalled();
+  });
+
+  it("mostra o toast de relatório enfileirado ao chegar da revisão", async () => {
+    searchParamsMock.current = new URLSearchParams("enfileirado=1");
+    mockPortal(portalFixture());
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Relatório enfileirado — atualizando automaticamente");
+    expect(screen.getByText("João Silva")).toBeTruthy();
   });
 
   it("401 mostra estado oferecendo voltar ao /admin sem dados do lead", async () => {

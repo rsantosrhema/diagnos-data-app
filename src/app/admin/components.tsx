@@ -86,6 +86,9 @@ const LOG_STEP_LABELS: Record<string, string> = {
   requeue: "Devolvido à fila (retry)",
   judge: "Avaliação da pesquisa (juiz)",
   research_retry: "Pesquisa refeita a pedido do juiz",
+  perfil: "Perfil gerado",
+  perfil_falha: "Falha no perfil",
+  perfil_confirmado: "Perfil confirmado",
 };
 
 const LOG_ERROR_STEPS = new Set([
@@ -93,6 +96,7 @@ const LOG_ERROR_STEPS = new Set([
   "pdf_failed",
   "email_failed",
   "arsenal_failed",
+  "perfil_falha",
 ]);
 
 export function LogStepLabel({ step }: { step: string }) {
@@ -107,7 +111,7 @@ export function isLogErrorStep(step: string): boolean {
   return LOG_ERROR_STEPS.has(step);
 }
 
-const LOG_INFO_STEPS = new Set(["judge", "research_retry"]);
+const LOG_INFO_STEPS = new Set(["judge", "research_retry", "perfil", "perfil_confirmado"]);
 
 export function isLogInfoStep(step: string): boolean {
   return LOG_INFO_STEPS.has(step);

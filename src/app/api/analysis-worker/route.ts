@@ -5,14 +5,23 @@ import { createAssessmentRepository } from "@/lib/repository/assessment-repo";
 import { createMarketInsightsRepository } from "@/lib/repository/market-insights-repo";
 import { createAnalysisQueueRepository } from "@/lib/repository/analysis-queue-repo";
 import { createLeadRepository } from "@/lib/repository/lead-repo";
-import { createAnalysisService } from "@/lib/service/analysis-service";
+import { createBusinessProfileRepository } from "@/lib/repository/business-profile-repo";
+import type { BusinessProfileRow } from "@/lib/repository/business-profile-repo";
+import { toAgentBusinessProfile } from "@/lib/business-profile/agent-input";
+import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
+import { createAnalysisService, RESEARCH_RETRY_LIMITS } from "@/lib/service/analysis-service";
 import { generateScreenerPdf } from "@/lib/report/report-generator";
 import { sendReportEmail } from "@/lib/email/send-report";
 import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { MarketResearch, ResearchFeedback } from "@/lib/agents/types";
 import type { JudgeLocale } from "@/lib/agents/judge";
-import { getJudgeLlmModel, getJudgeSettings } from "@/lib/agents/llm";
+import {
+  getJudgeSettings,
+  getStageModelId,
+  getStageLlmModel,
+  runStageWithFallback,
+} from "@/lib/agents/llm";
 
 import { createHash, timingSafeEqual } from "node:crypto";
 
@@ -20,6 +29,30 @@ const MAX_JOBS_PER_RUN = 5;
 
 /** Tempo máximo que um job pode ficar na fila antes de ser marcado como falha. */
 const MAX_STALE_MINUTES = 30;
+
+/** Motivo de não anexar o perfil ao payload, sem expor dados da empresa. */
+function perfilAusenteMotivo(row: BusinessProfileRow | null): string {
+  if (!row) return "perfil ausente";
+  if (row.status !== "confirmado") return `perfil ${row.status}`;
+  if (row.sem_perfil) return "sem perfil";
+  return "perfil inválido";
+}
+
+/** Linha de observabilidade (MOD-08): IDs por etapa, sem chave nem URL. */
+function logStageModels(judgeEnabled: boolean): void {
+  try {
+    const research = getStageModelId("research");
+    const analyst = getStageModelId("analyst");
+    const writer = getStageModelId("writer");
+    const commercial = getStageModelId("commercial");
+    const judge = judgeEnabled ? getStageModelId("judge") : "desligado";
+    console.info(
+      `[analysis-worker] modelos: research=${research} analyst=${analyst} writer=${writer} commercial=${commercial} judge=${judge}`,
+    );
+  } catch {
+    console.info("[analysis-worker] modelos: env inválida");
+  }
+}
 
 function timingSafeEqualStr(a: string, b: string): boolean {
   const { createHash, timingSafeEqual } = require("node:crypto") as typeof import("node:crypto");
@@ -50,6 +83,7 @@ export async function POST(req: Request) {
   const assessmentRepo = createAssessmentRepository(supabase);
   const queueRepo = createAnalysisQueueRepository(supabase);
   const insightsRepo = createMarketInsightsRepository(supabase);
+  const profileRepo = createBusinessProfileRepository(supabase);
   let judgeSettings: ReturnType<typeof getJudgeSettings>;
   try {
     judgeSettings = getJudgeSettings();
@@ -57,6 +91,22 @@ export async function POST(req: Request) {
     console.error("[analysis-worker] env do juiz inválida; juiz desligado nesta execução:", err);
     judgeSettings = { enabled: false, modelo: "", esforco: "high", maxRetries: 0 };
   }
+
+  const loadAgentProfile = async (leadId: string): Promise<AgentBusinessProfile | null> => {
+    try {
+      const profileRow = await profileRepo.findByLeadId(leadId);
+      const perfil = profileRow ? toAgentBusinessProfile(profileRow) : null;
+      if (!perfil) {
+        console.info(
+          `[analysis-worker] perfil não anexado: ${perfilAusenteMotivo(profileRow)}`,
+        );
+      }
+      return perfil;
+    } catch {
+      console.info("[analysis-worker] perfil não anexado: falha ao carregar perfil");
+      return null;
+    }
+  };
 
   const analysisService = createAnalysisService({
     queueRepo,
@@ -69,11 +119,14 @@ export async function POST(req: Request) {
         const { createResearcherAgent } = await import("@/lib/agents/researcher");
         const { Exa } = await import("exa-js");
         const { getEnv } = await import("@/lib/env");
-        const { getLlmModel } = await import("@/lib/agents/llm");
+        const { getStageLlmModel } = await import("@/lib/agents/llm");
         const env = getEnv();
+        // Refação pedida pelo juiz roda com orçamento reduzido (a 1ª pesquisa
+        // já consumiu até 120 s do job): 60 s e uma rodada de aprofundamento.
         const researcher = createResearcherAgent({
           exa: new Exa(env.EXA_API_KEY),
-          llm: getLlmModel(),
+          llm: getStageLlmModel("research"),
+          ...(options ? { limits: RESEARCH_RETRY_LIMITS } : {}),
         });
         return options ? researcher.run(payload, options) : researcher.run(payload);
       },
@@ -86,22 +139,26 @@ export async function POST(req: Request) {
               locale?: JudgeLocale;
             }) => {
               const { createJudgeAgent } = await import("@/lib/agents/judge");
-              return createJudgeAgent({
-                llm: getJudgeLlmModel(),
-                reasoning: judgeSettings.esforco,
-              }).run(input);
+              return runStageWithFallback("judge", (llm) =>
+                createJudgeAgent({ llm, reasoning: judgeSettings.esforco }).run(input),
+              );
             },
           }
         : {}),
       analyst: async (input: { research: unknown; payload: AgentPayload }) => {
         const { createAnalystAgent } = await import("@/lib/agents/analyst");
-        const { getLlmModel } = await import("@/lib/agents/llm");
-        return createAnalystAgent({ llm: getLlmModel() }).run(input as never);
+        return runStageWithFallback("analyst", (llm, attempt) =>
+          createAnalystAgent({
+            llm,
+            ...(attempt.fallback ? { timeoutMs: null } : {}),
+          }).run(input as never),
+        );
       },
       writer: async (input: { analysis: unknown; payload: AgentPayload }) => {
         const { createWriterAgent } = await import("@/lib/agents/writer");
-        const { getLlmModel } = await import("@/lib/agents/llm");
-        return createWriterAgent({ llm: getLlmModel() }).run(input as never);
+        return runStageWithFallback("writer", (llm) =>
+          createWriterAgent({ llm }).run(input as never),
+        );
       },
       commercial: async (input: { payload: AgentPayload; analysis: unknown; insights: unknown }) => {
         const { createCommercialAgent } = await import("@/lib/agents/commercial");
@@ -128,12 +185,15 @@ export async function POST(req: Request) {
         );
         return null;
       }
-      return parsed.data;
+      const perfil = await loadAgentProfile(leadId);
+      return perfil ? { ...parsed.data, perfil_negocio: perfil } : parsed.data;
     },
     leadRepo: createLeadRepository(supabase),
     generatePdf: generateScreenerPdf,
     sendEmail: sendReportEmail,
   });
+
+  logStageModels(judgeSettings.enabled);
 
   // Marca como falha jobs presos na fila por mais de MAX_STALE_MINUTES,
   // para não ficarem "pendente/processando" para sempre.

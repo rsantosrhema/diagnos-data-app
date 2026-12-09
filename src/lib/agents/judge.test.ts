@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { JUDGE_CRITERION_IDS, type JudgeCriterionId } from "./judge-rubric";
 import { JUDGE_TIMEOUT_MS, JudgeError, createJudgeAgent } from "./judge";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
+import type { AgentBusinessProfile } from "@/lib/business-profile/schema";
 import type { MarketResearch } from "./types";
 
 function makePayload(): AgentPayload {
@@ -300,5 +301,94 @@ describe("timeout do juiz", () => {
     await expect(
       agent.run({ research: makeResearch(), payload: makePayload(), tentativa: 1 }),
     ).rejects.toBeInstanceOf(JudgeError);
+  });
+});
+
+function makeEmpresaProfile(): AgentBusinessProfile {
+  return {
+    perfil: {
+      descricao_curta: "Distribuidora atacadista de alimentos para o varejo regional",
+      modelo_negocio: "distribuicao_atacado",
+      modelo_negocio_detalhe: "distribuição atacadista de alimentos",
+      o_que_vende: ["alimentos", "bebidas"],
+      publico: "B2B",
+      clientes_alvo: "supermercados e mercearias",
+      canais: ["venda direta"],
+      palavras_chave_mercado: ["atacado alimentar"],
+      tipos_concorrente: ["distribuidoras atacadistas"],
+    },
+    identidade: {
+      status: "confirmada",
+      confianca: 0.85,
+      justificativa: "Site e CNPJ coerentes",
+      fontes_coerentes: ["site"],
+      alertas: [],
+    },
+    cnpj: null,
+    site: "https://www.empresa.com.br",
+    editado_pelo_gerente: false,
+    confirmado_em: "2026-12-01T10:00:00.000Z",
+  };
+}
+
+describe("juiz — perfil do negócio (MERC-14)", () => {
+  async function capture(payload: AgentPayload): Promise<string> {
+    const generate = vi.fn().mockResolvedValue({
+      text: JSON.stringify(makeOutput()),
+      finishReason: "stop",
+    });
+
+    await judgeWith(generate).run({ research: makeResearch(), payload, tentativa: 1 });
+
+    return String(generate.mock.calls[0][0].prompt);
+  }
+
+  it("com perfil troca porte e faturamento por modelo, oferta, clientes e site", async () => {
+    const prompt = await capture({ ...makePayload(), perfil_negocio: makeEmpresaProfile() });
+
+    expect(prompt).toContain("- Modelo de negócio: distribuição atacadista de alimentos");
+    expect(prompt).toContain("- O que vende: alimentos, bebidas");
+    expect(prompt).toContain("- Clientes: supermercados e mercearias");
+    expect(prompt).toContain("- Site: https://www.empresa.com.br");
+    expect(prompt).not.toContain("- Faturamento:");
+    expect(prompt).not.toContain("- Porte:");
+  });
+
+  it("sem perfil mantém as linhas atuais de porte e faturamento", async () => {
+    const prompt = await capture(makePayload());
+
+    expect(prompt).toContain("- Porte: 51 a 200");
+    expect(prompt).toContain("- Faturamento: R$ 5 a 50 milhões");
+    expect(prompt).not.toContain("- Modelo de negócio:");
+    expect(prompt).not.toContain("- O que vende:");
+    expect(prompt).not.toContain("- Clientes:");
+    expect(prompt).not.toContain("- Site:");
+  });
+});
+
+describe("juiz — perfil confirmado com identidade fraca (B4)", () => {
+  it("perfil insuficiente/divergente segue alimentando o juiz, com o status da identidade", async () => {
+    for (const status of ["insuficiente", "divergente"] as const) {
+      const perfil = makeEmpresaProfile();
+      perfil.identidade.status = status;
+      const generate = vi.fn().mockResolvedValue({
+        text: JSON.stringify(makeOutput()),
+        finishReason: "stop",
+      });
+
+      await judgeWith(generate).run({
+        research: makeResearch(),
+        payload: { ...makePayload(), perfil_negocio: perfil },
+        tentativa: 1,
+      });
+
+      const prompt = String(generate.mock.calls[0][0].prompt);
+      expect(prompt).toContain("- Modelo de negócio: distribuição atacadista de alimentos");
+      expect(prompt).toContain("- O que vende: alimentos, bebidas");
+      expect(prompt).toContain("- Clientes: supermercados e mercearias");
+      expect(prompt).toContain(`- Identidade do perfil: ${status}`);
+      expect(prompt).not.toContain("- Faturamento:");
+      expect(prompt).not.toContain("- Porte:");
+    }
   });
 });

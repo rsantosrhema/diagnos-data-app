@@ -242,3 +242,7 @@ Pedido literal do dono: "Antes de passar para o agente de criação do relatóri
 - [ ] Nenhum relatório deixa de ser gerado por erro do juiz (teste de serviço com juiz que lança erro).
 - [ ] O pior caso do pipeline (2 refações) termina em menos de 600 s no smoke local com LLM real.
 - [ ] Todos os testes existentes de `analysis-service`, `orchestrator`, `researcher` e `analyst` continuam passando sem mudar suas asserções atuais.
+
+## Revisão pós-smoke (2026-12-08)
+
+AD-029: rubrica `juiz-mercado@3` — `identidade_empresa` só reprova com fatos de homônimo; AD-031: refações default 1 com pesquisa de 60 s. Threshold 70 e eliminatórios de AD-014 inalterados.

@@ -119,6 +119,7 @@ describe("POST /api/leads", () => {
       city: "São Paulo",
       pais: "BR",
       state: "SP",
+      stateName: null,
     };
     mockCreateLead.mockResolvedValue(serviceResult);
     const POST = await importRoute();
@@ -144,6 +145,30 @@ describe("POST /api/leads", () => {
     );
   });
 
+  it("repassa estadoIndisponivel ao service (AC7a)", async () => {
+    mockCreateLead.mockResolvedValue({ ok: true, leadId: "lead-ar" });
+    const POST = await importRoute();
+    const res = await POST(
+      makeRequest({
+        ...VALID_BODY,
+        pais: "AR",
+        state: undefined,
+        city: "La Plata",
+        estadoIndisponivel: true,
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mockCreateLead).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pais: "AR",
+        state: null,
+        city: "La Plata",
+        estadoIndisponivel: true,
+      }),
+    );
+  });
+
   it("retorna 400 com issues.pais para país fora da lista", async () => {
     const POST = await importRoute();
     const res = await POST(makeRequest({ ...VALID_BODY, pais: "XX" }));
@@ -154,9 +179,52 @@ describe("POST /api/leads", () => {
     expect(mockCreateLead).not.toHaveBeenCalled();
   });
 
-  it("retorna 400 com issues.state quando país estrangeiro traz estado", async () => {
+  it("aceita país estrangeiro com estado e repassa stateName e cityManual (LOC-19)", async () => {
+    mockCreateLead.mockResolvedValue({ ok: true, leadId: "lead-ar" });
     const POST = await importRoute();
-    const res = await POST(makeRequest({ ...VALID_BODY, pais: "CA", city: "Toronto" }));
+    const res = await POST(
+      makeRequest({
+        ...VALID_BODY,
+        pais: "AR",
+        city: "Atlantis",
+        state: "b",
+        stateName: "Buenos Aires",
+        cityManual: true,
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mockCreateLead).toHaveBeenCalledWith(
+      expect.objectContaining({
+        pais: "AR",
+        state: "B",
+        stateName: "Buenos Aires",
+        cityManual: true,
+      }),
+    );
+  });
+
+  it("sanitiza o stateName (trim e remoção de <>) antes do service", async () => {
+    mockCreateLead.mockResolvedValue({ ok: true, leadId: "lead-ar" });
+    const POST = await importRoute();
+    const res = await POST(
+      makeRequest({
+        ...VALID_BODY,
+        pais: "AR",
+        state: "B",
+        stateName: "  Buenos Aires  ",
+      }),
+    );
+
+    expect(res.status).toBe(201);
+    expect(mockCreateLead).toHaveBeenCalledWith(
+      expect.objectContaining({ stateName: "Buenos Aires" }),
+    );
+  });
+
+  it("retorna 400 com issues.state para código de subdivisão fora do padrão", async () => {
+    const POST = await importRoute();
+    const res = await POST(makeRequest({ ...VALID_BODY, pais: "AR", state: "A/B" }));
 
     expect(res.status).toBe(400);
     const body = await res.json();

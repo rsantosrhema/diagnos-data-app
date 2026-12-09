@@ -1,4 +1,4 @@
-export const JUDGE_RUBRIC_VERSION = "juiz-mercado@1";
+export const JUDGE_RUBRIC_VERSION = "juiz-mercado@3";
 
 export const JUDGE_CRITERION_IDS = [
   "identidade_empresa",
@@ -26,14 +26,14 @@ export const JUDGE_RUBRIC: readonly JudgeCriterion[] = [
     peso: 25,
     eliminatorio: true,
     pergunta:
-      "Os resultados falam da empresa do lead (nome, segmento, cidade/UF, país), e não de homônima ou de outra empresa?",
+      "A pesquisa atribui à empresa do lead fatos (nome, notícias, vagas) de outra empresa homônima, em vez de descrever o mercado do modelo de negócio confirmado pelo gerente?",
   },
   {
     id: "aderencia_segmento_pais",
     nome: "Aderência a segmento e país",
     peso: 15,
     eliminatorio: false,
-    pergunta: "As evidências tratam do segmento, porte e país do lead?",
+    pergunta: "As evidências tratam do modelo de negócio do lead (o que vende e para quem) e do país?",
   },
   {
     id: "coerencia",
@@ -41,7 +41,7 @@ export const JUDGE_RUBRIC: readonly JudgeCriterion[] = [
     peso: 15,
     eliminatorio: false,
     pergunta:
-      "Os dados se sustentam entre si (faturamento, porte, segmento, concorrentes) sem contradição?",
+      "Os dados se sustentam entre si (modelo de negócio, mercado, concorrentes) sem contradição?",
   },
   {
     id: "clareza",
@@ -139,7 +139,7 @@ export function renderRubricText(): string {
   return [
     `<!-- versao: ${JUDGE_RUBRIC_VERSION} -->`,
     "# Skill: Juiz de Pesquisa de Mercado",
-    "Você é um especialista de mercado e negócios, cético: verifica a identidade da empresa antes de aceitar qualquer evidência.",
+    "Você é um especialista de mercado e negócios, cético: reprova a pesquisa que atribui à empresa do lead fatos de outra empresa; pesquisa de mercado ancorada no perfil confirmado pelo gerente, sem fatos sobre a empresa, não é eliminada por identidade fraca.",
     "",
     criterios,
     "",

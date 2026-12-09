@@ -75,10 +75,10 @@ describe("leadSchema localização", () => {
     expect(issue.message).toBe("Informe um estado válido");
   });
 
-  it("rejeita estado em minúsculas", () => {
-    const issue = issueDoCampo({ ...baseLead(), state: "sp" }, "state");
+  it("normaliza o estado em minúsculas para maiúsculas (LOC-19)", () => {
+    const data = parseLead({ ...baseLead(), state: "sp" });
 
-    expect(issue.message).toBe("Informe um estado válido");
+    expect(data.state).toBe("SP");
   });
 
   it("rejeita lead sem cidade", () => {
@@ -175,20 +175,88 @@ describe("leadSchema país", () => {
     issueDoCampo({ ...baseLead(), pais: "ca" }, "pais");
   });
 
-  it("rejeita estado em lead fora do Brasil", () => {
-    const issue = issueDoCampo({ ...baseLead(), pais: "CA", city: "Toronto" }, "state");
-
-    expect(issue.message).toBe("Estado só se aplica a empresas no Brasil");
-  });
-
   it("rejeita Brasil sem estado", () => {
     const { state: _state, ...semEstado } = baseLead();
     const issue = issueDoCampo({ ...semEstado, pais: "BR" }, "state");
     expect(issue.message).toBe("Informe um estado válido");
   });
-
-  it("rejeita estado desconhecido mesmo em lead estrangeiro", () => {
-    issueDoCampo({ ...baseLead(), pais: "CA", state: "XX", city: "Toronto" }, "state");
-  });
 });
 
+describe("leadSchema estado de qualquer país (LOC-19)", () => {
+  it("aceita e normaliza o código de subdivisão de lead estrangeiro", () => {
+    const data = parseLead({ ...baseLead(), pais: "AR", state: "b" });
+
+    expect(data.state).toBe("B");
+  });
+
+  it("aceita lead estrangeiro sem estado", () => {
+    const { state: _state, ...semEstado } = baseLead();
+    const data = parseLead({ ...semEstado, pais: "AR" });
+
+    expect(data.state).toBeUndefined();
+  });
+
+  it("rejeita código de subdivisão fora do padrão", () => {
+    const issue = issueDoCampo({ ...baseLead(), pais: "AR", state: "A/B" }, "state");
+
+    expect(issue.message).toBe("Informe um estado válido");
+  });
+
+  it("rejeita código de subdivisão com mais de 10 caracteres", () => {
+    issueDoCampo({ ...baseLead(), pais: "AR", state: "ABCDEFGHIJK" }, "state");
+  });
+
+  it("aceita stateName e preserva o nome do estado", () => {
+    const data = parseLead({ ...baseLead(), pais: "AR", state: "B", stateName: "Buenos Aires" });
+
+    expect(data.stateName).toBe("Buenos Aires");
+  });
+
+  it("rejeita stateName com sinal de menor", () => {
+    const issue = issueDoCampo({ ...baseLead(), stateName: "<x>" }, "stateName");
+
+    expect(issue.message).toBe("Estado inválido");
+  });
+
+  it("rejeita stateName com sinal de maior", () => {
+    issueDoCampo({ ...baseLead(), stateName: "São > Paulo" }, "stateName");
+  });
+
+  it("rejeita stateName com mais de 120 caracteres", () => {
+    issueDoCampo({ ...baseLead(), stateName: "A".repeat(121) }, "stateName");
+  });
+
+  it("aceita cityManual igual a true", () => {
+    const { state: _state, ...semEstado } = baseLead();
+    const data = parseLead({ ...semEstado, pais: "AR", city: "Atlantis", cityManual: true });
+
+    expect(data.cityManual).toBe(true);
+  });
+
+  it("rejeita cityManual igual a false", () => {
+    issueDoCampo({ ...baseLead(), cityManual: false }, "cityManual");
+  });
+
+  it("aceita estadoIndisponivel igual a true", () => {
+    const { state: _state, ...semEstado } = baseLead();
+    const data = parseLead({
+      ...semEstado,
+      pais: "AR",
+      city: "La Plata",
+      estadoIndisponivel: true,
+    });
+
+    expect(data.estadoIndisponivel).toBe(true);
+  });
+
+  it("rejeita estadoIndisponivel igual a false", () => {
+    issueDoCampo({ ...baseLead(), estadoIndisponivel: false }, "estadoIndisponivel");
+  });
+
+  it("aceita país da lista expandida", () => {
+    const { state: _state, ...semEstado } = baseLead();
+    const data = parseLead({ ...semEstado, pais: "JP", city: "Tóquio" });
+
+    expect(data.pais).toBe("JP");
+  });
+});

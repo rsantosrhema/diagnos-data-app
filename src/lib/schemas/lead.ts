@@ -9,9 +9,22 @@ export const paisSchema = z.enum(PAIS_CODES, {
   errorMap: () => ({ message: "Selecione o país" }),
 });
 
-export const stateSchema = z.enum(UF_SIGLAS, {
-  errorMap: () => ({ message: "Informe um estado válido" }),
-});
+const SUBDIVISION_CODE_PATTERN = /^[A-Z0-9]{1,10}$/;
+
+const UF_SET = new Set<string>(UF_SIGLAS);
+
+export const stateSchema = z
+  .string({ required_error: "Informe o estado", invalid_type_error: "Informe o estado" })
+  .trim()
+  .transform((value) => value.toUpperCase())
+  .refine((value) => SUBDIVISION_CODE_PATTERN.test(value), "Informe um estado válido");
+
+export const stateNameSchema = z
+  .string()
+  .trim()
+  .min(2, "Estado inválido")
+  .max(120, "Estado muito longo")
+  .refine((value) => !/[<>]/.test(value), "Estado inválido");
 
 export const citySchema = z
   .string({ required_error: "Informe a cidade" })
@@ -29,23 +42,21 @@ export const leadSchema = z
     role: roleSchema,
     pais: paisSchema.default("BR"),
     state: stateSchema.optional(),
+    stateName: stateNameSchema.optional(),
+    cityManual: z.literal(true).optional(),
+    estadoIndisponivel: z.literal(true).optional(),
     city: citySchema,
     website: z.string().optional(), // honeypot
   })
   .strict()
   .superRefine((data, ctx) => {
-    if (data.pais === "BR" && !data.state) {
+    if (data.pais !== "BR") return;
+
+    if (!data.state || !UF_SET.has(data.state)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["state"],
         message: "Informe um estado válido",
-      });
-    }
-    if (data.pais !== "BR" && data.state) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["state"],
-        message: "Estado só se aplica a empresas no Brasil",
       });
     }
   });
