@@ -1370,8 +1370,8 @@ T45 → T46 → T47 → T48 → T49 → T50
 
 **Done when**:
 
-- [ ] Teste: em largura estreita os rótulos de colunas vizinhas ficam em linhas diferentes e nenhum par na mesma linha se sobrepõe
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: em largura estreita os rótulos de colunas vizinhas ficam em linhas diferentes e nenhum par na mesma linha se sobrepõe
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

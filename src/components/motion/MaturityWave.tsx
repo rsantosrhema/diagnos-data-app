@@ -103,6 +103,10 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
       gradient.addColorStop(1, GRADIENT_BASE);
 
       const labelSize = 10;
+      const labels = dims.map((d) => shortDimensionLabel(d.nome));
+      ctx.font = `500 ${labelSize}px ${bodyFont}`;
+      // Se algum rótulo não cabe na coluna, alternam em duas linhas: cada um ganha a largura de duas colunas
+      const staggered = !compact && labels.some((label) => ctx.measureText(label).width > colWidth - 4);
 
       const digitsPerColumn = compact ? 3 : 6;
       for (let i = 0; i < count; i++) {
@@ -166,15 +170,7 @@ export function MaturityWave({ dimensions, levels, band, className }: MaturityWa
           ctx.globalAlpha = 0.6;
           ctx.fillStyle = inkColor;
           ctx.font = `500 ${labelSize}px ${bodyFont}`;
-          const label = shortDimensionLabel(dims[i].nome);
-          const words = label.split(" ");
-          // Rótulo que não cabe na coluna quebra em duas linhas, sem encolher a fonte
-          if (words.length > 1 && ctx.measureText(label).width > colWidth - 4) {
-            ctx.fillText(words[0], cx, base + 13);
-            ctx.fillText(words.slice(1).join(" "), cx, base + 25);
-          } else {
-            ctx.fillText(label, cx, base + 13);
-          }
+          ctx.fillText(labels[i], cx, base + 13 + (staggered && i % 2 === 1 ? 13 : 0));
         }
       }
 

@@ -3,7 +3,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { SCREENER_CONTRACT } from "@/lib/screener/contract";
 import { installCanvasEnv, resetCanvasEnv } from "./canvas-test-env";
-import { MaturityWave } from "./MaturityWave";
+import { MaturityWave, shortDimensionLabel } from "./MaturityWave";
 
 const DIMENSIONS = SCREENER_CONTRACT.dimensoes.map((d) => ({ id: d.id, nome: d.nome }));
 const LEVELS = [3, 2, 4, 3, 2, 3, 4, 3, 1, 2];
@@ -99,5 +99,39 @@ describe("MaturityWave", () => {
     } finally {
       Object.defineProperty(document, "hidden", { value: false, configurable: true });
     }
+  });
+
+  it("em largura estreita alterna os rótulos em duas linhas, sem sobreposição (HERO-10)", () => {
+    const env = installCanvasEnv({ reduce: true, width: 500, height: 260 });
+    Object.defineProperty(window, "innerWidth", { value: 1100, configurable: true });
+    render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
+    const labelSet = new Set(DIMENSIONS.map((d) => shortDimensionLabel(d.nome)));
+    const placed = env.ctx!.fillText.mock.calls
+      .filter((call) => labelSet.has(String(call[0])))
+      .map((call) => ({ text: String(call[0]), x: Number(call[1]), y: Number(call[2]), w: String(call[0]).length * 7 }))
+      .slice(-10); // último quadro desenhado
+    expect(placed.map((p) => p.text)).toEqual(DIMENSIONS.map((d) => shortDimensionLabel(d.nome)));
+    // colunas vizinhas em linhas diferentes
+    for (let i = 1; i < placed.length; i++) {
+      expect(placed[i].y).not.toBe(placed[i - 1].y);
+    }
+    // nenhum par na mesma linha se sobrepõe (medida do contexto falso: 7px por caractere)
+    for (let i = 0; i < placed.length; i++) {
+      for (let j = i + 1; j < placed.length; j++) {
+        if (placed[i].y !== placed[j].y) continue;
+        expect(Math.abs(placed[i].x - placed[j].x)).toBeGreaterThanOrEqual((placed[i].w + placed[j].w) / 2);
+      }
+    }
+  });
+
+  it("com espaço sobrando mantém todos os rótulos numa linha só", () => {
+    const env = installCanvasEnv({ reduce: true, width: 1400, height: 300 });
+    Object.defineProperty(window, "innerWidth", { value: 1600, configurable: true });
+    render(<MaturityWave dimensions={DIMENSIONS} levels={LEVELS} band="Estruturado" />);
+    const labelSet = new Set(DIMENSIONS.map((d) => shortDimensionLabel(d.nome)));
+    const ys = new Set(
+      env.ctx!.fillText.mock.calls.filter((call) => labelSet.has(String(call[0]))).map((call) => Number(call[2])),
+    );
+    expect(ys.size).toBe(1);
   });
 });
