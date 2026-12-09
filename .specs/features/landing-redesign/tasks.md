@@ -930,9 +930,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste falha se uma das strings proibidas voltar (verificado injetando uma ocorrência temporária)
-- [ ] Suíte completa verde
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] Teste falha se uma das strings proibidas voltar (verificado injetando uma ocorrência temporária)
+- [x] Suíte completa verde
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: unit
 **Gate**: build
