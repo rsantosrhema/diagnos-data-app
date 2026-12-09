@@ -1125,8 +1125,8 @@ T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → 
 
 **Done when**:
 
-- [ ] Suíte existente do portal verde sem mudar asserções
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte existente do portal verde sem mudar asserções
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
