@@ -92,9 +92,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `hash` devolve o mesmo valor para a mesma entrada e sempre em [0,1)
-- [ ] `smoothstep` devolve 0 abaixo de `a`, 1 acima de `b`, 0.5 no meio
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] `hash` devolve o mesmo valor para a mesma entrada e sempre em [0,1)
+- [x] `smoothstep` devolve 0 abaixo de `a`, 1 acima de `b`, 0.5 no meio
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
