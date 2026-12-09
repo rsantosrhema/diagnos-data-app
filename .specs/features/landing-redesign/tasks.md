@@ -904,8 +904,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `src/app/creditos/page.test.tsx`: renderiza com a logo
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Novo `src/app/creditos/page.test.tsx`: renderiza com a logo
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full
