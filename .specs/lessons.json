@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 18,
+  "next_id": 30,
   "lessons": [
     {
       "id": "L-002",
@@ -292,6 +292,222 @@
       ],
       "created": "2026-12-07T23:15:53Z",
       "last_seen": "2026-12-07T23:15:53Z"
+    },
+    {
+      "id": "L-018",
+      "key": "surviving_mutant::when an ac lists several stop conditions joined by or write one test per condition viewport exit and hidden tab not just the first",
+      "text": "When an AC lists several stop conditions joined by 'or', write one test per condition (viewport exit and hidden tab), not just the first",
+      "signal": "surviving_mutant",
+      "scope": "motion",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M11 HeroBackdrop.tsx:101 (motion)"
+      ],
+      "created": "2026-12-09T14:26:06Z",
+      "last_seen": "2026-12-09T14:26:06Z"
+    },
+    {
+      "id": "L-019",
+      "key": "surviving_mutant::assert css only behavior timing distance wrapper use by reading the rule text component logic tests do not protect stylesheet values",
+      "text": "Assert CSS-only behavior (timing, distance, wrapper use) by reading the rule text; component logic tests do not protect stylesheet values",
+      "signal": "surviving_mutant",
+      "scope": "css",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M17-M19 globals.css:196-202 (css)"
+      ],
+      "created": "2026-12-09T14:26:06Z",
+      "last_seen": "2026-12-09T14:26:06Z"
+    },
+    {
+      "id": "L-020",
+      "key": "ac_gap::every visual ac needs either a css rule assertion or a captured file in evidence a design system gate must not leave stateful styles selected contrast unasserted",
+      "text": "Every visual AC needs either a CSS-rule assertion or a captured file in evidence/; a design-system gate must not leave stateful styles (selected, contrast) unasserted",
+      "signal": "ac_gap",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "WIZ-02, ADM-02 (ui)"
+      ],
+      "created": "2026-12-09T14:26:06Z",
+      "last_seen": "2026-12-09T14:26:06Z"
+    },
+    {
+      "id": "L-021",
+      "key": "spec_precision_gap::define first viewport acs as a measurable element and viewport size e g submit button bottom 800px not just that the form stays in it",
+      "text": "Define 'first viewport' ACs as a measurable element and viewport size (e.g. submit button bottom <= 800px), not just that the form stays in it",
+      "signal": "spec_precision_gap",
+      "scope": "spec",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "PREC-1 HERO-07 (spec)"
+      ],
+      "created": "2026-12-09T14:26:06Z",
+      "last_seen": "2026-12-09T14:26:06Z"
+    },
+    {
+      "id": "L-022",
+      "key": "surviving_mutant::when a css rule keys on a data attribute also assert the component sets that attribute with the exact value",
+      "text": "When a CSS rule keys on a data attribute, also assert the component sets that attribute with the exact value",
+      "signal": "surviving_mutant",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M12 diagnostico/page.tsx:434 (WIZ-02) (ui)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-023",
+      "key": "surviving_mutant::assert that each section holds its own visual scoped with within not just that all visuals exist somewhere on the page",
+      "text": "Assert that each section holds its own visual (scoped with within), not just that all visuals exist somewhere on the page",
+      "signal": "surviving_mutant",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M02 ReportPreview.tsx:70 (PREV-03) (ui)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-024",
+      "key": "surviving_mutant::when an ac pins a format size color token separator assert those literals in a test or the ac has no guard",
+      "text": "When an AC pins a format (size, color token, separator), assert those literals in a test or the AC has no guard",
+      "signal": "surviving_mutant",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M21 page.tsx:49 (HOW-02/03) (ui)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-025",
+      "key": "surviving_mutant::a table driven contrast test must fail when it finds fewer pairs than the stylesheet defines so unmatched variants cannot slip out",
+      "text": "A table-driven contrast test must fail when it finds fewer pairs than the stylesheet defines, so unmatched variants cannot slip out",
+      "signal": "surviving_mutant",
+      "scope": "css",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M23 globals.test.ts:137 (ADM-02) (css)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-026",
+      "key": "ac_gap::open and inspect each evidence image against its readme caption a capture that does not show the claimed state is no evidence",
+      "text": "Open and inspect each evidence image against its README caption; a capture that does not show the claimed state is no evidence",
+      "signal": "ac_gap",
+      "scope": "evidence",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "evidence/landing-1280-lista-pais.png (SEL-01) (evidence)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-027",
+      "key": "surviving_mutant::assert the exact placement rule which items go on which row and the declared font size not just that neighbouring items differ",
+      "text": "Assert the exact placement rule (which items go on which row) and the declared font size, not just that neighbouring items differ",
+      "signal": "surviving_mutant",
+      "scope": "motion",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M19/M20 MaturityWave.test.tsx:104-125 (motion)"
+      ],
+      "created": "2026-12-09T14:50:16Z",
+      "last_seen": "2026-12-09T14:50:16Z"
+    },
+    {
+      "id": "L-028",
+      "key": "surviving_mutant::test the page level wiring of data driven props not only the component fed with the contract directly",
+      "text": "Test the page-level wiring of data-driven props, not only the component fed with the contract directly",
+      "signal": "surviving_mutant",
+      "scope": "landing",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M45 app/page.tsx:21 (landing)"
+      ],
+      "created": "2026-12-09T14:50:17Z",
+      "last_seen": "2026-12-09T14:50:17Z"
+    },
+    {
+      "id": "L-029",
+      "key": "surviving_mutant::when a spec caps a visual property assert it on every draw call that sets it fill and text not only one",
+      "text": "When a spec caps a visual property, assert it on every draw call that sets it (fill and text), not only one",
+      "signal": "surviving_mutant",
+      "scope": "motion",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M29 HeroBackdrop.test.tsx:16-23 (motion)"
+      ],
+      "created": "2026-12-09T14:50:17Z",
+      "last_seen": "2026-12-09T14:50:17Z"
     }
   ]
 }

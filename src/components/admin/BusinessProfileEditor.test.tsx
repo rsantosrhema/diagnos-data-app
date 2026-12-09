@@ -166,4 +166,14 @@ describe("BusinessProfileEditor", () => {
     expect(emitted?.modelo_negocio).toBe(PERFIL.modelo_negocio);
     expect(emitted?.o_que_vende).toEqual(PERFIL.o_que_vende);
   });
+
+  it("editor no design Rhema: sem caixa-alta nem sombra (ADM-01)", () => {
+    const { container } = render(
+      <BusinessProfileEditor value={PERFIL} segmento={null} disabled={false} onChange={vi.fn()} />,
+    );
+
+    expect(container.innerHTML).not.toContain("uppercase");
+    expect(container.innerHTML).not.toContain("shadow-");
+    expect(container.querySelector(".border-ink\\/15")).toBeTruthy();
+  });
 });

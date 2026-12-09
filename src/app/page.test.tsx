@@ -673,3 +673,98 @@ describe("HomePage - leads de fora do Brasil (LOC-03..10, LOC-28)", () => {
     expect(grid.contains(screen.getByLabelText("Cidade"))).toBe(false);
   });
 });
+
+describe("HomePage - hero Diagnos", () => {
+  it("o título pergunta quanto os dados já falam, com a onda em dados já falam (HERO-01)", () => {
+    renderPage();
+    const title = screen.getByRole("heading", { level: 1 });
+    expect(title.textContent).toBe("Quanto os seus dados já falam?");
+    const wave = title.querySelector(".wave-text");
+    expect(wave?.textContent).toBe("dados já falam");
+  });
+
+  it("a barra tem o link O relatório para a seção #relatorio (PREV-09)", () => {
+    renderPage();
+    const link = screen.getByRole("link", { name: "O relatório" });
+    expect(link.getAttribute("href")).toBe("#relatorio");
+    expect(document.getElementById("relatorio")).not.toBeNull();
+  });
+
+  it("não usa rótulo em caixa-alta (DS-06)", () => {
+    renderPage();
+    expect(document.querySelector(".rd-eyebrow")).toBeNull();
+  });
+});
+
+describe("HomePage - ordem e menu", () => {
+  it("Como funciona vem antes de O que você recebe (HOW-01)", () => {
+    renderPage();
+    const hero = screen.getByRole("heading", { level: 1 });
+    const how = document.getElementById("como-funciona")!;
+    const report = document.getElementById("relatorio")!;
+    expect(hero.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(how.compareDocumentPosition(report) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("Como funciona mantém o formato original: título, filete, sem custo e três passos (HOW-02, HOW-03)", () => {
+    renderPage();
+    const how = document.getElementById("como-funciona")!;
+    expect(within(how).getByRole("heading", { level: 2 }).textContent).toBe("Como funciona");
+    expect(within(how).getByText("Sem custo para começar")).toBeTruthy();
+    const steps = within(how).getAllByRole("listitem");
+    expect(steps.map((li) => li.querySelector("p")?.textContent)).toEqual(["01", "02", "03"]);
+    expect(steps.map((li) => li.querySelector("h3")?.textContent)).toEqual([
+      "Cadastre-se",
+      "Responda o questionário",
+      "Receba o relatório",
+    ]);
+    for (const li of steps) {
+      const number = li.querySelector("p")!;
+      expect(number.className).toContain("text-[72px]");
+      expect(number.className).toContain("var(--voice-tip)");
+    }
+    expect(steps[0].className).not.toContain("md:border-l");
+    expect(steps[1].className).toContain("md:border-l");
+    expect(steps[2].className).toContain("md:border-l");
+    expect(how.querySelector("span.h-px")).not.toBeNull();
+  });
+
+  it("o botão Fazer diagnóstico do menu leva o foco ao primeiro campo (NAV-02)", () => {
+    renderPage();
+    const cta = screen.getByRole("button", { name: "Fazer diagnóstico" });
+    expect(cta.className).toContain("rounded-full");
+    expect(cta.querySelector(".voice-mark")).not.toBeNull();
+    fireEvent.click(cta);
+    expect(document.activeElement).toBe(screen.getByLabelText("Nome completo"));
+  });
+});
+
+describe("HomePage - menu e onda", () => {
+  it("passa Como funciona, O relatório e Painel gerencial ao menu, inclusive no hambúrguer (NAV-03)", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const panel = screen.getByRole("navigation", { name: "Menu" });
+    expect(Array.from(panel.querySelectorAll("a")).map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Como funciona", "#como-funciona"],
+      ["O relatório", "#relatorio"],
+      ["Painel gerencial", "/admin"],
+    ]);
+  });
+
+  it("a onda do hero recebe as 10 dimensões do contrato (HERO-04)", async () => {
+    const { installCanvasEnv, resetCanvasEnv } = await import("@/components/motion/canvas-test-env");
+    const { SCREENER_CONTRACT } = await import("@/lib/screener/contract");
+    const { shortDimensionLabel } = await import("@/components/motion/MaturityWave");
+    const env = installCanvasEnv({ reduce: true, width: 1400, height: 300 });
+    Object.defineProperty(window, "innerWidth", { value: 1600, configurable: true });
+    try {
+      renderPage();
+      const drawn = env.ctx!.fillText.mock.calls.map((call) => String(call[0]));
+      for (const dim of SCREENER_CONTRACT.dimensoes) {
+        expect(drawn).toContain(shortDimensionLabel(dim.nome));
+      }
+    } finally {
+      resetCanvasEnv();
+    }
+  });
+});

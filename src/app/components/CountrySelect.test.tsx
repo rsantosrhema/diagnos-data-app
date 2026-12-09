@@ -217,3 +217,31 @@ describe("CountrySelect", () => {
     expect(listbox.parentElement?.className).toContain("relative");
   });
 });
+
+describe("CountrySelect - visual (SEL-01, SEL-02)", () => {
+  it("abre a lista num painel flutuante, sem a altura fixa de rd-input", () => {
+    const { input } = renderSelect();
+    fireEvent.focus(input);
+    const listbox = screen.getByRole("listbox");
+    expect(listbox.classList.contains("rd-listbox")).toBe(true);
+    expect(listbox.classList.contains("rd-input")).toBe(false);
+    expect(input.parentElement?.contains(listbox)).toBe(true);
+  });
+
+  it("mostra a seta igual à do select de Cargo", () => {
+    const { input } = renderSelect();
+    expect(input.classList.contains("rd-input--chevron")).toBe(true);
+  });
+});
+
+describe("CountrySelect - bandeira com a lista aberta", () => {
+  it("esconde a bandeira enquanto a lista está aberta, como o campo de Estado", () => {
+    const { input } = renderSelect({ value: "BR" });
+    expect(input.parentElement?.querySelector('img[src$="/br.svg"]')).not.toBeNull();
+    fireEvent.focus(input);
+    const flagsOutsideList = Array.from(input.parentElement?.querySelectorAll("img") ?? []).filter(
+      (img) => !img.closest('[role="listbox"]'),
+    );
+    expect(flagsOutsideList).toHaveLength(0);
+  });
+});

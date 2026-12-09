@@ -5,7 +5,7 @@ export type { AnalysisStatus };
 
 export function KpiCard({ label, value }: { label: string; value: number }) {
   return (
-    <div className="border-[#1d1d1f12] p-6 [&:not(:first-child)]:border-l">
+    <div className="border-ink/10 p-6 [&:not(:first-child)]:border-l">
       <p className="rd-eyebrow">{label}</p>
       <p className="rd-h mt-2 text-[28px] tabular-nums">{value}</p>
     </div>
@@ -26,7 +26,7 @@ export function DiagnosticBadge({ hasDiagnostic }: { hasDiagnostic: boolean }) {
 
 export function AnalysisBadge({ status }: { status: AnalysisStatus }) {
   if (!status) {
-    return <span className="text-xs text-[#707077]">—</span>;
+    return <span className="text-xs text-ink/70">—</span>;
   }
 
   const map: Record<Exclude<AnalysisStatus, null>, string> = {
@@ -102,8 +102,8 @@ const LOG_ERROR_STEPS = new Set([
 export function LogStepLabel({ step }: { step: string }) {
   const label = LOG_STEP_LABELS[step] ?? step;
   const tone = LOG_ERROR_STEPS.has(step)
-    ? "text-[#b23a34] font-medium"
-    : "text-[#6e6e73]";
+    ? "text-error font-medium"
+    : "text-ink/70";
   return <span className={tone}>{label}</span>;
 }
 

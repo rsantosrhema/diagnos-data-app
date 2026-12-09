@@ -137,6 +137,8 @@ describe("Página portal do gerente", () => {
     expect(screen.getByText("Pergunta dimensão 1?")).toBeTruthy();
     expect(screen.getByText("Concorrente A")).toBeTruthy();
     expect(screen.getByText("Governança sem dono")).toBeTruthy();
+    // PORT-07: fontes recolhidas por padrão no modo gerente
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar fontes (1)" }));
     expect(screen.getByText("Relatório setorial")).toBeTruthy();
     expect(screen.getByRole("button", { name: /copiar/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /revogar/i })).toBeNull();
@@ -281,5 +283,14 @@ describe("Página portal do gerente", () => {
     await waitFor(() => {
       expect(revokeShareLink).toHaveBeenCalledWith("lead-1");
     });
+  });
+
+  it("mostra a logo Diagnos na barra do portal do gerente (PORT-02)", async () => {
+    mockPortal(portalFixture());
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Estruturado");
+    expect(screen.getByRole("img", { name: "Diagnos by Rhema Data" })).toBeTruthy();
   });
 });

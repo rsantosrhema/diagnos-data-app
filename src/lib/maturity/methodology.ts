@@ -7,6 +7,14 @@ export const SCALE_LEGEND = `Escala de níveis (DAMA-DMBOK2): ${SCREENER_CONTRAC
   .map((nivel) => `${nivel.nivel} ${nivel.rotulo}`)
   .join(" · ")}`;
 
+// Rótulos do portal do cliente: a base metodológica aparece uma vez só, na nota (METHOD_NOTE).
+// INDEX_LABEL e SCALE_LEGEND continuam no PDF.
+export const PORTAL_INDEX_LABEL = "Índice de Maturidade Rhema";
+
+export const PORTAL_SCALE_LEGEND = `Escala de níveis: ${SCREENER_CONTRACT.meta.escala_niveis
+  .map((nivel) => `${nivel.nivel} ${nivel.rotulo}`)
+  .join(" · ")}`;
+
 export const METHOD_NOTE = SCREENER_CONTRACT.meta.referencia;
 
 export function formatWeight(peso: number, pesoPadrao: number): string {

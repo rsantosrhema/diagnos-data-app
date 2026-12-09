@@ -2,7 +2,7 @@
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { INDEX_LABEL } from "@/lib/maturity/methodology";
+import { PORTAL_INDEX_LABEL } from "@/lib/maturity/methodology";
 import { StageHero } from "./StageHero";
 
 const STAGE = {
@@ -54,9 +54,26 @@ describe("StageHero", () => {
     expect(screen.getByText("2,3 de 5")).toBeTruthy();
   });
 
-  it("rotula o índice metodológico DMBOK2 e não cita CMMI (MET-28)", () => {
+  // PORT-06: o portal nomeia o índice sem citar o DAMA-DMBOK (a base fica só na nota metodológica)
+  it("rotula o Índice de Maturidade Rhema e não cita CMMI (MET-28, PORT-06)", () => {
     render(<StageHero stage={STAGE} score={{ valor: 3.1, faixa: "Estruturado" }} />);
-    expect(screen.getByText(INDEX_LABEL)).toBeTruthy();
+    expect(screen.getByText(PORTAL_INDEX_LABEL)).toBeTruthy();
+    expect(screen.queryByText(/DMBOK/)).toBeNull();
     expect(screen.queryByText(/CMMI/)).toBeNull();
+  });
+
+  it("mostra o nome da faixa em cor sólida, sem a onda (PORT-02)", () => {
+    const { container } = render(<StageHero stage={STAGE} score={{ valor: 3.1, faixa: "Estruturado" }} />);
+    const label = screen.getByText("Estruturado");
+    expect(label.closest("h2")).toBeTruthy();
+    expect(container.querySelector(".wave-text")).toBeNull();
+    expect(label.getAttribute("style")).toContain("rgb(74, 44, 125)");
+  });
+
+  it("não usa nenhuma classe de sombra (PORT-01)", () => {
+    const { container } = render(
+      <StageHero stage={STAGE} score={{ valor: 3.1, faixa: "Estruturado" }} />,
+    );
+    expect(container.innerHTML).not.toContain("shadow-");
   });
 });
