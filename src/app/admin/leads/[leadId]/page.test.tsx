@@ -137,6 +137,8 @@ describe("Página portal do gerente", () => {
     expect(screen.getByText("Pergunta dimensão 1?")).toBeTruthy();
     expect(screen.getByText("Concorrente A")).toBeTruthy();
     expect(screen.getByText("Governança sem dono")).toBeTruthy();
+    // PORT-07: fontes recolhidas por padrão no modo gerente
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar fontes (1)" }));
     expect(screen.getByText("Relatório setorial")).toBeTruthy();
     expect(screen.getByRole("button", { name: /copiar/i })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /revogar/i })).toBeNull();

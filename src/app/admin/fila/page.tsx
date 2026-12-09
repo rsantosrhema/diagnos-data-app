@@ -92,8 +92,8 @@ export default function AdminFilaPage() {
       </a>
 
       <Toolbar>
-        <a href="/admin" className="rd-link flex items-center gap-2">
-          <Icon name="arrowLeft" size={13} /> Voltar ao painel
+        <a href="/admin" aria-label="Voltar ao painel" className="rd-link flex items-center gap-2">
+          <Icon name="arrowLeft" size={13} /> <span className="hidden sm:inline">Voltar ao painel</span>
         </a>
       </Toolbar>
 

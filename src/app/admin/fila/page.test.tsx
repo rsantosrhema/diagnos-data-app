@@ -89,4 +89,13 @@ describe("Fila de relatórios", () => {
     expect(container.innerHTML).not.toContain("uppercase");
     expect(container.innerHTML).not.toContain("shadow-");
   });
+
+  it("o voltar ao painel mostra só a seta no celular e mantém o nome acessível (NAV-04)", async () => {
+    const { default: AdminFilaPage } = await import("./page");
+    render(<AdminFilaPage />);
+    await screen.findByRole("heading", { level: 1, name: "Fila de relatórios" });
+    const back = screen.getByRole("link", { name: "Voltar ao painel" });
+    expect(back.getAttribute("href")).toBe("/admin");
+    expect(back.querySelector("span")?.className).toBe("hidden sm:inline");
+  });
 });

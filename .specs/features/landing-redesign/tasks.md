@@ -1589,8 +1589,8 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58 → T59
 
 **Done when**:
 
-- [ ] Teste: link com nome acessível "Voltar ao painel" e texto em `hidden sm:inline`
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Teste: link com nome acessível "Voltar ao painel" e texto em `hidden sm:inline`
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full
