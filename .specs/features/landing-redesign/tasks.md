@@ -72,6 +72,12 @@ T23 → T24 → T25 → T26 → T27 → T28 → T29 → T30 → T31
 T32 → T33
 ```
 
+### Phase 6: Ajustes do dono e lacunas do Verifier (lane F)
+
+```
+T34 → T35 → T36 → T37 → T38 → T39 → T40 → T41 → T42 → T43 → T44
+```
+
 ---
 
 ## Task Breakdown
@@ -964,5 +970,300 @@ T32 → T33
 **Gate**: build
 
 **Commit**: `docs(specs): AD-035 design system Rhema no Diagnos`
+
+---
+
+### T34: Pílula, painel de lista e estados testáveis no CSS
+
+**Lane**: F
+**What**: Em `globals.css`: `.rd-toolbar-wrap`/`.rd-toolbar` como pílula flutuante (sticky, `rounded-full`, filete ink/12, fundo `sheet` translúcido, desfoque e a sombra do menu da Rhema); nova `.rd-listbox` (painel flutuante, até 15rem, rolagem própria); `.rd-input--chevron` com a mesma seta do select. Em `globals.test.ts`: `.reveal` (16px, 0.6–0.9s), `.rd-option[data-selected]` e contraste ≥ 4.5:1 de cada pílula de status.
+**Where**: `src/app/globals.css`
+**Depends on**: None (fase anterior concluída)
+**Reuses**: Navbar da Rhema
+**Requirement**: NAV-01, SEL-01, SEL-02, PREV-07, WIZ-02, ADM-02
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Testes novos de `.reveal`, `.rd-option[data-selected="true"]` e contraste das pílulas passam
+- [ ] `.rd-listbox` sem `height` fixa e com `max-height: 15rem`
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `style(ui): menu em pílula, painel de lista e chevron dos campos de busca`
+
+---
+
+### T35: Barra em pílula e rodapé sem atribuição
+
+**Lane**: F
+**What**: `Toolbar` usa a pílula; `SiteFooter` sem o link Créditos e sem a linha Localidades (AD-036). Teste LOC-12 do rodapé substituído pela asserção de ausência, porque o requisito foi revogado pelo dono.
+**Where**: `src/app/components/PageShell.tsx`
+**Depends on**: T34
+**Reuses**: -
+**Requirement**: NAV-01, BRAND-04
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: barra com `rounded-full`
+- [ ] Teste: rodapé sem "Créditos" e sem "Localidades"
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(ui): barra em pílula e rodapé sem créditos`
+
+---
+
+### T36: Lista de busca sem corte
+
+**Lane**: F
+**What**: `SearchableCombobox`: lista em `.rd-listbox` (não `rd-input`), seta à direita, cores por papéis.
+**Where**: `src/app/components/SearchableCombobox.tsx`
+**Depends on**: T35
+**Reuses**: -
+**Requirement**: SEL-01, SEL-02, SEL-03
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: listbox aberta não tem `rd-input` e tem `rd-listbox`
+- [ ] Teste: seta presente
+- [ ] Suíte existente verde
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(form): lista de busca sem corte e com seta`
+
+---
+
+### T37: Lista de países sem corte
+
+**Lane**: F
+**What**: `CountrySelect`: mesma correção do T36.
+**Where**: `src/app/components/CountrySelect.tsx`
+**Depends on**: T36
+**Reuses**: -
+**Requirement**: SEL-01, SEL-02, SEL-03
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: listbox aberta tem `rd-listbox` e não `rd-input`
+- [ ] Teste: seta presente
+- [ ] Suíte existente verde
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `fix(form): lista de países sem corte e com seta`
+
+---
+
+### T38: Faixa de indicadores reutilizável
+
+**Lane**: F
+**What**: Extrair a faixa de 4 indicadores do portal para `KpiStrip` (mesmo markup e textos).
+**Where**: `src/components/portal/KpiStrip.tsx`
+**Depends on**: T37
+**Reuses**: `DiagnosticPortal.tsx` (bloco de indicadores)
+**Requirement**: PREV-03
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: 4 rótulos literais e valores calculados (dimensões em risco ≤ 2, maior lacuna, avançadas ≥ 3, desequilíbrio Sim/Não)
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `refactor(portal): faixa de indicadores reutilizável`
+
+---
+
+### T39: Portal usa a faixa de indicadores
+
+**Lane**: F
+**What**: `DiagnosticPortal` passa a renderizar `KpiStrip`.
+**Where**: `src/components/portal/DiagnosticPortal.tsx`
+**Depends on**: T38
+**Reuses**: `KpiStrip`
+**Requirement**: PORT-04
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Suíte existente do portal verde sem mudar asserções
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `refactor(portal): usa KpiStrip no relatório`
+
+---
+
+### T40: Fixture com desequilíbrio
+
+**Lane**: F
+**What**: Adicionar `imbalance` (regra do contrato: diferença > 3 níveis) ao `REPORT_PREVIEW`.
+**Where**: `src/lib/report-preview/fixture.ts`
+**Depends on**: T39
+**Reuses**: -
+**Requirement**: PREV-03
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: `imbalance` igual a `max - min > 3` dos níveis
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(landing): desequilíbrio na fixture da prévia`
+
+---
+
+### T41: Prévia na ordem do relatório
+
+**Lane**: F
+**What**: `ReportPreview` com as 5 seções na ordem do portal, numeradas, divisão clara, índice fixo no desktop, sem texto de posicionamento.
+**Where**: `src/components/landing/ReportPreview.tsx`
+**Depends on**: T40
+**Reuses**: Componentes do portal, `KpiStrip`
+**Requirement**: PREV-01, PREV-02, PREV-03, PREV-04, PREV-05, PREV-06, PREV-07, PREV-10, PREV-11
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: 5 títulos na ordem, números 01–05, 5 etiquetas, ≥ 5 `.reveal`, índice com 5 links para âncoras, ausência do texto de posicionamento, CTA foca `#name`, sem `fetch`
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `feat(landing): prévia do relatório na ordem do portal do cliente`
+
+---
+
+### T42: Landing: ordem, Como funciona e CTA do menu
+
+**Lane**: F
+**What**: `page.tsx`: Como funciona no formato original com estilos novos e antes da prévia; CTA em pílula no menu; placeholder do Cargo com a cor dos demais.
+**Where**: `src/app/page.tsx`
+**Depends on**: T41
+**Reuses**: Layout original de Como funciona
+**Requirement**: HOW-01, HOW-02, HOW-03, NAV-02, SEL-02, HERO-07
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste: `#como-funciona` antes de `#relatorio`
+- [ ] Teste: 01/02/03 e títulos originais
+- [ ] Teste: CTA "Fazer diagnóstico" foca `#name`
+- [ ] Suíte existente da landing verde
+- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+
+**Tests**: unit
+**Gate**: full
+
+**Commit**: `feat(landing): como funciona antes da prévia e CTA no menu`
+
+---
+
+### T43: Aba oculta no campo de algarismos
+
+**Lane**: F
+**What**: Teste: com `document.hidden = true` e `visibilitychange`, `HeroBackdrop` cancela o quadro e não pede outro.
+**Where**: `src/components/motion/HeroBackdrop.test.tsx`
+**Depends on**: T42
+**Reuses**: `canvas-test-env.ts`
+**Requirement**: HERO-09
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste novo passa e falha se `!document.hidden` for removido
+- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+
+**Tests**: unit
+**Gate**: quick
+
+**Commit**: `test(motion): aba oculta pausa o campo de algarismos`
+
+---
+
+### T44: Aba oculta na onda de maturidade
+
+**Lane**: F
+**What**: Mesmo teste do T43 para `MaturityWave`.
+**Where**: `src/components/motion/MaturityWave.test.tsx`
+**Depends on**: T43
+**Reuses**: `canvas-test-env.ts`
+**Requirement**: HERO-09
+
+**Tools**:
+
+- MCP: NONE
+- Skill: NONE
+
+**Done when**:
+
+- [ ] Teste novo passa e falha se `!document.hidden` for removido
+- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+
+**Tests**: unit
+**Gate**: full
+
+**Commit**: `test(motion): aba oculta pausa a onda de maturidade`
 
 ---

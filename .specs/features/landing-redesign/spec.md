@@ -42,6 +42,11 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | Página `/brandkit` | Atualizada para os novos tokens e a logo Diagnos | É a referência visual interna do app. | y |
 | Admin | Recebe tokens, fontes, barra com a logo e botões novos via apelidos `rd-*`; sem mudança de estrutura | "A aplicação toda se converse" sem reescrever telas de operação. | y |
 
+| Atribuição ODbL no rodapé | Removida do rodapé por decisão do dono; a página `/creditos` continua existindo, sem link | Decisão explícita do dono após aviso de que a licença ODbL pede atribuição visível (AD-036 supersede a parte de rodapé da AD-024); risco jurídico registrado como pendência | y |
+| Ordem da prévia | Igual à do relatório do cliente em `/r/[token]`: indicadores e estágio, maturidade por dimensão, respostas por dimensão, concorrentes e referências de mercado, insights | Pedido do dono: a prévia mostra exatamente o que o cliente recebe, na mesma ordem; o texto de posicionamento setorial sai porque o portal não o exibe | y |
+| "Primeira dobra" (HERO-07) | Em 1280×800 o título, o subtítulo e o início do formulário (rótulo e campo "Nome completo") ficam visíveis sem rolar; o botão de envio pode ficar abaixo | O dono pediu para não mexer no formulário; precisão pedida pelo Verifier | y |
+| Menu | Pílula flutuante como a do site da Rhema (`rounded-full`, filete `ink/12`, fundo translúcido com desfoque e a sombra do menu da Rhema), fixa no topo ao rolar; é a exceção de sombra/desfoque, como no site | Pedido do dono; mesmo componente da Rhema | y |
+
 **Open questions:** none - all resolved or logged above.
 
 ---
@@ -59,7 +64,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 1. The `DiagnosLogo` component SHALL render the text "Diagnos" and the text "by Rhema Data" with an accessible name "Diagnos by Rhema Data".
 2. The toolbar of `/`, `/diagnostico`, `/admin`, `/admin/fila`, `/admin/leads/[leadId]` and `/r/[token]` SHALL render `DiagnosLogo` linking to `/`.
 3. The root layout SHALL set the document title to "Diagnos by Rhema Data — Diagnóstico de Maturidade de Dados".
-4. The site footer SHALL render the Rhema Data logo and the text "Diagnos é um produto Rhema Data".
+4. The site footer SHALL render the Rhema Data logo and the text "Diagnos é um produto Rhema Data", and SHALL NOT render the "Créditos" link nor the "Localidades" attribution (decisão do dono, AD-036).
 
 **Independent Test**: Render de cada página mostra a logo com nome acessível "Diagnos by Rhema Data"; teste de componente do `DiagnosLogo`.
 
@@ -100,6 +105,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 4. The `MaturityWave` SHALL draw 10 columns labeled with the dimension names read from `SCREENER_CONTRACT`, never hardcoded.
 5. WHILE `prefers-reduced-motion: reduce` is active the `HeroBackdrop` and `MaturityWave` SHALL draw one static frame and request no animation frame.
 6. WHILE a canvas is outside the viewport or the tab is hidden the canvas SHALL stop its animation loop.
+9. WHEN the tab becomes hidden THEN `HeroBackdrop` and `MaturityWave` SHALL cancel the pending animation frame and request no new one.
 7. The lead form SHALL stay in the first viewport at 1280×800 and SHALL be interactive without waiting for any canvas.
 8. The lead form SHALL keep its current fields, labels, validation and submit behavior unchanged.
 
@@ -109,23 +115,72 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 
 ### P1: Prévia do relatório abaixo da dobra ⭐ MVP
 
-**User Story**: As a lead, I want ver como é o relatório que vou receber e o que cada parte significa so that eu entenda por que o diagnóstico é necessário.
+**User Story**: As a lead, I want ver como é o relatório que vou receber, na mesma ordem em que ele chega, e o que cada parte significa so that eu entenda por que o diagnóstico é necessário.
 
 **Why P1**: É o argumento de conversão pedido pelo dono.
 
 **Acceptance Criteria**:
 
-1. The landing SHALL render a section with `id="relatorio"` titled "O que você recebe" after the hero.
-2. The section SHALL render four blocks in this order: "Maturidade em 10 dimensões", "Insights de melhoria priorizados", "Análise de concorrentes", "Posicionamento no setor".
-3. Each block SHALL render a visual built from the portal components (`RadarSpider` + `MaturityBars`, `InsightsBoard`, `CompetitorsGrid`, stage card) fed by the static fixture, and a "O que isso significa" text of at most 45 words.
-4. Each block SHALL render the tag "Exemplo ilustrativo".
+1. The landing SHALL render a section with `id="relatorio"` titled "O que você recebe" after the "Como funciona" section.
+2. The section SHALL render five report sections in the order of the client report (`/r/[token]`): "Indicadores e estágio", "Maturidade por dimensão", "Respostas por dimensão", "Concorrentes e referências do setor", "Insights de melhoria priorizados".
+3. Each report section SHALL render its number ("01" to "05"), a visual built from the same portal components the client report uses (`KpiStrip` + `StageHero`, `RadarSpider` + `MaturityBars`, `AnswersTable`, `CompetitorsGrid` with direct competitors and market references, `InsightsBoard`) fed by the static fixture, and a "O que isso significa" text of at most 45 words.
+4. Each report section SHALL render the tag "Exemplo ilustrativo".
 5. The preview SHALL make no network request.
 6. The section SHALL end with a call to action "Fazer meu diagnóstico" that moves focus to the first field of the lead form.
-7. WHEN a block enters the viewport THEN the block SHALL animate in once (opacity and 16px rise, 600–900 ms).
-8. WHILE `prefers-reduced-motion: reduce` is active the blocks SHALL render already visible, without animation.
+7. WHEN a report section enters the viewport THEN it SHALL animate in once (opacity and a 16px rise, 600–900 ms), through `Reveal`.
+8. WHILE `prefers-reduced-motion: reduce` is active the report sections SHALL render already visible, without animation.
 9. The toolbar SHALL have a link "O relatório" that scrolls to `#relatorio`.
+10. WHERE the viewport is at least 1024px wide the section SHALL show a sticky index of the five report sections, each linking to its section anchor.
+11. The preview SHALL NOT render the sector-positioning text, which the client report does not show.
 
-**Independent Test**: Teste da landing verifica os quatro títulos, as quatro etiquetas e o CTA; `fetch` espionado sem chamadas ao renderizar a seção.
+**Independent Test**: Teste da prévia verifica os cinco títulos na ordem, os números, as cinco etiquetas, o índice, o CTA e a ausência de rede.
+
+---
+
+### P1: Como funciona antes da prévia ⭐ MVP
+
+**User Story**: As a lead, I want entender os três passos antes de ver o relatório so that eu saiba quanto esforço o diagnóstico pede.
+
+**Why P1**: Pedido do dono; reduz a incerteza antes do argumento do relatório.
+
+**Acceptance Criteria**:
+
+1. The landing SHALL render the section `id="como-funciona"` between the hero and `#relatorio`.
+2. The section SHALL keep the original format: a header line with the title "Como funciona", a 1px rule and the text "Sem custo para começar", followed by one panel with three columns separated by 1px vertical rules.
+3. Each column SHALL render the number ("01", "02", "03") in Poppins 600 at 72px in `--voice-tip`, the step title and its description, with the original texts.
+
+**Independent Test**: Teste da landing verifica a ordem das seções e os três passos.
+
+---
+
+### P1: Campos de seleção do formulário consistentes ⭐ MVP
+
+**User Story**: As a lead, I want que País, Estado, Cidade e Cargo se comportem e pareçam iguais so that o formulário pareça cuidadoso e funcione.
+
+**Why P1**: A lista de País/Estado aparecia cortada em uma linha (a classe `rd-input` com altura fixa de 48px vencia o `max-h-60`).
+
+**Acceptance Criteria**:
+
+1. WHEN a searchable list (País, Estado, Cidade) opens THEN its options SHALL render in a floating panel below the field with up to 15rem of height and its own scroll, and SHALL NOT use the class `rd-input`.
+2. The searchable fields and the Cargo select SHALL render the same chevron icon at the right, the same 48px height and the same placeholder color.
+3. The searchable fields SHALL keep their current keyboard behavior, ARIA roles and selection logic.
+
+**Independent Test**: Testes dos componentes verificam a classe do painel e o ícone; suítes existentes de localização verdes.
+
+---
+
+### P1: Menu em pílula ⭐ MVP
+
+**User Story**: As a lead vindo do rhemadata.com, I want o mesmo menu em pílula do site so that a navegação pareça a mesma empresa.
+
+**Why P1**: Pedido do dono.
+
+**Acceptance Criteria**:
+
+1. The `Toolbar` SHALL render a floating bar with `rounded-full`, a 1px border in `ink` at 12%, translucent `sheet` background and backdrop blur, sticky at the top of the viewport.
+2. WHERE the page is the landing the `Toolbar` SHALL render a pill call to action "Fazer diagnóstico" with the `VoiceMark` that moves focus to the first field of the lead form.
+
+**Independent Test**: Teste do `PageShell` verifica as classes da pílula; teste da landing verifica o CTA.
 
 ---
 
@@ -138,7 +193,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 **Acceptance Criteria**:
 
 1. The `/diagnostico` page SHALL render the progress as 5-bar voice marks or a 1px bar in `--action`, with the text "Etapa X de Y".
-2. The answer options SHALL render as selectable rows with 1px border, radius 0.75rem, and selected state with border in `--action` and background `--color-bg-surface`.
+2. The answer options SHALL render as selectable rows with 1px border, radius 0.75rem, and selected state (`data-selected="true"`) with border in `--action` and background `--color-bg-surface`.
 3. The `/diagnostico` page SHALL keep step order, draft persistence, validation and submission unchanged.
 4. The existing tests in `src/app/diagnostico/page.test.tsx` SHALL pass without changing their assertions about behavior.
 
@@ -172,7 +227,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 **Acceptance Criteria**:
 
 1. The `/admin` and `/admin/fila` pages SHALL render with the new tokens and toolbar and keep all current actions working.
-2. Status pills (`rd-pill--*`) SHALL keep distinct, legible colors with text contrast of at least 4.5:1.
+2. Status pills (`rd-pill--*`, `status-pill--*`) SHALL keep distinct, legible colors with text contrast of at least 4.5:1, checked by a test that computes the ratio of each pair.
 
 **Independent Test**: Capturas do admin; suítes existentes do admin verdes.
 
@@ -227,8 +282,9 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | HERO-06 | P1: Hero — pausa fora da tela | Tasks | In Tasks |
 | HERO-07 | P1: Hero — formulário na primeira dobra | Tasks | In Tasks |
 | HERO-08 | P1: Hero — formulário inalterado | Tasks | In Tasks |
+| HERO-09 | P1: Hero — aba oculta cancela o quadro | Tasks | In Tasks |
 | PREV-01 | P1: Prévia — seção `#relatorio` | Tasks | In Tasks |
-| PREV-02 | P1: Prévia — quatro blocos em ordem | Tasks | In Tasks |
+| PREV-02 | P1: Prévia — cinco seções na ordem do relatório | Tasks | In Tasks |
 | PREV-03 | P1: Prévia — visual real + significado | Tasks | In Tasks |
 | PREV-04 | P1: Prévia — etiqueta "Exemplo ilustrativo" | Tasks | In Tasks |
 | PREV-05 | P1: Prévia — sem rede | Tasks | In Tasks |
@@ -236,6 +292,16 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | PREV-07 | P1: Prévia — entrada animada | Tasks | In Tasks |
 | PREV-08 | P1: Prévia — movimento reduzido | Tasks | In Tasks |
 | PREV-09 | P1: Prévia — link "O relatório" | Tasks | In Tasks |
+| PREV-10 | P1: Prévia — índice fixo | Tasks | In Tasks |
+| PREV-11 | P1: Prévia — sem texto de posicionamento | Tasks | In Tasks |
+| HOW-01 | P1: Como funciona — antes da prévia | Tasks | In Tasks |
+| HOW-02 | P1: Como funciona — formato original | Tasks | In Tasks |
+| HOW-03 | P1: Como funciona — colunas numeradas | Tasks | In Tasks |
+| SEL-01 | P1: Seleção — painel flutuante | Tasks | In Tasks |
+| SEL-02 | P1: Seleção — mesmo visual do Cargo | Tasks | In Tasks |
+| SEL-03 | P1: Seleção — comportamento mantido | Tasks | In Tasks |
+| NAV-01 | P1: Menu — pílula | Tasks | In Tasks |
+| NAV-02 | P1: Menu — CTA da landing | Tasks | In Tasks |
 | WIZ-01 | P1: Wizard — progresso | Tasks | In Tasks |
 | WIZ-02 | P1: Wizard — opções | Tasks | In Tasks |
 | WIZ-03 | P1: Wizard — comportamento inalterado | Tasks | In Tasks |
@@ -247,7 +313,7 @@ O lead chega ao Diagnos pelo botão de diagnóstico do rhemadata.com e encontra 
 | ADM-01 | P2: Admin — tokens e barra | Tasks | In Tasks |
 | ADM-02 | P2: Admin — contraste das pílulas | Tasks | In Tasks |
 
-**Coverage:** 39 total, 39 mapped to tasks (T1–T33), 0 unmapped
+**Coverage:** 50 total, 50 mapped to tasks (T1–T44), 0 unmapped
 
 ---
 
