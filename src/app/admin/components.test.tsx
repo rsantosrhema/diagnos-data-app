@@ -69,7 +69,8 @@ describe("KpiCard", () => {
   });
 });
 
-describe("isLogInfoStep", () => {  it("judge e research_retry são steps informativos", () => {
+describe("isLogInfoStep", () => {
+  it("judge e research_retry são steps informativos", () => {
     expect(isLogInfoStep("research_retry")).toBe(true);
     expect(isLogInfoStep("judge")).toBe(true);
   });
