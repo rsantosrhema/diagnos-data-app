@@ -668,9 +668,9 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Suíte existente verde (inclui ocultação de PII, fontes e próximos passos)
-- [ ] Novo: logo "Diagnos by Rhema Data" presente; nenhum `shadow-`
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Suíte existente verde (inclui ocultação de PII, fontes e próximos passos)
+- [x] Novo: logo "Diagnos by Rhema Data" presente; nenhum `shadow-`
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
 
 **Tests**: unit
 **Gate**: full
