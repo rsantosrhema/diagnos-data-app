@@ -20,6 +20,7 @@ interface SearchableComboboxProps {
   disabled?: boolean;
   loading?: boolean;
   error?: string;
+  describedBy?: string;
   emptyText?: string;
   maxVisible?: number;
   match?: (option: ComboOption, normalizedQuery: string) => number;
@@ -70,6 +71,7 @@ export default function SearchableCombobox({
   disabled,
   loading,
   error,
+  describedBy,
   emptyText,
   maxVisible = DEFAULT_MAX_VISIBLE,
   match = defaultMatch,
@@ -177,6 +179,7 @@ export default function SearchableCombobox({
           aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
           aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
           aria-busy={loading || undefined}
           aria-activedescendant={
             open && activeOption ? `${listId}-${activeIndex}` : undefined

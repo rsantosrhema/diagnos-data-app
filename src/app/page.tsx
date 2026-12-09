@@ -36,7 +36,6 @@ export default function HomePage() {
   const [serverError, setServerError] = useState("");
   const [subdivisoes, setSubdivisoes] = useState<Subdivision[]>([]);
   const [loadingEstado, setLoadingEstado] = useState(true);
-  const [estadoFallback, setEstadoFallback] = useState(false);
   const [estadoErro, setEstadoErro] = useState(false);
   const [estadoAttempt, setEstadoAttempt] = useState(0);
   const [cidades, setCidades] = useState<string[]>([]);
@@ -51,14 +50,12 @@ export default function HomePage() {
     latestStateRequest.current = requestId;
     setLoadingEstado(true);
     setSubdivisoes([]);
-    setEstadoFallback(false);
     setEstadoErro(false);
 
     getSubdivisions(form.pais)
       .then((lista) => {
         if (latestStateRequest.current !== requestId) return;
         setSubdivisoes(lista);
-        setEstadoFallback(lista.length === 0);
       })
       .catch(() => {
         if (latestStateRequest.current !== requestId) return;
@@ -66,7 +63,6 @@ export default function HomePage() {
           setSubdivisoes(
             ESTADOS.map(({ sigla, nome }) => ({ codigo: sigla, nome })),
           );
-          setEstadoFallback(false);
           return;
         }
         // Falha de rede/servidor não é o mesmo que país sem subdivisões: manter o
@@ -142,7 +138,6 @@ export default function HomePage() {
       city: undefined,
     }));
     setSubdivisoes([]);
-    setEstadoFallback(false);
     setEstadoErro(false);
     setLoadingEstado(true);
     setCidades([]);
@@ -195,6 +190,7 @@ export default function HomePage() {
         state: form.state || undefined,
         stateName: stateName || undefined,
         cityManual: cityManual || undefined,
+        estadoIndisponivel: estadoErro || undefined,
       });
       try {
         const lead: StoredLead = {
@@ -324,13 +320,14 @@ export default function HomePage() {
                     placeholder="Selecione o estado"
                     loading={loadingEstado}
                     disabled={loadingEstado}
-                    error={errors.state}
+                    error={errors.state || (estadoErro ? "Estados indisponíveis" : undefined)}
+                    describedBy={estadoErro ? "state-error" : undefined}
                     emptyText={
                       estadoErro ? "Estados indisponíveis" : "Nenhum estado encontrado"
                     }
                   />
                   {estadoErro && (
-                    <p className="mt-1 text-xs text-[#b23a34]">
+                    <p id="state-error" role="alert" className="mt-1 text-xs text-[#b23a34]">
                       Não foi possível carregar os estados.{" "}
                       <button
                         type="button"

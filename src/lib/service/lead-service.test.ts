@@ -572,6 +572,44 @@ describe("LeadService validação de localidade (LOC-20..23)", () => {
     );
   });
 
+  it("aceita lead estrangeiro sem estado quando o cliente sinaliza estadoIndisponivel", async () => {
+    const { create, service } = serviceWith(localidades());
+
+    await service.createLead({
+      ...arBase(),
+      state: null,
+      estadoIndisponivel: true,
+    });
+
+    expect(create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        city: "La Plata",
+        state: null,
+        stateName: null,
+        pais: "AR",
+      }),
+    );
+  });
+
+  it("rejeita estadoIndisponivel no Brasil com 400", async () => {
+    const brSubs: Subdivision[] = [{ codigo: "SP", nome: "São Paulo" }];
+    const { create, service } = serviceWith(
+      localidades({ listSubdivisions: vi.fn().mockResolvedValue(brSubs) }),
+    );
+
+    await expect(
+      service.createLead({
+        ...arBase("BR"),
+        state: null,
+        estadoIndisponivel: true,
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      message: "Informe o estado",
+    });
+    expect(create).not.toHaveBeenCalled();
+  });
+
   it("grava o nome canônico da subdivisão ignorando o stateName do cliente", async () => {
     const { create, service } = serviceWith(localidades());
 

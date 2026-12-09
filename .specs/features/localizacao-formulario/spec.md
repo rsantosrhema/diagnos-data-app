@@ -9,7 +9,7 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 - [ ] País com bandeira (SVG) e ~250 países; Estado/província para todos os países que tenham subdivisões; Cidade pesquisável dependente de país + estado.
 - [ ] País e Estado na mesma linha em telas ≥ 768 px; Cidade na linha de baixo.
 - [ ] Estado (código + nome) gravado no lead e no `agent_payload` para qualquer país e usado nas queries e na identidade.
-- [ ] Dataset de cidades nunca no bundle do cliente; atribuição ODbL visível.
+- [ ] Dataset de cidades nunca no bundle do cliente; atribuição ODbL visível nas páginas internas e em `/creditos` (landing sem atribuição, a pedido do dono em 2026-12-09).
 
 ## Out of Scope
 
@@ -63,6 +63,7 @@ Na landing (`src/app/page.tsx`) o lead escolhe País entre 76 opções; Estado s
 5. WHEN o estado é escolhido THEN the page SHALL buscar as cidades (`?uf=` para BR; `?pais=&estado=` para os demais) e mostrar "Cidade" como combobox pesquisável com no máximo 50 opções visíveis por vez.
 6. WHEN o país muda THEN the page SHALL limpar estado e cidade; WHEN o estado muda THEN SHALL limpar a cidade.
 7. IF a lista de estados volta vazia THEN the page SHALL esconder o campo de estado e mostrar a cidade como texto livre.
+7a. IF a requisição de subdivisões falha THEN the page SHALL manter o campo de estado visível, exibir aviso com ação de tentar novamente e, ao enviar, sinalizar `estadoIndisponivel: true` para que o servidor aceite o lead estrangeiro sem estado.
 8. IF a lista de cidades falha ou volta vazia THEN the page SHALL mostrar a cidade como texto livre (comportamento `cityFallback` atual).
 9. WHERE o país não é BR the page SHALL oferecer o link "Minha cidade não está na lista", que troca para texto livre e envia `cityManual: true`.
 10. WHILE a largura é ≥ 768 px the page SHALL mostrar País e Estado lado a lado na mesma linha e Cidade em largura total na linha seguinte; abaixo disso, empilhados.

@@ -58,6 +58,7 @@ export interface LeadInput {
   state?: string;
   stateName?: string;
   cityManual?: true;
+  estadoIndisponivel?: true;
 }
 
 export async function submitLead(

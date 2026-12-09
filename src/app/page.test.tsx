@@ -443,6 +443,42 @@ describe("HomePage - país do lead", () => {
     expect(await screen.findByRole("option", { name: "B — Buenos Aires" })).toBeTruthy();
   });
 
+  it("envia estadoIndisponivel quando o estado não carregou e conclui o cadastro", async () => {
+    const localidades = await import("@/lib/api/localidades-client");
+    vi.mocked(localidades.getSubdivisions).mockImplementation(async (pais: string) => {
+      if (pais === "AR") throw new Error("Serviço de localidades indisponível");
+      return SUBDIVISOES[pais] ?? [];
+    });
+    const api = await import("@/lib/api/client");
+
+    renderPage();
+    await screen.findByLabelText("Estado / província");
+    chooseCountry("arge", "Argentina");
+    await screen.findByText(/Não foi possível carregar os estados/);
+
+    fillBaseForm();
+    fireEvent.change(screen.getByLabelText("Cidade"), {
+      target: { value: "La Plata" },
+    });
+    submitForm();
+
+    await waitFor(() => expect(api.submitLead).toHaveBeenCalled());
+    expect(api.submitLead).toHaveBeenCalledWith(
+      expect.objectContaining({
+        estadoIndisponivel: true,
+        state: undefined,
+        city: "La Plata",
+      }),
+    );
+  });
+
+  it("não renderiza atribuição de localidades no rodapé da landing", async () => {
+    renderPage();
+
+    expect(screen.queryByRole("link", { name: /créditos/i })).toBeNull();
+    expect(screen.queryByText(/ODbL/)).toBeNull();
+  });
+
   it("voltar para Brasil mostra o Estado de novo com a Cidade vazia", async () => {
     renderPage();
 

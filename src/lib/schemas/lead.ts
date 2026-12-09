@@ -44,6 +44,7 @@ export const leadSchema = z
     state: stateSchema.optional(),
     stateName: stateNameSchema.optional(),
     cityManual: z.literal(true).optional(),
+    estadoIndisponivel: z.literal(true).optional(),
     city: citySchema,
     website: z.string().optional(), // honeypot
   })
