@@ -1,4 +1,4 @@
-import { INDEX_LABEL, formatScore } from "@/lib/maturity/methodology";
+import { PORTAL_INDEX_LABEL, formatScore } from "@/lib/maturity/methodology";
 
 interface StageHeroProps {
   stage: {
@@ -24,11 +24,11 @@ export function StageHero({ stage, score }: StageHeroProps) {
       aria-label="Estágio de maturidade"
     >
       <p className="font-poppins text-sm font-medium text-ink/70">
-        {INDEX_LABEL}
+        {PORTAL_INDEX_LABEL}
       </p>
       <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
         <h2 className="font-poppins text-4xl md:text-5xl">
-          <span className="wave-text" style={{ color: stage.cor }}>
+          <span style={{ color: stage.cor }}>
             {stage.rotulo}
           </span>
         </h2>

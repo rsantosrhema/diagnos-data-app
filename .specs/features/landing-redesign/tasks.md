@@ -1316,9 +1316,9 @@ T45 → T46 → T47 → T48 → T49 → T50
 
 **Done when**:
 
-- [ ] Teste: faixa sem `.wave-text`, com a cor do estágio
-- [ ] Teste: rótulo "Índice de Maturidade Rhema"
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: faixa sem `.wave-text`, com a cor do estágio
+- [x] Teste: rótulo "Índice de Maturidade Rhema"
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
