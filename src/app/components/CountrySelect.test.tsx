@@ -222,3 +222,15 @@ describe("CountrySelect - visual (SEL-01, SEL-02)", () => {
     expect(input.classList.contains("rd-input--chevron")).toBe(true);
   });
 });
+
+describe("CountrySelect - bandeira com a lista aberta", () => {
+  it("esconde a bandeira enquanto a lista está aberta, como o campo de Estado", () => {
+    const { input } = renderSelect({ value: "BR" });
+    expect(input.parentElement?.querySelector('img[src$="/br.svg"]')).not.toBeNull();
+    fireEvent.focus(input);
+    const flagsOutsideList = Array.from(input.parentElement?.querySelectorAll("img") ?? []).filter(
+      (img) => !img.closest('[role="listbox"]'),
+    );
+    expect(flagsOutsideList).toHaveLength(0);
+  });
+});

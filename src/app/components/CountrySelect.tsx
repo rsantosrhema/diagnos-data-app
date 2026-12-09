@@ -107,7 +107,7 @@ export default function CountrySelect({
         País
       </label>
       <div className="relative">
-        {value && (
+        {value && !open && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={`/flags/4x3/${value.toLowerCase()}.svg`}
@@ -124,7 +124,7 @@ export default function CountrySelect({
           type="text"
           role="combobox"
           autoComplete="off"
-          className={`rd-input rd-input--chevron ${value ? "pl-9" : ""} ${error ? "error" : ""}`}
+          className={`rd-input rd-input--chevron ${value && !open ? "pl-9" : ""} ${error ? "error" : ""}`}
           aria-expanded={open}
           aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
