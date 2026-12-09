@@ -274,10 +274,11 @@ export default function HomePage() {
         <button
           type="button"
           onClick={focusLeadForm}
-          className="inline-flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-full bg-action px-4 font-poppins text-sm font-semibold tracking-[-0.032em] text-on-action transition-colors hover:bg-action-hover lg:h-11 lg:px-5"
+          aria-label="Fazer diagnóstico"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-action font-poppins text-sm font-semibold tracking-[-0.032em] text-on-action transition-colors hover:bg-action-hover sm:w-auto sm:px-4 lg:h-11 lg:px-5"
         >
           <VoiceMark className="h-3.5 gap-[3px] [&>span]:w-[3px] [&>span]:bg-on-action" />
-          Fazer diagnóstico
+          <span className="hidden sm:inline">Fazer diagnóstico</span>
         </button>
       </Toolbar>
 

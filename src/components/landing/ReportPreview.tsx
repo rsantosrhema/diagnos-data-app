@@ -86,7 +86,7 @@ function sectionVisual(index: number): ReactNode {
       );
     case 2:
       return (
-        <div className="max-h-[30rem] overflow-hidden [mask-image:linear-gradient(to_bottom,black_75%,transparent)]">
+        <div className="max-h-[30rem] overflow-y-hidden overflow-x-auto [mask-image:linear-gradient(to_bottom,black_75%,transparent)]">
           <AnswersTable dimensions={data.dimensions} />
         </div>
       );
@@ -146,7 +146,7 @@ export function ReportPreview() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-14">
+        <div className="mt-14 grid grid-cols-[minmax(0,1fr)] gap-12 lg:mt-20 lg:grid-cols-12 lg:gap-14">
           <nav aria-label="Seções do relatório" className="hidden lg:col-span-3 lg:block">
             <div className="sticky top-32">
               <p className="font-poppins text-sm font-medium tracking-[-0.032em] text-ink/70">Sumário do relatório</p>
@@ -171,7 +171,7 @@ export function ReportPreview() {
             </div>
           </nav>
 
-          <div className="flex flex-col lg:col-span-9">
+          <div className="flex min-w-0 flex-col lg:col-span-9">
             {PREVIEW_SECTIONS.map((section, index) => (
               <Reveal
                 key={section.id}
@@ -179,7 +179,7 @@ export function ReportPreview() {
                 className={`scroll-mt-32 ${index > 0 ? "mt-16 border-t border-ink/15 pt-12 lg:mt-20 lg:pt-16" : ""}`}
               >
                 <div id={section.id} aria-labelledby={`${section.id}-titulo`} className="scroll-mt-32">
-                  <div className="grid gap-4 md:grid-cols-[auto_minmax(0,1fr)] md:gap-8">
+                  <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[auto_minmax(0,1fr)] md:gap-8">
                     <p className="font-poppins text-5xl font-semibold leading-none tracking-[-0.032em] text-[color:var(--voice-tip)]">
                       {String(index + 1).padStart(2, "0")}
                     </p>
