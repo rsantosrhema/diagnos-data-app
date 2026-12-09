@@ -112,6 +112,18 @@ describe("lista dos campos de busca (SEL-01)", () => {
   });
 });
 
+describe("seta dos campos de busca (SEL-02)", () => {
+  it("é a mesma imagem e posição da seta do select nativo", () => {
+    const image = (block: string) => block.match(/background-image:\s*(url\("[^"]+"\))/)?.[1];
+    const position = (block: string) => block.match(/background-position:\s*([^;]+);/)?.[1];
+    const chevron = rule(".rd-input--chevron");
+    const select = rule("select.rd-input");
+    expect(image(chevron)).toBeDefined();
+    expect(image(chevron)).toBe(image(select));
+    expect(position(chevron)).toBe(position(select));
+  });
+});
+
 describe("menu em pílula (NAV-01)", () => {
   it("é arredondado, com filete ink/12, fundo translúcido e desfoque", () => {
     const bar = rule(".rd-toolbar");
@@ -136,8 +148,10 @@ describe("contraste das pílulas de status (ADM-02)", () => {
 
   const pills = [...css.matchAll(/\.(rd-pill--[a-z]+|status-pill--[a-z]+)\s*\{\s*background:\s*(#[0-9A-Fa-f]{6});\s*color:\s*(#[0-9A-Fa-f]{6});/g)];
 
-  it("encontra as pílulas com cor literal", () => {
-    expect(pills.length).toBeGreaterThanOrEqual(8);
+  it("encontra as 10 pílulas (5 rd-pill, 5 status-pill) com cor literal", () => {
+    expect(pills.map((m) => m[1]).sort()).toEqual(
+      ["rd-pill--amber", "rd-pill--blue", "rd-pill--gray", "rd-pill--ok", "rd-pill--risk", "status-pill--amber", "status-pill--blue", "status-pill--gray", "status-pill--green", "status-pill--red"],
+    );
   });
 
   it.each(pills.map((m) => [m[1], m[2], m[3]]))("%s tem contraste de pelo menos 4.5:1", (_name, bg, fg) => {

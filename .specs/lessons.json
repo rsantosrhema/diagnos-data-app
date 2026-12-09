@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 22,
+  "next_id": 27,
   "lessons": [
     {
       "id": "L-002",
@@ -364,6 +364,96 @@
       ],
       "created": "2026-12-09T14:26:06Z",
       "last_seen": "2026-12-09T14:26:06Z"
+    },
+    {
+      "id": "L-022",
+      "key": "surviving_mutant::when a css rule keys on a data attribute also assert the component sets that attribute with the exact value",
+      "text": "When a CSS rule keys on a data attribute, also assert the component sets that attribute with the exact value",
+      "signal": "surviving_mutant",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M12 diagnostico/page.tsx:434 (WIZ-02) (ui)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-023",
+      "key": "surviving_mutant::assert that each section holds its own visual scoped with within not just that all visuals exist somewhere on the page",
+      "text": "Assert that each section holds its own visual (scoped with within), not just that all visuals exist somewhere on the page",
+      "signal": "surviving_mutant",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M02 ReportPreview.tsx:70 (PREV-03) (ui)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-024",
+      "key": "surviving_mutant::when an ac pins a format size color token separator assert those literals in a test or the ac has no guard",
+      "text": "When an AC pins a format (size, color token, separator), assert those literals in a test or the AC has no guard",
+      "signal": "surviving_mutant",
+      "scope": "ui",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M21 page.tsx:49 (HOW-02/03) (ui)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-025",
+      "key": "surviving_mutant::a table driven contrast test must fail when it finds fewer pairs than the stylesheet defines so unmatched variants cannot slip out",
+      "text": "A table-driven contrast test must fail when it finds fewer pairs than the stylesheet defines, so unmatched variants cannot slip out",
+      "signal": "surviving_mutant",
+      "scope": "css",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M23 globals.test.ts:137 (ADM-02) (css)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
+    },
+    {
+      "id": "L-026",
+      "key": "ac_gap::open and inspect each evidence image against its readme caption a capture that does not show the claimed state is no evidence",
+      "text": "Open and inspect each evidence image against its README caption; a capture that does not show the claimed state is no evidence",
+      "signal": "ac_gap",
+      "scope": "evidence",
+      "status": "candidate",
+      "features": [
+        "landing-redesign"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "evidence/landing-1280-lista-pais.png (SEL-01) (evidence)"
+      ],
+      "created": "2026-12-09T14:41:52Z",
+      "last_seen": "2026-12-09T14:41:52Z"
     }
   ]
 }

@@ -292,6 +292,26 @@ describe("DiagnosticoPage", () => {
     expect(wave?.textContent).toBe("enviado");
   });
 
+  it("marca só a opção escolhida com data-selected (WIZ-02)", async () => {
+    render(React.createElement(DiagnosticoPage));
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+    selectDropdownOption("segmento", 0);
+    selectDropdownOption("pessoas", 0);
+    selectDropdownOption("faturamento", 0);
+    fillBusinessFields();
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+    });
+    const options = () => Array.from(document.querySelectorAll<HTMLButtonElement>("button.rd-option"));
+    expect(options().length).toBe(5);
+    expect(options().every((o) => o.getAttribute("data-selected") === "false")).toBe(true);
+    fireEvent.click(options()[2]);
+    expect(options().map((o) => o.getAttribute("data-selected"))).toEqual(["false", "false", "true", "false", "false"]);
+  });
+
   it("botão anterior desabilitado no primeiro step", () => {
     render(React.createElement(DiagnosticoPage));
     const prevBtn = screen.getByText(/anterior/i);

@@ -456,7 +456,7 @@
   .rd-pill--blue { background: #EFEAF7; color: #4A2C7D; }
   .rd-pill--amber { background: #FAF1DF; color: #7A4F06; }
   .rd-pill--risk { background: #FBEAE8; color: #9F2F2D; }
-  .rd-pill--gray { background: color-mix(in srgb, var(--ink) 7%, transparent); color: #4D4D4D; }
+  .rd-pill--gray { background: #EAE9EE; color: #4D4D4D; }
 
   .rd-th {
     text-align: left;
@@ -576,7 +576,7 @@
   .status-pill--blue { background: #EFEAF7; color: #4A2C7D; }
   .status-pill--green { background: #E6F2EC; color: #1E5E40; }
   .status-pill--red { background: #FBEAE8; color: #9F2F2D; }
-  .status-pill--gray { background: color-mix(in srgb, var(--ink) 7%, transparent); color: #4D4D4D; }
+  .status-pill--gray { background: #EAE9EE; color: #4D4D4D; }
 
   .hairline {
     border: 1px solid var(--hairline);

@@ -134,6 +134,36 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: PREC-1 HERO-07 (spec)
 - last seen: 2026-12-09T14:26:06Z
 
+### L-022 - When a CSS rule keys on a data attribute, also assert the component sets that attribute with the exact value
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: landing-redesign
+- evidence: M12 diagnostico/page.tsx:434 (WIZ-02) (ui)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-023 - Assert that each section holds its own visual (scoped with within), not just that all visuals exist somewhere on the page
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: landing-redesign
+- evidence: M02 ReportPreview.tsx:70 (PREV-03) (ui)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-024 - When an AC pins a format (size, color token, separator), assert those literals in a test or the AC has no guard
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `ui` · harmful: 0
+- features: landing-redesign
+- evidence: M21 page.tsx:49 (HOW-02/03) (ui)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-025 - A table-driven contrast test must fail when it finds fewer pairs than the stylesheet defines, so unmatched variants cannot slip out
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `css` · harmful: 0
+- features: landing-redesign
+- evidence: M23 globals.test.ts:137 (ADM-02) (css)
+- last seen: 2026-12-09T14:41:52Z
+
+### L-026 - Open and inspect each evidence image against its README caption; a capture that does not show the claimed state is no evidence
+- signal: `ac_gap` · recurrence: 1 feature(s) · scope: `evidence` · harmful: 0
+- features: landing-redesign
+- evidence: evidence/landing-1280-lista-pais.png (SEL-01) (evidence)
+- last seen: 2026-12-09T14:41:52Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

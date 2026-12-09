@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { REPORT_PREVIEW } from "@/lib/report-preview/fixture";
 import { PREVIEW_SECTIONS, ReportPreview } from "./ReportPreview";
@@ -50,14 +50,19 @@ describe("ReportPreview", () => {
     }
   });
 
-  it("usa os mesmos componentes do relatório com os dados fictícios (PREV-03)", () => {
+  it("cada seção mostra o componente do relatório correspondente (PREV-03)", () => {
     renderPreview();
-    expect(screen.getByText("Dimensões em risco")).toBeTruthy();
-    expect(screen.getAllByText("Estruturado").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Qualidade de Dados").length).toBeGreaterThan(0);
-    expect(screen.getByText("Concorrente A")).toBeTruthy();
-    expect(screen.getByText("Referência do setor")).toBeTruthy();
-    expect(screen.getByText("Um número só para o faturamento")).toBeTruthy();
+    const section = (id: string) => within(document.getElementById(id)!);
+    expect(section("relatorio-indicadores").getByText("Dimensões em risco")).toBeTruthy();
+    expect(section("relatorio-indicadores").getByRole("region", { name: "Estágio de maturidade" })).toBeTruthy();
+    expect(section("relatorio-maturidade").getByRole("img", { name: "Radar de maturidade por dimensão" })).toBeTruthy();
+    expect(section("relatorio-maturidade").getAllByRole("meter")).toHaveLength(10);
+    expect(section("relatorio-respostas").getByText("Respostas do diagnóstico")).toBeTruthy();
+    expect(section("relatorio-concorrentes").getByText("Concorrente A")).toBeTruthy();
+    expect(section("relatorio-concorrentes").getByText("Referência do setor")).toBeTruthy();
+    expect(section("relatorio-insights").getByText("Um número só para o faturamento")).toBeTruthy();
+    expect(section("relatorio-concorrentes").queryByText("Um número só para o faturamento")).toBeNull();
+    expect(section("relatorio-insights").queryByText("Concorrente A")).toBeNull();
   });
 
   it("marca as cinco seções como Exemplo ilustrativo (PREV-04)", () => {

@@ -635,8 +635,10 @@ describe("HomePage - hero Diagnos", () => {
 describe("HomePage - ordem e menu", () => {
   it("Como funciona vem antes de O que você recebe (HOW-01)", () => {
     renderPage();
+    const hero = screen.getByRole("heading", { level: 1 });
     const how = document.getElementById("como-funciona")!;
     const report = document.getElementById("relatorio")!;
+    expect(hero.compareDocumentPosition(how) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(how.compareDocumentPosition(report) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -652,11 +654,23 @@ describe("HomePage - ordem e menu", () => {
       "Responda o questionário",
       "Receba o relatório",
     ]);
+    for (const li of steps) {
+      const number = li.querySelector("p")!;
+      expect(number.className).toContain("text-[72px]");
+      expect(number.className).toContain("var(--voice-tip)");
+    }
+    expect(steps[0].className).not.toContain("md:border-l");
+    expect(steps[1].className).toContain("md:border-l");
+    expect(steps[2].className).toContain("md:border-l");
+    expect(how.querySelector("span.h-px")).not.toBeNull();
   });
 
   it("o botão Fazer diagnóstico do menu leva o foco ao primeiro campo (NAV-02)", () => {
     renderPage();
-    fireEvent.click(screen.getByRole("button", { name: "Fazer diagnóstico" }));
+    const cta = screen.getByRole("button", { name: "Fazer diagnóstico" });
+    expect(cta.className).toContain("rounded-full");
+    expect(cta.querySelector(".voice-mark")).not.toBeNull();
+    fireEvent.click(cta);
     expect(document.activeElement).toBe(screen.getByLabelText("Nome completo"));
   });
 });
