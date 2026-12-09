@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { PageShell, Toolbar, SiteFooter, Icon } from "./components/PageShell";
 import { HeroBackdrop } from "@/components/motion/HeroBackdrop";
 import { VoiceMark } from "@/components/motion/VoiceMark";
@@ -17,6 +16,12 @@ import { LEAD_STORAGE_KEY, type StoredLead } from "@/lib/lead-storage";
 import CountrySelect from "./components/CountrySelect";
 import SearchableCombobox from "./components/SearchableCombobox";
 import type { PaisCode } from "@/lib/geo/countries";
+
+const NAV_LINKS = [
+  { href: "#como-funciona", label: "Como funciona" },
+  { href: "#relatorio", label: "O relatório" },
+  { href: "/admin", label: "Painel gerencial" },
+];
 
 const HERO_DIMENSIONS = SCREENER_CONTRACT.dimensoes.map((d) => ({ id: d.id, nome: d.nome }));
 
@@ -267,10 +272,7 @@ export default function HomePage() {
 
   return (
     <PageShell>
-      <Toolbar>
-        <a href="#como-funciona" className="rd-link hidden lg:inline">Como funciona</a>
-        <a href="#relatorio" className="rd-link hidden sm:inline">O relatório</a>
-        <Link href="/admin" className="rd-link hidden lg:inline">Painel gerencial</Link>
+      <Toolbar links={NAV_LINKS}>
         <button
           type="button"
           onClick={focusLeadForm}

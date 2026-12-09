@@ -674,3 +674,33 @@ describe("HomePage - ordem e menu", () => {
     expect(document.activeElement).toBe(screen.getByLabelText("Nome completo"));
   });
 });
+
+describe("HomePage - menu e onda", () => {
+  it("passa Como funciona, O relatório e Painel gerencial ao menu, inclusive no hambúrguer (NAV-03)", () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "Abrir menu" }));
+    const panel = screen.getByRole("navigation", { name: "Menu" });
+    expect(Array.from(panel.querySelectorAll("a")).map((a) => [a.textContent, a.getAttribute("href")])).toEqual([
+      ["Como funciona", "#como-funciona"],
+      ["O relatório", "#relatorio"],
+      ["Painel gerencial", "/admin"],
+    ]);
+  });
+
+  it("a onda do hero recebe as 10 dimensões do contrato (HERO-04)", async () => {
+    const { installCanvasEnv, resetCanvasEnv } = await import("@/components/motion/canvas-test-env");
+    const { SCREENER_CONTRACT } = await import("@/lib/screener/contract");
+    const { shortDimensionLabel } = await import("@/components/motion/MaturityWave");
+    const env = installCanvasEnv({ reduce: true, width: 1400, height: 300 });
+    Object.defineProperty(window, "innerWidth", { value: 1600, configurable: true });
+    try {
+      renderPage();
+      const drawn = env.ctx!.fillText.mock.calls.map((call) => String(call[0]));
+      for (const dim of SCREENER_CONTRACT.dimensoes) {
+        expect(drawn).toContain(shortDimensionLabel(dim.nome));
+      }
+    } finally {
+      resetCanvasEnv();
+    }
+  });
+});

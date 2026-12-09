@@ -1536,8 +1536,8 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58 → T59
 
 **Done when**:
 
-- [ ] Suíte da landing verde; link O relatório continua com `href=#relatorio`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Suíte da landing verde; link O relatório continua com `href=#relatorio`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
