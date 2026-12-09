@@ -616,8 +616,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Novo `AnalysisPlaceholder.test.tsx`: renderiza e não tem `shadow-`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Novo `AnalysisPlaceholder.test.tsx`: renderiza e não tem `shadow-`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
