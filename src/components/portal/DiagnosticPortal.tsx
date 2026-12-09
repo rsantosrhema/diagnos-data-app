@@ -84,6 +84,7 @@ export function DiagnosticPortal({
   onReprocess,
 }: DiagnosticPortalProps) {
   const [highlightIds, setHighlightIds] = useState<string[] | null>(null);
+  const [showSources, setShowSources] = useState(false);
   const isManager = mode === "manager";
   const location = data ? formatLocationLabel(data.lead) : null;
 
@@ -103,8 +104,8 @@ export function DiagnosticPortal({
           </span>
         )}
         {isManager && (
-          <Link href="/admin" className="rd-link flex items-center gap-2">
-            <Icon name="arrowLeft" size={13} /> Voltar ao painel
+          <Link href="/admin" aria-label="Voltar ao painel" className="rd-link flex items-center gap-2">
+            <Icon name="arrowLeft" size={13} /> <span className="hidden sm:inline">Voltar ao painel</span>
           </Link>
         )}
       </Toolbar>
@@ -214,10 +215,23 @@ export function DiagnosticPortal({
                     aria-label="Fontes"
                     className="border-t border-ink/15 pt-10"
                   >
-                    <h2 className="rd-h mb-4 text-xl">
-                      Fontes
-                    </h2>
-                    <SourcesList sources={data.sources} />
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <h2 className="rd-h text-xl">Fontes</h2>
+                      <button
+                        type="button"
+                        aria-expanded={showSources}
+                        aria-controls="portal-fontes"
+                        onClick={() => setShowSources((value) => !value)}
+                        className="rd-btn-ghost"
+                      >
+                        {showSources ? "Esconder fontes" : `Mostrar fontes (${data.sources.length})`}
+                      </button>
+                    </div>
+                    {showSources && (
+                      <div id="portal-fontes" className="mt-4">
+                        <SourcesList sources={data.sources} />
+                      </div>
+                    )}
                   </section>
                 )}
               </>

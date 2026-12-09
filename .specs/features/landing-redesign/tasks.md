@@ -1562,9 +1562,9 @@ T51 → T52 → T53 → T54 → T55 → T56 → T57 → T58 → T59
 
 **Done when**:
 
-- [ ] Teste: fontes ocultas até clicar, rótulo alterna, `aria-expanded`
-- [ ] Teste: link voltar com nome acessível "Voltar ao painel"
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: fontes ocultas até clicar, rótulo alterna, `aria-expanded`
+- [x] Teste: link voltar com nome acessível "Voltar ao painel"
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

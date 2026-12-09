@@ -104,6 +104,8 @@ describe("DiagnosticPortal", () => {
     expect(screen.getByText("Respostas do diagnóstico")).toBeTruthy();
     expect(screen.getByText("Concorrente A")).toBeTruthy();
     expect(screen.getByText("Governança sem dono")).toBeTruthy();
+    // PORT-07: no modo gerente as fontes começam recolhidas
+    fireEvent.click(screen.getByRole("button", { name: "Mostrar fontes (1)" }));
     expect(screen.getByText("Relatório setorial")).toBeTruthy();
   });
 
@@ -448,5 +450,27 @@ describe("DiagnosticPortal", () => {
     expect(text.match(/DAMA-DMBOK/g)).toHaveLength(1);
     const note = screen.getByText(METHOD_NOTE);
     expect(note.textContent).toContain("DAMA-DMBOK");
+  });
+
+  it("no modo gerente as fontes começam recolhidas e o botão alterna (PORT-07)", () => {
+    render(<DiagnosticPortal data={portalData()} mode="manager" />);
+    expect(screen.getByRole("region", { name: "Fontes" })).toBeTruthy();
+    expect(screen.queryByText("Relatório setorial")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "Mostrar fontes (1)" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(screen.getByText("Relatório setorial")).toBeTruthy();
+    const hide = screen.getByRole("button", { name: "Esconder fontes" });
+    expect(hide.getAttribute("aria-expanded")).toBe("true");
+    expect(hide.getAttribute("aria-controls")).toBe("portal-fontes");
+    fireEvent.click(hide);
+    expect(screen.queryByText("Relatório setorial")).toBeNull();
+  });
+
+  it("o voltar ao painel mostra só a seta no celular e mantém o nome acessível (NAV-04)", () => {
+    render(<DiagnosticPortal data={portalData()} mode="manager" />);
+    const back = screen.getByRole("link", { name: "Voltar ao painel" });
+    expect(back.getAttribute("href")).toBe("/admin");
+    expect(back.querySelector("span")?.className).toBe("hidden sm:inline");
   });
 });
