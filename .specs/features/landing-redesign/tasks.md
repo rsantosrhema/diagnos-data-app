@@ -255,10 +255,10 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste com `IntersectionObserver` mockado: sem classe antes, `is-visible` após interseção e continua após sair
-- [ ] Com `matchMedia` reduzido: `is-visible` no primeiro render
-- [ ] Sem `IntersectionObserver`: `is-visible` no primeiro render
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste com `IntersectionObserver` mockado: sem classe antes, `is-visible` após interseção e continua após sair
+- [x] Com `matchMedia` reduzido: `is-visible` no primeiro render
+- [x] Sem `IntersectionObserver`: `is-visible` no primeiro render
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
