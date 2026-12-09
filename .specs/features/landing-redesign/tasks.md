@@ -229,8 +229,8 @@ T32 → T33
 
 **Done when**:
 
-- [ ] Teste: 5 `span` com `--bar` 0–4 e `aria-hidden="true"`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] Teste: 5 `span` com `--bar` 0–4 e `aria-hidden="true"`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
