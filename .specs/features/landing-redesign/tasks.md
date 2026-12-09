@@ -119,10 +119,10 @@ T32 → T33
 
 **Done when**:
 
-- [ ] `src/app/globals.test.ts` asserta os 7 hex de DS-01 e as 5 variáveis de papel
-- [ ] `.rd-btn` com `border-radius: 0.75rem`, `font-weight: 600` e sem `box-shadow`; `.rd-card` com filete e sem `box-shadow`
-- [ ] `h1`–`h4` com `letter-spacing: -0.032em`; `:focus-visible` com `outline: 2px solid var(--accent)` e `outline-offset: 3px`
-- [ ] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
+- [x] `src/app/globals.test.ts` asserta os 7 hex de DS-01 e as 5 variáveis de papel
+- [x] `.rd-btn` com `border-radius: 0.75rem`, `font-weight: 600` e sem `box-shadow`; `.rd-card` com filete e sem `box-shadow`
+- [x] `h1`–`h4` com `letter-spacing: -0.032em`; `:focus-visible` com `outline: 2px solid var(--accent)` e `outline-offset: 3px`
+- [x] Gate check passes: `npx vitest run <teste da task> && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
