@@ -28,7 +28,7 @@ docker compose -f docker-compose.analytics.yml up -d
 ```
 
 - Umami: `http://localhost:3010`. Postgres do Umami: sem porta publicada, volume nomeado `umami-db-data`.
-- O serviço `umami` tem `mem_limit: 400m`.
+- O serviço `umami` tem `mem_limit: 400m` e `DISABLE_BOT_CHECK: "true"`. O filtro de bots padrão do Umami casa `server` no `User-Agent`; como o emissor do servidor envia `User-Agent: DiagnosServer/1.0` (ANL-17), sem essa variável os eventos do servidor são descartados. `/api/send` é público por desenho (spam aceito; `data-domains` limita o tracker legítimo).
 - Acompanhe a subida (as migrations rodam sozinhas, na mesma sessão do shell):
 
 ```bash
@@ -52,11 +52,12 @@ Crie um Postgres exclusivo do Umami e um serviço Umami (pode partir do `docker-
 | --- | --- |
 | `APP_SECRET` | Segredo de 32+ caracteres aleatórios (`openssl rand -hex 32`). Obrigatório na 3.5; assina as sessões de login. Trocar o valor desloga todas as contas. |
 | `DATABASE_URL` | `postgresql://umami:<UMAMI_DB_PASSWORD>@<servico-postgres>:5432/umami` |
+| `DISABLE_BOT_CHECK` | `true` desliga o filtro de bots do Umami. Necessário porque o emissor do servidor envia `User-Agent: DiagnosServer/1.0` (ANL-17), que o filtro padrão descarta por casar `server`. `/api/send` é público por desenho (spam aceito; `data-domains` limita o tracker legítimo). |
 | `TRACKER_SCRIPT_NAME` | Nome do script do tracker (sem `/`), ex.: `analytics.js`; aceita lista separada por vírgula. O script fica em `https://<domínio-do-umami>/<nome>`. Sem a variável, vale `script.js`. |
 | `COLLECT_API_ENDPOINT` | Caminho alternativo de coleta, ex.: `/analytics/collect`. O Umami reescreve o endpoint do tracker para esse caminho e o serve como alias de `/api/send`. **O emissor do servidor sempre chama `UMAMI_HOST_URL` + `/api/send`** (`src/lib/analytics/config.ts`), então não bloqueie `/api/send` no proxy. Sem a variável, vale `/api/send`. |
 | `TRUSTED_PROXIES` | IPs ou CIDRs do proxy do Coolify (ex.: `10.0.0.0/8,172.16.0.0/12`, conforme a rede do servidor), para o Umami ler o IP real do visitante no `X-Forwarded-For`. Sem isso, todos os acessos aparecem com o IP do proxy. |
 
-- **Memória:** configure `mem_limit: 400m` no serviço Umami (igual ao compose local).
+- **Memória:** configure `mem_limit: 400m` no serviço Umami (igual ao compose local) e `DISABLE_BOT_CHECK=true` (ver tabela acima e §2).
 - **Domínio:** aponte `analytics.<seu-dominio>` para o Coolify, emita HTTPS e faça proxy para a porta `3000` do container. Nunca publique a porta do Postgres.
 - **Backup do Postgres do Umami:** agende backup diário (recurso de backup do Coolify ou `pg_dump`) para armazenamento fora do container e teste uma restauração. Exemplo de dump manual:
 
@@ -87,13 +88,13 @@ No Coolify, cadastre as variáveis **como variáveis de build e de runtime** e f
 
 ## 5. Ordem de ligação
 
-1. Suba o Umami no Coolify com HTTPS, crie o site, copie o Website ID, troque a senha inicial e crie as contas dos gerentes.
+1. Suba o Umami no Coolify com HTTPS e `DISABLE_BOT_CHECK=true`, crie o site, copie o Website ID, troque a senha inicial e crie as contas dos gerentes.
 2. Defina as seis variáveis do app no Coolify (build **e** runtime).
 3. Faça redeploy do app.
 4. Confira uma pageview: abra o site em aba anônima, recarregue e veja `/` no dashboard do Umami. Depois percorra landing → diagnóstico → envio → relatório e confira os eventos `lead_created`, `wizard_step_viewed`, `screener_submitted` e `report_opened`.
 5. Na ficha do lead no admin, copie o `leadId` e use o link do Umami para achar a sessão pelo Distinct ID.
 
-Se a pageview não aparecer: confira se `NEXT_PUBLIC_UMAMI_SCRIPT_URL` termina com o mesmo nome de `TRACKER_SCRIPT_NAME`, se os dois Website IDs são iguais ao do site e se `ANALYTICS_SERVER_ENABLED=true` com `UMAMI_HOST_URL` correto.
+Se a pageview não aparecer: confira se `NEXT_PUBLIC_UMAMI_SCRIPT_URL` termina com o mesmo nome de `TRACKER_SCRIPT_NAME`, se os dois Website IDs são iguais ao do site e se `ANALYTICS_SERVER_ENABLED=true` com `UMAMI_HOST_URL` correto. Se só os eventos do servidor faltarem, confira se `DISABLE_BOT_CHECK=true` está definido no serviço Umami (o `User-Agent: DiagnosServer/1.0` é descartado pelo filtro de bots padrão).
 
 ## 6. Retenção em dois estágios
 

@@ -7,6 +7,7 @@ services:
     environment:
       APP_SECRET: "${UMAMI_APP_SECRET:?}"
       DATABASE_URL: "postgresql://umami:${UMAMI_DB_PASSWORD:?}@umami-db:5432/umami"
+      DISABLE_BOT_CHECK: "true"
     depends_on:
       umami-db:
         condition: service_healthy

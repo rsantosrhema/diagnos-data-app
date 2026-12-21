@@ -61,6 +61,33 @@ describe("createBeforeSend", () => {
     expect(beforeSend("pageview", { url: "/r/token-secreto" })).toBe(false);
   });
 
+  it("cancela envio em URLs absolutas das rotas internas", () => {
+    const beforeSend = createBeforeSend(storageWith(null));
+
+    for (const url of [
+      "http://localhost:3000/admin",
+      "http://localhost:3000/admin/leads/123",
+      "http://localhost:3000/api/leads",
+      "https://diagnosdata.rhemadata.com/r/",
+      "https://diagnosdata.rhemadata.com/r/token-secreto",
+    ]) {
+      expect(beforeSend("pageview", { url })).toBe(false);
+    }
+  });
+
+  it("mantém o payload em URLs absolutas públicas", () => {
+    const beforeSend = createBeforeSend(storageWith(null));
+
+    for (const url of [
+      "http://localhost:3000/",
+      "http://localhost:3000/diagnostico",
+      "https://diagnosdata.rhemadata.com/privacidade",
+    ]) {
+      const payload = { url };
+      expect(beforeSend("pageview", payload)).toBe(payload);
+    }
+  });
+
   it("cancela qualquer envio quando há opt-out não vazio", () => {
     const beforeSend = createBeforeSend(storageWith("1"));
 
