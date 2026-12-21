@@ -320,8 +320,8 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste chama `GET` e confere status, content-type e corpo
-- [ ] Gate check passes: `npx vitest run src/app/llms.txt/route.test.ts`
+- [x] Teste chama `GET` e confere status, content-type e corpo
+- [x] Gate check passes: `npx vitest run src/app/llms.txt/route.test.ts`
 
 **Tests**: unit
 **Gate**: quick
