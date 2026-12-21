@@ -284,11 +284,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Sem `tracker` na config, retorna `null`
-- [ ] Com `tracker`, renderiza o script de guarda (`beforeInteractive`) e o script do tracker com `src`, `data-website-id`, `data-domains`, `data-exclude-search="true"`, `data-do-not-track="true"`, `data-before-send="diagnosAnalyticsBeforeSend"`
-- [ ] Nenhum atributo `data-auto-track="false"` e nenhum `data-performance` ou `data-errors`
-- [ ] Gate check passes: `npx vitest run src/components/analytics/AnalyticsScript.test.tsx && npm run typecheck`
-- [ ] Test count: ≥ 4 testes passam
+- [x] Sem `tracker` na config, retorna `null`
+- [x] Com `tracker`, renderiza o script de guarda (`beforeInteractive`) e o script do tracker com `src`, `data-website-id`, `data-domains`, `data-exclude-search="true"`, `data-do-not-track="true"`, `data-before-send="diagnosAnalyticsBeforeSend"`
+- [x] Nenhum atributo `data-auto-track="false"` e nenhum `data-performance` ou `data-errors`
+- [x] Gate check passes: `npx vitest run src/components/analytics/AnalyticsScript.test.tsx && npm run typecheck`
+- [x] Test count: ≥ 4 testes passam
 
 **Tests**: unit
 **Gate**: quick
