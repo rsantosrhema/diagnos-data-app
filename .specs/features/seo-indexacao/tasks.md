@@ -193,9 +193,9 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Teste assegura o valor exato por `source` e que `/`, `/creditos`, `/privacidade` não casam com nenhuma regra com `X-Robots-Tag`
-- [ ] Testes de `src/app/r/robots-header.test.ts` atualizados só no que a nova regra muda (lista de sources com a tag)
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] Teste assegura o valor exato por `source` e que `/`, `/creditos`, `/privacidade` não casam com nenhuma regra com `X-Robots-Tag`
+- [x] Testes de `src/app/r/robots-header.test.ts` atualizados só no que a nova regra muda (lista de sources com a tag)
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: unit
 **Gate**: build

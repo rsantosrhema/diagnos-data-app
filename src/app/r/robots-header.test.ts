@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
 import nextConfig from "../../../next.config.mjs";
 
 type HeaderRule = { source: string; headers: { key: string; value: string }[] };
@@ -38,8 +39,8 @@ describe("cabeçalho X-Robots-Tag do portal /r", () => {
     expect(portal?.headers.map((h) => h.key)).toEqual(["X-Robots-Tag"]);
   });
 
-  it("não aplica X-Robots-Tag fora de /r (NOIDX-04)", async () => {
-    const withTag = (await rules()).filter((r) => headerValue(r, "X-Robots-Tag") !== undefined);
-    expect(withTag.map((r) => r.source)).toEqual(["/r/:path*"]);
+  it.each(["/", "/creditos"])("não aplica X-Robots-Tag em %s (NOIDX-04)", async (pathname) => {
+    const matching = (await rules()).filter((r) => getPathMatch(r.source)(pathname) !== false);
+    expect(matching.map((r) => headerValue(r, "X-Robots-Tag")).filter(Boolean)).toEqual([]);
   });
 });

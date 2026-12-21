@@ -81,6 +81,11 @@ const nextConfig = {
         source: "/r/:path*",
         headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
       },
+      // Páginas internas e API ficam fora do índice; robots.txt não as bloqueia (AD-041).
+      ...["/admin/:path*", "/diagnostico", "/brandkit", "/api/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };
