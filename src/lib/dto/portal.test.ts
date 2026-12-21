@@ -246,6 +246,7 @@ describe("managerPortalDTOSchema", () => {
       email: "joao@corp.com",
       phone: "11999999999",
       share: { active: true, url: "/r/tok123", expiresAt: "2027-01-01T00:00:00Z" },
+      analytics: { leadId: "lead-1", dashboardUrl: null },
     };
     const result = managerPortalDTOSchema.safeParse(manager);
     expect(result.success).toBe(true);
@@ -253,6 +254,7 @@ describe("managerPortalDTOSchema", () => {
       expect(result.data.email).toBe("joao@corp.com");
       expect(result.data.share.active).toBe(true);
       expect(result.data.share.url).toBe("/r/tok123");
+      expect(result.data.analytics).toEqual({ leadId: "lead-1", dashboardUrl: null });
     }
   });
 
@@ -261,6 +263,7 @@ describe("managerPortalDTOSchema", () => {
       ...FULL_DTO,
       email: "joao@corp.com",
       share: { active: false, url: null, expiresAt: null },
+      analytics: { leadId: "lead-1", dashboardUrl: null },
     };
 
     const result = managerPortalDTOSchema.safeParse(manager);
@@ -277,6 +280,7 @@ describe("managerPortalDTOSchema", () => {
       email: "joao@corp.com",
       phone: "11999999999",
       share: { active: false, url: null, expiresAt: null },
+      analytics: { leadId: "lead-1", dashboardUrl: null },
     };
     const result = managerPortalDTOSchema.safeParse(manager);
     expect(result.success).toBe(true);
@@ -289,6 +293,7 @@ describe("managerPortalDTOSchema", () => {
       email: "joao@corp.com",
       phone: "11999999999",
       share: { active: true, url: "/r/tok123", expiresAt: null },
+      analytics: { leadId: "lead-1", dashboardUrl: null },
     };
     const result = managerPortalDTOSchema.safeParse(manager);
     expect(result.success).toBe(true);
@@ -297,6 +302,57 @@ describe("managerPortalDTOSchema", () => {
       expect(result.data.lead.state).toBe("SP");
       expect(result.data.email).toBe("joao@corp.com");
     }
+  });
+
+  it("valida analytics com leadId e dashboardUrl configurada", () => {
+    const manager = {
+      ...FULL_DTO,
+      email: "joao@corp.com",
+      phone: "11999999999",
+      share: { active: false, url: null, expiresAt: null },
+      analytics: {
+        leadId: "lead-1",
+        dashboardUrl: "https://analytics.rhemadata.com/dashboard",
+      },
+    };
+    const result = managerPortalDTOSchema.safeParse(manager);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.analytics).toEqual({
+        leadId: "lead-1",
+        dashboardUrl: "https://analytics.rhemadata.com/dashboard",
+      });
+    }
+  });
+
+  it("exige analytics no DTO gerencial", () => {
+    const manager = {
+      ...FULL_DTO,
+      email: "joao@corp.com",
+      phone: "11999999999",
+      share: { active: false, url: null, expiresAt: null },
+    };
+    const result = managerPortalDTOSchema.safeParse(manager);
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.some((issue) => issue.path[0] === "analytics")).toBe(true);
+    }
+  });
+
+  it("rejeita chave fora da allowlist em analytics", () => {
+    const manager = {
+      ...FULL_DTO,
+      email: "joao@corp.com",
+      phone: "11999999999",
+      share: { active: false, url: null, expiresAt: null },
+      analytics: {
+        leadId: "lead-1",
+        dashboardUrl: null,
+        email: "joao@corp.com",
+      },
+    };
+    const result = managerPortalDTOSchema.safeParse(manager);
+    expect(result.success).toBe(false);
   });
 });
 

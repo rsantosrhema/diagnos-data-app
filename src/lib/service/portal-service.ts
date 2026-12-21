@@ -13,6 +13,7 @@ import type { AgentPayload } from "@/lib/schemas/agent-payload";
 import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { PortalDTO, ManagerPortalDTO } from "@/lib/dto/portal";
 import { stripPii } from "@/lib/dto/portal";
+import { getAnalyticsConfig, type AnalyticsConfig } from "@/lib/analytics/config";
 import { marketAnalysisSchema, insightsBriefSchema } from "@/lib/agents/types";
 import { normalizeInsights } from "@/lib/agents/normalize-insights";
 import { getStageByFaixa } from "@/lib/cmmi/stages";
@@ -86,9 +87,11 @@ export function createPortalService(deps: {
   shareTokenRepo: ShareTokenRepository;
   contract: ScreenerContract;
   analytics?: AnalyticsEmitter;
+  analyticsConfig?: () => AnalyticsConfig;
 }) {
   const { leadRepo, assessmentRepo, marketInsightsRepo, shareTokenRepo } = deps;
   const analytics = deps.analytics ?? analyticsEmitter;
+  const readAnalyticsConfig = deps.analyticsConfig ?? (() => getAnalyticsConfig());
 
   function sha256Hex(value: string): string {
     return createHash("sha256").update(value).digest("hex");
@@ -127,6 +130,10 @@ export function createPortalService(deps: {
           active: shareRow !== null,
           url: null,
           expiresAt: shareRow?.expires_at ?? null,
+        },
+        analytics: {
+          leadId,
+          dashboardUrl: readAnalyticsConfig().dashboardUrl,
         },
       };
     },

@@ -652,11 +652,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] `getForManager(leadId)` devolve `analytics.leadId` igual ao `leadId` pedido
-- [ ] `dashboardUrl` é a URL configurada (`UMAMI_DASHBOARD_URL`) ou `null` quando ausente
-- [ ] O DTO público (`getByToken`) não contém o campo `analytics`
-- [ ] Gate check passes: `npx vitest run src/lib/service/portal-service.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
+- [x] `getForManager(leadId)` devolve `analytics.leadId` igual ao `leadId` pedido
+- [x] `dashboardUrl` é a URL configurada (`UMAMI_DASHBOARD_URL`) ou `null` quando ausente
+- [x] O DTO público (`getByToken`) não contém o campo `analytics`
+- [x] Gate check passes: `npx vitest run src/lib/service/portal-service.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
 
 **Tests**: unit
 **Gate**: quick

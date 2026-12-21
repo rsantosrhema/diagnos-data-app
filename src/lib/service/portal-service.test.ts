@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { makeArsenal } from "@/lib/agents/commercial-fixture";
 import { managerPortalDTOSchema } from "@/lib/dto/portal";
 import type { AnalyticsEmitter } from "@/lib/analytics/server";
+import type { AnalyticsConfig } from "@/lib/analytics/config";
 
 const LEAD_1_EMAIL = "joao@corp.com";
 const LEAD_1_PHONE = "11999999999";
@@ -197,6 +198,7 @@ interface PortalTestDeps {
   insightsRepo?: Partial<MarketInsightsRepository>;
   shareTokenRepo?: Partial<ShareTokenRepository>;
   analytics?: AnalyticsEmitter;
+  analyticsConfig?: () => AnalyticsConfig;
 }
 
 function buildService(overrides: PortalTestDeps = {}) {
@@ -219,6 +221,9 @@ function buildService(overrides: PortalTestDeps = {}) {
     }),
     contract: SCREENER_CONTRACT,
     ...(overrides.analytics ? { analytics: overrides.analytics } : {}),
+    ...(overrides.analyticsConfig
+      ? { analyticsConfig: overrides.analyticsConfig }
+      : {}),
   });
 }
 
@@ -952,5 +957,78 @@ describe("PortalService — analytics (ANL-16)", () => {
     expect(dto.lead.name).toBe("João");
     expect(dto.score.valor).toBe(2.9);
     await Promise.resolve();
+  });
+});
+
+describe("PortalService — campo analytics do gerente (ANL-24, ANL-25)", () => {
+  function configWith(dashboardUrl: string | null): AnalyticsConfig {
+    return { tracker: null, server: null, dashboardUrl };
+  }
+
+  it("getForManager devolve analytics.leadId igual ao leadId pedido e dashboardUrl configurada", async () => {
+    const service = buildService({
+      analyticsConfig: () =>
+        configWith("https://analytics.rhemadata.com/dashboard"),
+    });
+
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.analytics).toEqual({
+      leadId: "lead-1",
+      dashboardUrl: "https://analytics.rhemadata.com/dashboard",
+    });
+    expect(managerPortalDTOSchema.safeParse(dto).success).toBe(true);
+  });
+
+  it("analytics.leadId usa o leadId pedido a getForManager", async () => {
+    const service = buildService({
+      analyticsConfig: () => configWith(null),
+    });
+
+    const dto = await service.getForManager("lead-42");
+
+    expect(dto.analytics).toEqual({ leadId: "lead-42", dashboardUrl: null });
+  });
+
+  it("dashboardUrl é null quando a config não tem dashboard", async () => {
+    const service = buildService({
+      analyticsConfig: () => configWith(null),
+    });
+
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.analytics.dashboardUrl).toBeNull();
+  });
+
+  it("lê UMAMI_DASHBOARD_URL pela config padrão quando analyticsConfig não é injetada", async () => {
+    vi.stubEnv(
+      "UMAMI_DASHBOARD_URL",
+      "https://analytics.rhemadata.com/dashboard",
+    );
+    try {
+      const service = buildService();
+      const dto = await service.getForManager("lead-1");
+      expect(dto.analytics.dashboardUrl).toBe(
+        "https://analytics.rhemadata.com/dashboard",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("o DTO público (getByToken) não contém o campo analytics", async () => {
+    const service = buildService({
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue(ACTIVE_TOKEN_ROW),
+      },
+      analyticsConfig: () =>
+        configWith("https://analytics.rhemadata.com/dashboard"),
+    });
+
+    const publicDto = await service.getByToken(RAW_TEST_TOKEN);
+    const managerDto = await service.getForManager("lead-1");
+
+    expect(publicDto).not.toHaveProperty("analytics");
+    expect(managerDto).toHaveProperty("analytics");
   });
 });
