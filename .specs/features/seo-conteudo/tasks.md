@@ -202,9 +202,9 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura H2, 6 H3 e respostas no HTML renderizado no servidor
-- [ ] Teste assegura os dois links
-- [ ] Gate check passes: `npx vitest run src/app/page.test.tsx`
+- [x] Teste assegura H2, 6 H3 e respostas no HTML renderizado no servidor
+- [x] Teste assegura os dois links
+- [x] Gate check passes: `npx vitest run src/app/page.test.tsx`
 
 **Tests**: unit
 **Gate**: quick

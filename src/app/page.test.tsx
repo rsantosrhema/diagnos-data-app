@@ -2,6 +2,8 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LANDING_FAQ } from "@/lib/seo/faq";
 
 const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
 
@@ -750,6 +752,54 @@ describe("HomePage - ordem e menu", () => {
     expect(steps[1].className).toContain("md:border-l");
     expect(steps[2].className).toContain("md:border-l");
     expect(how.querySelector("span.h-px")).not.toBeNull();
+  });
+
+  it("serve H2, seis H3 e todas as respostas já no HTML do servidor (CONT-03)", () => {
+    const html = renderToStaticMarkup(React.createElement(HomePage));
+    const heading = html.indexOf("Perguntas frequentes");
+    expect(heading).toBeGreaterThan(-1);
+    const start = html.lastIndexOf("<section", heading);
+    expect(start).toBeGreaterThan(-1);
+    const section = html.slice(start, html.indexOf("</section>", start));
+
+    expect(section).toContain("<h2");
+    expect(section.match(/<h3\b/g)).toHaveLength(6);
+    for (const item of LANDING_FAQ) {
+      expect(section).toContain(item.question);
+      for (const part of item.answer) {
+        const expected = typeof part === "string" ? part.trim() : part.label;
+        expect(section).toContain(expected);
+      }
+    }
+    expect(section).toContain('href="/metodologia"');
+    expect(section).toContain('href="/privacidade"');
+  });
+
+  it("mostra Perguntas frequentes com as seis perguntas na ordem e os dois links (CONT-03, CONT-05)", () => {
+    renderPage();
+    const heading = screen.getByRole("heading", { level: 2, name: "Perguntas frequentes" });
+    const section = heading.closest("section")!;
+    expect(section).not.toBeNull();
+
+    const questions = within(section).getAllByRole("heading", { level: 3 });
+    expect(questions.map((question) => question.textContent)).toEqual(
+      LANDING_FAQ.map((item) => item.question),
+    );
+
+    for (const item of LANDING_FAQ) {
+      const article = within(section)
+        .getByRole("heading", { level: 3, name: item.question })
+        .closest("article")!;
+      for (const part of item.answer) {
+        const expected = typeof part === "string" ? part.trim() : part.label;
+        expect(article.textContent).toContain(expected);
+      }
+    }
+
+    const metodologia = within(section).getByRole("link", { name: "Veja a metodologia" });
+    expect(metodologia.getAttribute("href")).toBe("/metodologia");
+    const privacidade = within(section).getByRole("link", { name: "Política de privacidade" });
+    expect(privacidade.getAttribute("href")).toBe("/privacidade");
   });
 
   it("o botão Fazer diagnóstico do menu leva o foco ao primeiro campo (NAV-02)", () => {

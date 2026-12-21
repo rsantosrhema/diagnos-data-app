@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageShell, Toolbar, SiteFooter, Icon } from "./components/PageShell";
 import { HeroBackdrop } from "@/components/motion/HeroBackdrop";
@@ -8,6 +9,7 @@ import { VoiceMark } from "@/components/motion/VoiceMark";
 import { MaturityWave } from "@/components/motion/MaturityWave";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 import { PREVIEW_LEVELS, REPORT_PREVIEW } from "@/lib/report-preview/fixture";
+import { LANDING_FAQ } from "@/lib/seo/faq";
 import { submitLead, ApiError, type LeadInput } from "@/lib/api/client";
 import { identifyLead, track } from "@/lib/analytics/client";
 import { getCities, getSubdivisions, type Subdivision } from "@/lib/api/localidades-client";
@@ -503,6 +505,34 @@ export default function HomePage() {
       </section>
 
       <ReportPreview />
+
+      <section aria-labelledby="perguntas-frequentes-titulo" className="rd-container pb-4 pt-16">
+        <h2 id="perguntas-frequentes-titulo" className="rd-h text-2xl">
+          Perguntas frequentes
+        </h2>
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {LANDING_FAQ.map((item) => (
+            <article key={item.id} className="rd-card p-6">
+              <h3 className="rd-h text-[17px]">{item.question}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-ink/80">
+                {item.answer.map((part, index) =>
+                  typeof part === "string" ? (
+                    <span key={index}>{part}</span>
+                  ) : (
+                    <Link
+                      key={index}
+                      href={part.href}
+                      className="text-accent underline underline-offset-2 hover:text-heading"
+                    >
+                      {part.label}
+                    </Link>
+                  ),
+                )}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <SiteFooter />
     </PageShell>
