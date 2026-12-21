@@ -200,12 +200,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] `import "server-only"`; sem `server` na config, `fetch` não é chamado
-- [ ] `POST` para `endpoint` com `User-Agent: DiagnosServer/1.0`, corpo `{ type: "event", payload: { website, hostname, url: "/_server/<evento>", name, id: leadId, data } }`
-- [ ] Timeout de 2000 ms por `AbortController`, resposta fora de 2xx e `fetch` que rejeita resolvem sem lançar e chamam `warn` com mensagem genérica sem `leadId`
-- [ ] `data` passa por `sanitizeEventData`; chave fora da allowlist não chega ao corpo
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/server.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 8 testes passam
+- [x] `import "server-only"`; sem `server` na config, `fetch` não é chamado
+- [x] `POST` para `endpoint` com `User-Agent: DiagnosServer/1.0`, corpo `{ type: "event", payload: { website, hostname, url: "/_server/<evento>", name, id: leadId, data } }`
+- [x] Timeout de 2000 ms por `AbortController`, resposta fora de 2xx e `fetch` que rejeita resolvem sem lançar e chamam `warn` com mensagem genérica sem `leadId`
+- [x] `data` passa por `sanitizeEventData`; chave fora da allowlist não chega ao corpo
+- [x] Gate check passes: `npx vitest run src/lib/analytics/server.test.ts && npm run typecheck`
+- [x] Test count: ≥ 8 testes passam
 
 **Tests**: unit
 **Gate**: quick
