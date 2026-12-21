@@ -738,10 +738,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] O rodapé exibe o link "Privacidade" para `/privacidade`
-- [ ] O rodapé continua sem o link Créditos e sem a atribuição de localidades (AD-036)
-- [ ] Gate check passes: `npx vitest run src/app/components/PageShell.test.tsx && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 2 novos passam
+- [x] O rodapé exibe o link "Privacidade" para `/privacidade`
+- [x] O rodapé continua sem o link Créditos e sem a atribuição de localidades (AD-036)
+- [x] Gate check passes: `npx vitest run src/app/components/PageShell.test.tsx && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 2 novos passam
 
 **Tests**: unit
 **Gate**: quick

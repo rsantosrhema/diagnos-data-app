@@ -107,9 +107,17 @@ export function SiteFooter() {
           </a>
           <span className="text-xs text-ink/70">Diagnos é um produto Rhema Data</span>
         </div>
-        <p className="text-xs text-ink/70">
-          &copy; {new Date().getFullYear()} Rhema Data. Todos os direitos reservados.
-        </p>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <Link
+            href="/privacidade"
+            className="rounded-md text-xs text-ink/70 underline-offset-2 hover:text-heading hover:underline"
+          >
+            Privacidade
+          </Link>
+          <p className="text-xs text-ink/70">
+            &copy; {new Date().getFullYear()} Rhema Data. Todos os direitos reservados.
+          </p>
+        </div>
       </div>
     </footer>
   );
