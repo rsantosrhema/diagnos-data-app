@@ -1,0 +1,86 @@
+{
+  "provider": "freesound",
+  "query": "riser impact cinematic",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:511862",
+      "title": "Riser Hit sfx 016.wav",
+      "author": "AudioPapkin",
+      "duration_seconds": 2.96342,
+      "preview_url": "https://cdn.freesound.org/previews/511/511862_8698658-hq.mp3",
+      "downloads": 500,
+      "page_url": "https://freesound.org/people/AudioPapkin/sounds/511862/",
+      "license_label": "Creative Commons 0",
+      "description": "Support me buy me coffee : https://buymeacoffee.com/audiopapkin Riser Hit effect,is perfect for cinematic uses,video games. Effects recorded from the field. Recording gear-Zoom h6 and microphone Oktava MK-012-01. Cubase 10.5 Sampler Native instruments Kontakt 61 Native instruments Reaktor 6 synth Audio editor-Wavosaur",
+      "rating": 4.5,
+      "rating_count": 8
+    },
+    {
+      "id": "fs:754771",
+      "title": "Riser Hit sfx 097",
+      "author": "AudioPapkin",
+      "duration_seconds": 2.52267,
+      "preview_url": "https://cdn.freesound.org/previews/754/754771_8698658-hq.mp3",
+      "downloads": 532,
+      "page_url": "https://freesound.org/people/AudioPapkin/sounds/754771/",
+      "license_label": "Creative Commons 0",
+      "description": "Support me buy me coffee : https://buymeacoffee.com/audiopapkin Riser Hit effect,is perfect for cinematic uses,video games. Effects recorded from the field. Recording gear-Tascam Portacapture x8 and Microphone - RØDE NTG5 Native Instruments Kontakt 7 REAPER DAW - audio processing My YouTube channel: https://www.youtube.com/channel/UC3LZ6GTrLwgmpXbLLQnS0lw",
+      "rating": 4.6,
+      "rating_count": 9
+    },
+    {
+      "id": "fs:511870",
+      "title": "Riser Hit sfx 023.wav",
+      "author": "AudioPapkin",
+      "duration_seconds": 2.9188,
+      "preview_url": "https://cdn.freesound.org/previews/511/511870_8698658-hq.mp3",
+      "downloads": 351,
+      "page_url": "https://freesound.org/people/AudioPapkin/sounds/511870/",
+      "license_label": "Creative Commons 0",
+      "description": "Support me buy me coffee : https://buymeacoffee.com/audiopapkin Riser Hit effect,is perfect for cinematic uses,video games. Effects recorded from the field. Recording gear-Zoom h6 and microphone Oktava MK-012-01. Cubase 10.5 Sampler Native instruments Kontakt 61 Native instruments Reaktor 6 synth Audio editor-Wavosaur",
+      "rating": 2.8,
+      "rating_count": 6
+    },
+    {
+      "id": "fs:511872",
+      "title": "Riser Hit sfx 025.wav",
+      "author": "AudioPapkin",
+      "duration_seconds": 2.61224,
+      "preview_url": "https://cdn.freesound.org/previews/511/511872_8698658-hq.mp3",
+      "downloads": 650,
+      "page_url": "https://freesound.org/people/AudioPapkin/sounds/511872/",
+      "license_label": "Creative Commons 0",
+      "description": "Support me buy me coffee : https://buymeacoffee.com/audiopapkin Riser Hit effect,is perfect for cinematic uses,video games. Effects recorded from the field. Recording gear-Zoom h6 and microphone Oktava MK-012-01. Cubase 10.5 Sampler Native instruments Kontakt 61 Native instruments Reaktor 6 synth Audio editor-Wavosaur",
+      "rating": 4.3,
+      "rating_count": 3
+    },
+    {
+      "id": "fs:645511",
+      "title": "Riser Hit sfx 032.wav",
+      "author": "AudioPapkin",
+      "duration_seconds": 2.9685,
+      "preview_url": "https://cdn.freesound.org/previews/645/645511_8698658-hq.mp3",
+      "downloads": 301,
+      "page_url": "https://freesound.org/people/AudioPapkin/sounds/645511/",
+      "license_label": "Creative Commons 0",
+      "description": "Support me buy me coffee : https://buymeacoffee.com/audiopapkin Riser Hit effect,is perfect for cinematic uses,video games. Effects recorded from the field. Recording gear-Zoom h6 and Microphone - RØDE NTG5 REAPER DAW - audio processing",
+      "rating": 4.0,
+      "rating_count": 7
+    },
+    {
+      "id": "fs:511863",
+      "title": "Riser Hit sfx 015.wav",
+      "author": "AudioPapkin",
+      "duration_seconds": 2.00778,
+      "preview_url": "https://cdn.freesound.org/previews/511/511863_8698658-hq.mp3",
+      "downloads": 400,
+      "page_url": "https://freesound.org/people/AudioPapkin/sounds/511863/",
+      "license_label": "Creative Commons 0",
+      "description": "Support me buy me coffee : https://buymeacoffee.com/audiopapkin Riser Hit effect,is perfect for cinematic uses,video games. Effects recorded from the field. Recording gear-Zoom h6 and microphone Oktava MK-012-01. Cubase 10.5 Sampler Native instruments Kontakt 61 Native instruments Reaktor 6 synth Audio editor-Wavosaur",
+      "rating": 4.0,
+      "rating_count": 8
+    }
+  ]
+}

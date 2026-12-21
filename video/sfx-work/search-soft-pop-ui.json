@@ -1,0 +1,47 @@
+{
+  "provider": "freesound",
+  "query": "soft pop ui",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:878249",
+      "title": "UI Modal Open Chime",
+      "author": "Qvantor",
+      "duration_seconds": 0.992313,
+      "preview_url": "https://cdn.freesound.org/previews/878/878249_19512113-hq.mp3",
+      "downloads": 106,
+      "page_url": "https://freesound.org/people/Qvantor/sounds/878249/",
+      "license_label": "Creative Commons 0",
+      "description": "Two mallet notes a fifth apart with a glassy shimmer, for a modal or a dialog opening and for soft notifications. Open its preset in Chisper, a free browser synth, and tweak it to your needs: https://chisper.qvantor.org/?preset=d2181c07-accc-452c-b3a8-1ceb89ceb4c4",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:882265",
+      "title": "Cartoon Plop",
+      "author": "Qvantor",
+      "duration_seconds": 0.572271,
+      "preview_url": "https://cdn.freesound.org/previews/882/882265_19512113-hq.mp3",
+      "downloads": 54,
+      "page_url": "https://freesound.org/people/Qvantor/sounds/882265/",
+      "license_label": "Creative Commons 0",
+      "description": "A plop: something dropping into a thick liquid, a soft thump and a rising bloop. For drops, slime, mud, cooking, puzzle pieces landing and cartoon gags. Open its preset in Chisper, a free browser synth, play it and tweak it to your needs: https://chisper.qvantor.org/?preset=934eb719-87cd-4604-aee6-54239f621871",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:844241",
+      "title": "Bubbling Water Notification – UI Alert (CC0)",
+      "author": "ATP2-kh",
+      "duration_seconds": 1.07102,
+      "preview_url": "https://cdn.freesound.org/previews/844/844241_18042200-hq.mp3",
+      "downloads": 375,
+      "page_url": "https://freesound.org/people/ATP2-kh/sounds/844241/",
+      "license_label": "Creative Commons 0",
+      "description": "Macro Short bubbling water-style notification sound designed for digital user interface alerts and system feedback. Meso A compact cluster of soft synthetic bubble pops with a subtle upward liquid motion. Single, isolated event. No looping. No background ambience. Clean tail fade-out. Micro (Sonic Characteristics) - Envelope: Fast attack, brief body, quick decay - Texture: Smooth, liquid-like, noise-based synthetic bubbles - Timbre: Bright upper-mid presence with rounded low-end body - Dynamics: Controlled, no harsh peaks - Stereo image: Centered and stable - Noise floor: Digitally clean Technical / AI Disclosure - Generation service: ElevenLabs Sound Effects Generator - Access type: Paid subscription - Model: ElevenLabs proprietary Sound Effects generation model - Exact prompt used: &quot;Bubbling water Notification sound&quot; - Post-processing: Minor gain adjustment only, no additional effects or layering Ownership &amp; Rights Generated under a paid ElevenLabs subscription. Under the subscription terms active at the time of creation, the output is licensed for commercial use by the subscriber. No third-party copyrighted material was sampled or incorporated. Uploaded here under CC0 by the generating subscriber. Purpose / Use Cases Suitable for UI notifications, app alerts, confirmation sounds, game feedback, system cues, and liquid-themed digital interfaces.",
+      "rating": 4.8,
+      "rating_count": 11
+    }
+  ]
+}

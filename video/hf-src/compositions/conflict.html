@@ -1,0 +1,103 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #cf-head { position: absolute; left: calc(var(--band-left) + 20px); top: var(--band-top); font-family: var(--body); font-weight: 500; font-size: var(--small); color: #6B6585; }
+    #cf-title { top: var(--band-top); opacity: 0; }
+    /* o gráfico ocupa a faixa; em "Qual" recua para o palco abaixo do título */
+    #cf-chart { position: absolute; left: var(--stage-left); width: var(--stage-w); top: calc(var(--band-top) + 120px); bottom: calc(var(--H) - var(--band-bottom));
+      transform-origin: 50% 100%; }
+    .cf-grid { position: absolute; left: 96px; right: 0; height: 0; border-top: 2px solid #E7DEF2; }
+    .cf-grid span { position: absolute; left: -96px; top: -24px; font-family: var(--body); font-weight: 500; font-size: 42px; color: #6B6585; }
+    #cf-base { position: absolute; left: 96px; right: 0; bottom: 0; border-top: 3px solid var(--heading); }
+    .cf-bar { position: absolute; bottom: 0; height: 0; border-radius: 22px 22px 6px 6px; overflow: visible; }
+    #cf-bar-c { background: var(--primary-light); }
+    #cf-bar-f { background: var(--heading); }
+    .cf-read { position: absolute; left: 0; right: 0; top: 26px; text-align: center; color: #fff; opacity: 0; }
+    .cf-read .k { font-family: var(--body); font-weight: 500; font-size: 42px; opacity: 0.85; }
+    .cf-read .v { font-family: var(--display); font-weight: 600; font-size: 60px; letter-spacing: var(--track); font-variant-numeric: tabular-nums; }
+    #cf-meta { position: absolute; left: 96px; right: 0; height: 0; border-top: 4px dashed var(--red); clip-path: inset(0 100% 0 0); }
+    #cf-meta span { position: absolute; left: 0; top: -54px; font-family: var(--body); font-weight: 600; font-size: 42px; color: var(--red); }
+    #cf-target { position: absolute; width: 92px; height: 92px; left: calc(50% - 46px); top: -108px; opacity: 0; }
+    #cf-gap { position: absolute; width: 24px; border: 5px solid var(--red); border-left: none; border-radius: 0 10px 10px 0; opacity: 0; }
+    #cf-q { position: absolute; width: 104px; height: 104px; border-radius: 50%; background: var(--red); color: #fff; font-family: var(--display); font-weight: 600;
+      font-size: 76px; line-height: 104px; text-align: center; opacity: 0; box-shadow: 0 14px 34px rgba(185, 28, 28, 0.3); }
+  </style>
+  <div id="root" data-composition-id="conflict" data-width="{{W}}" data-height="{{H}}">
+  <div id="cf-cam" class="cam" style="position:absolute;inset:0">
+   <div id="cf-all" style="position:absolute;inset:0">
+    <div class="bg-light"></div>
+    <div id="cf-head">Receita do mês · fechamento</div>
+    <h2 id="cf-title" class="t-title"><span class="w">Qual</span> <span class="w">está</span> <span class="w red">certo?</span></h2>
+    <div id="cf-chart">
+      <div class="cf-grid" data-v="1"><span>1 mi</span></div>
+      <div class="cf-grid" data-v="2"><span>2 mi</span></div>
+      <div class="cf-grid" data-v="3"><span>3 mi</span></div>
+      <div class="cf-grid" data-v="4"><span>4 mi</span></div>
+      <div id="cf-meta"><span>meta</span></div>
+      <div id="cf-bar-c" class="cf-bar">
+        <svg id="cf-target" viewBox="0 0 40 40"><circle cx="20" cy="20" r="18" fill="#fff" stroke="#B91C1C" stroke-width="4"/><circle cx="20" cy="20" r="11" fill="none" stroke="#B91C1C" stroke-width="4"/><circle cx="20" cy="20" r="4.5" fill="#B91C1C"/></svg>
+        <div class="cf-read"><div class="k">Comercial</div><div class="v" id="cf-v-c">R$ 0,0 mi</div></div>
+      </div>
+      <div id="cf-bar-f" class="cf-bar">
+        <div class="cf-read"><div class="k">Financeiro</div><div class="v" id="cf-v-f">R$ 0,0 mi</div></div>
+      </div>
+      <div id="cf-gap"></div>
+      <div id="cf-q">?</div>
+      <div id="cf-base"></div>
+    </div>
+   </div>
+  </div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const A = (l, t, n) => D.at("conflict", l, t, n);
+      const tl = gsap.timeline({ paused: true });
+      const P = HFX.pts(D);
+      // entrada: empurrão de baixo para cima (a cena anterior sobe junto), 0,3 s
+      tl.fromTo("#cf-all", { y: P.H, borderRadius: 60 }, { y: 0, duration: 0.3, ease: "power3.out" }, 0);
+      // barras ocupam o palco inteiro (geometria compartilhada com o mascote em HFX.pts)
+      Object.assign(document.querySelector("#cf-bar-c").style, { left: P.bars.cLeft + "px", width: P.bars.w + "px" });
+      Object.assign(document.querySelector("#cf-bar-f").style, { left: P.bars.fLeft + "px", width: P.bars.w + "px" });
+      const chart = document.querySelector("#cf-chart");
+      const H = P.chart.h;
+      const MAX = 4.7; // topo da escala em R$ mi (valores fictícios do roteiro)
+      const y = (v) => (v / MAX) * (H - 40);
+      document.querySelectorAll(".cf-grid").forEach((g) => (g.style.bottom = y(+g.dataset.v) + "px"));
+      document.querySelector("#cf-meta").style.bottom = y(4.0) + "px";
+
+      // Comercial: a barra sobe enquanto ele fala e assenta no "4,2"; o valor entra quando é falado
+      const tC = A("conflict1", "comercial"), vC = A("conflict1", "4,2");
+      tl.to("#cf-bar-c", { height: y(4.2), duration: vC - tC + 0.35, ease: "power2.out" }, tC);
+      tl.to("#cf-bar-c .cf-read", { opacity: 1, duration: 0.15 }, vC - 0.05);
+      HFX.count(tl, document.querySelector("#cf-v-c"), vC, 4.2, 0.4, HFX.brl);
+      // "meta": a linha tracejada é desenhada e o alvo pousa na barra do comercial
+      const tM = A("conflict1", "meta.");
+      tl.to("#cf-meta", { clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power2.out" }, tM - 0.1);
+      tl.fromTo("#cf-target", { opacity: 0, y: -60, scaleY: 1 }, { opacity: 1, y: 0, duration: 0.25, ease: "power2.in" }, tM);
+      tl.to("#cf-target", { scaleY: 0.9, duration: 0.06, transformOrigin: "50% 100%" }, tM + 0.25);
+      tl.to("#cf-target", { scaleY: 1, duration: 0.12, ease: "power2.out" }, tM + 0.31);
+      // Financeiro
+      const tF = A("conflict2", "financeiro"), vF = A("conflict2", "3,8.");
+      tl.to("#cf-bar-f", { height: y(3.8), duration: vF - tF + 0.35, ease: "power2.out" }, tF);
+      tl.to("#cf-bar-f .cf-read", { opacity: 1, duration: 0.15 }, vF - 0.05);
+      HFX.count(tl, document.querySelector("#cf-v-f"), vF, 3.8, 0.4, HFX.brl);
+
+      // "Qual": o gráfico recua para baixo do título e o colchete vermelho mede a diferença
+      const tQ = A("conflict3", "Qual");
+      const stageScale = (D.fmt.band.bottom - D.fmt.stage.top) / H;
+      tl.to("#cf-head", { opacity: 0, duration: 0.15 }, tQ - 0.15);
+      HFX.blurIn(tl, document.querySelector("#cf-title"), tQ);
+      tl.to("#cf-chart", { scale: stageScale, duration: 0.7, ease: "power2.inOut" }, tQ - 0.1);
+      const fx = document.querySelector("#cf-bar-f");
+      const gapLeft = fx.offsetLeft + fx.offsetWidth + 14;
+      gsap.set("#cf-gap", { left: gapLeft, bottom: y(3.8), height: y(4.2) - y(3.8) });
+      gsap.set("#cf-q", { left: gapLeft + 34, bottom: y(4.0) - 52 });
+      tl.fromTo("#cf-gap", { opacity: 0, scaleY: 0 }, { opacity: 1, scaleY: 1, duration: 0.3, ease: "expo.out", transformOrigin: "50% 100%" }, tQ + 0.4);
+      tl.fromTo("#cf-q", { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.25, ease: "expo.out" }, tQ + 0.5);
+      tl.to("#cf-q", { scale: 1.08, duration: 0.18, ease: "power1.inOut", yoyo: true, repeat: 3 }, tQ + 0.9);
+      HFX.sceneCam(tl, D, "conflict", "#cf-cam");
+      window.__timelines["conflict"] = tl;
+    })();
+  </script>
+</template>

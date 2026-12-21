@@ -1,0 +1,112 @@
+{
+  "provider": "freesound",
+  "query": "page turn",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:682757",
+      "title": "Page turn; short.WAV",
+      "author": "thomasanthony321",
+      "duration_seconds": 2.35881,
+      "preview_url": "https://cdn.freesound.org/previews/682/682757_14662423-hq.mp3",
+      "downloads": 137,
+      "page_url": "https://freesound.org/people/thomasanthony321/sounds/682757/",
+      "license_label": "Creative Commons 0",
+      "description": "A page being turned in a book short.",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:397552",
+      "title": "Page Turn 05",
+      "author": "LilMati",
+      "duration_seconds": 1.71853,
+      "preview_url": "https://cdn.freesound.org/previews/397/397552_6142149-hq.mp3",
+      "downloads": 649,
+      "page_url": "https://freesound.org/people/LilMati/sounds/397552/",
+      "license_label": "Creative Commons 0",
+      "description": "[Page_Turn_01.wav] Turning a page in a Pewdiepie magazine. The only magazine I had that sounded rough !!",
+      "rating": 4.4,
+      "rating_count": 8
+    },
+    {
+      "id": "fs:215743",
+      "title": "turning page 2",
+      "author": "supersnd",
+      "duration_seconds": 0.620023,
+      "preview_url": "https://cdn.freesound.org/previews/215/215743_3877322-hq.mp3",
+      "downloads": 457,
+      "page_url": "https://freesound.org/people/supersnd/sounds/215743/",
+      "license_label": "Creative Commons 0",
+      "description": "This is the sound of book page turning. Recorded with an asuss netbook",
+      "rating": 2.7,
+      "rating_count": 9
+    },
+    {
+      "id": "fs:614083",
+      "title": "Page Turn 3",
+      "author": "mateusboga",
+      "duration_seconds": 0.580499,
+      "preview_url": "https://cdn.freesound.org/previews/614/614083_2476748-hq.mp3",
+      "downloads": 371,
+      "page_url": "https://freesound.org/people/mateusboga/sounds/614083/",
+      "license_label": "Creative Commons 0",
+      "description": "Sound of me turning a page of a small dictionary.",
+      "rating": 4.8,
+      "rating_count": 11
+    },
+    {
+      "id": "fs:842183",
+      "title": "Page Turn Free",
+      "author": "AardsReal",
+      "duration_seconds": 0.558186,
+      "preview_url": "https://cdn.freesound.org/previews/842/842183_13307919-hq.mp3",
+      "downloads": 195,
+      "page_url": "https://freesound.org/people/AardsReal/sounds/842183/",
+      "license_label": "Creative Commons 0",
+      "description": "This is a free sample of a larger pack that can be downloaded for cheap on https://aards.itch.io/aards-sfx-packs. A page being turned or paper being flipped. This free sample is public domain and can be used by anyone for anything without the need to credit.",
+      "rating": 5.0,
+      "rating_count": 5
+    },
+    {
+      "id": "fs:811255",
+      "title": "PageTurn",
+      "author": "NicolasLikesThisWebsite496",
+      "duration_seconds": 1.54898,
+      "preview_url": "https://cdn.freesound.org/previews/811/811255_16272804-hq.mp3",
+      "downloads": 150,
+      "page_url": "https://freesound.org/people/NicolasLikesThisWebsite496/sounds/811255/",
+      "license_label": "Creative Commons 0",
+      "description": "Me turning a page of a 1-Subject Notebook Pen + Gear Page. Recorded with audiomass",
+      "rating": 4.5,
+      "rating_count": 4
+    },
+    {
+      "id": "fs:397550",
+      "title": "Page Turn 03",
+      "author": "LilMati",
+      "duration_seconds": 1.00388,
+      "preview_url": "https://cdn.freesound.org/previews/397/397550_6142149-hq.mp3",
+      "downloads": 465,
+      "page_url": "https://freesound.org/people/LilMati/sounds/397550/",
+      "license_label": "Creative Commons 0",
+      "description": "[Page_Turn_04.wav] Turning a page in a Pewdiepie magazine. The only magazine I had that sounded rough !!",
+      "rating": 4.7,
+      "rating_count": 13
+    },
+    {
+      "id": "fs:144110",
+      "title": "Page Turn 1",
+      "author": "gfrog",
+      "duration_seconds": 1.72772,
+      "preview_url": "https://cdn.freesound.org/previews/144/144110_401105-hq.mp3",
+      "downloads": 781,
+      "page_url": "https://freesound.org/people/gfrog/sounds/144110/",
+      "license_label": "Creative Commons 0",
+      "description": "Quick turn of a page in a small, spiral notebook. Now go read a good book.... like the bible. Jesus is alive!",
+      "rating": 4.0,
+      "rating_count": 13
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+[
+ {
+  "take": "problem",
+  "line": "hook1",
+  "startSec": 0.12
+ },
+ {
+  "take": "maturity",
+  "line": "faster1",
+  "startSec": 15.741
+ },
+ {
+  "take": "product",
+  "line": "trust1",
+  "startSec": 30.537
+ },
+ {
+  "take": "ctaVertical",
+  "line": "cta1",
+  "startSec": 52.401
+ }
+]

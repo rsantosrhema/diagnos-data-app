@@ -1,0 +1,181 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #fs-titles { position: absolute; left: var(--band-left); top: var(--band-top); width: var(--band-w); }
+    #fs-titles .t-title { position: relative; left: 0; font-size: calc(var(--title) * 0.72); opacity: 0; }
+    #fs-t1 { position: absolute !important; top: 0; }
+    #fs-all { position: absolute; inset: 0; }
+    #fs-stack { position: absolute; }
+    .fs-row { position: absolute; left: 0; display: grid; grid-template-columns: 0.95fr 1fr 1.35fr; align-items: center; gap: 14px; padding: 0 22px; box-sizing: border-box;
+      border-radius: 14px; background: #1E1636; border: 3px solid #3E3460; box-shadow: 0 14px 30px rgba(0,0,0,0.45); opacity: 0; white-space: nowrap; }
+    .fs-row .k { font-family: var(--body); font-weight: 600; font-size: 32px; color: var(--on-dark); overflow: hidden; text-overflow: ellipsis; }
+    .fs-row .v { font-family: var(--display); font-weight: 600; font-size: 35px; color: #C9BFE0; letter-spacing: var(--track); }
+    .fs-row .src { position: relative; height: 38px; font-family: var(--body); font-weight: 500; font-size: 26px; }
+    .fs-row .src i { position: absolute; left: 0; top: 2px; font-style: normal; white-space: nowrap; }
+    .fs-row .ok { color: var(--muted-dark); }
+    .fs-row .bad { color: #F87171; font-weight: 700; opacity: 0; }
+    #fs-lens { position: absolute; left: 0; top: 0; width: 220px; height: 220px; opacity: 0; overflow: visible; filter: drop-shadow(0 10px 24px rgba(0,0,0,0.5)); }
+    #fs-stamp { position: absolute; transform: translate(-50%, -50%); padding: 14px 34px; border: 8px solid #F87171; border-radius: 14px; color: #F87171; opacity: 0;
+      font-family: var(--display); font-weight: 600; font-size: 66px; letter-spacing: 0.02em; white-space: nowrap; background: rgba(11,8,20,0.55); }
+    .fs-gauge { position: absolute; width: 300px; text-align: center; }
+    .fs-gauge svg { display: block; width: 300px; height: 265px; overflow: visible; }
+    .fs-gauge .lbl { font-family: var(--body); font-weight: 500; font-size: var(--small); color: var(--muted-dark); margin-top: -18px; }
+    .fs-tick { stroke: #3E3460; stroke-width: 6; stroke-linecap: round; }
+    .fs-needle { stroke: var(--on-dark); stroke-width: 9; stroke-linecap: round; }
+  </style>
+  <div id="root" data-composition-id="faster" data-width="{{W}}" data-height="{{H}}">
+  <div id="fs-cam" class="cam" style="position:absolute;inset:0">
+   <div id="fs-all" class="on-dark">
+    <div class="bg-dark"></div>
+    <div id="fs-titles">
+      <h2 id="fs-t1" class="t-title"><span class="w">Não</span> <span class="w">erra</span> <span class="w">menos.</span></h2>
+      <h2 id="fs-t2" class="t-title">Erra mais <span class="red">rápido.</span></h2>
+    </div>
+    <h2 id="fs-t3" class="t-title" style="text-align:center;opacity:0"><span class="w">E</span> <span class="w">com</span> <span class="w accent">confiança.</span></h2>
+    <div id="fs-stack"></div>
+    <svg id="fs-lens" viewBox="0 0 220 220"><circle cx="80" cy="80" r="64" fill="rgba(201,191,224,0.14)" stroke="#F4F1FA" stroke-width="10"/><path d="M127 127 L200 200" stroke="#F4F1FA" stroke-width="20" stroke-linecap="round"/><path d="M48 58 Q60 40 82 38" fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="6" stroke-linecap="round"/></svg>
+    <div id="fs-stamp">NÃO AUDITÁVEL</div>
+    <div id="fs-g1" class="fs-gauge"><svg viewBox="0 0 340 300"></svg><div class="lbl">Velocidade</div></div>
+    <div id="fs-g2" class="fs-gauge"><svg viewBox="0 0 340 300"></svg><div class="lbl">Precisão</div></div>
+   </div>
+  </div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const A = (l, t, n) => D.at("faster", l, t, n);
+      const tl = gsap.timeline({ paused: true });
+      const P = HFX.pts(D);
+      const b = D.fmt.band, cx = D.fmt.stage.cx;
+      const stageTop = D.fmt.stage.top;
+      const hash = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+      // entrada: whip-pan, a cena chega pela direita com desfoque de movimento (0,24 s)
+      tl.fromTo("#fs-all", { x: D.fmt.W * 0.7, filter: "blur(18px)" }, { x: 0, filter: "blur(0px)", duration: 0.26, ease: "power3.out" }, 0);
+      // medidores lado a lado na base da faixa
+      const gy = b.bottom - 330;
+      Object.assign(document.querySelector("#fs-g1").style, { left: cx - 315 + "px", top: gy + "px" });
+      Object.assign(document.querySelector("#fs-g2").style, { left: cx + 15 + "px", top: gy + "px" });
+
+      // desenho do medidor: arco de 270°, 11 marcas, faixa vermelha 0–30%, agulha
+      const NS = "http://www.w3.org/2000/svg";
+      const C = { x: 170, y: 170 }, R = 140;
+      const ang = (v) => ((135 + 270 * v) * Math.PI) / 180;
+      const G = [document.querySelector("#fs-g1"), document.querySelector("#fs-g2")];
+      const NEEDLE = [];
+      G.forEach((g, gi) => {
+        const svg = g.querySelector("svg");
+        const arc = (v0, v1, color, w) => {
+          const p = (v) => `${C.x + Math.cos(ang(v)) * R},${C.y + Math.sin(ang(v)) * R}`;
+          const e = document.createElementNS(NS, "path");
+          e.setAttribute("d", `M${p(v0)} A${R},${R} 0 ${v1 - v0 > 0.66 ? 1 : 0} 1 ${p(v1)}`);
+          e.setAttribute("fill", "none"); e.setAttribute("stroke", color); e.setAttribute("stroke-width", w); e.setAttribute("stroke-linecap", "round");
+          svg.appendChild(e);
+        };
+        arc(0, 1, "#241A3D", 22);
+        arc(0, 0.3, "#4A1C2A", 22);
+        for (let k = 0; k <= 10; k++) {
+          const v = k / 10, l = document.createElementNS(NS, "line");
+          l.setAttribute("x1", C.x + Math.cos(ang(v)) * (R - 34)); l.setAttribute("y1", C.y + Math.sin(ang(v)) * (R - 34));
+          l.setAttribute("x2", C.x + Math.cos(ang(v)) * (R - 18)); l.setAttribute("y2", C.y + Math.sin(ang(v)) * (R - 18));
+          l.setAttribute("class", "fs-tick"); l.dataset.v = v; svg.appendChild(l);
+        }
+        const n = document.createElementNS(NS, "line");
+        n.setAttribute("x1", C.x); n.setAttribute("y1", C.y); n.setAttribute("x2", C.x + R - 40); n.setAttribute("y2", C.y);
+        n.setAttribute("class", "fs-needle"); svg.appendChild(n); NEEDLE.push(n);
+        const hub = document.createElementNS(NS, "circle");
+        hub.setAttribute("cx", C.x); hub.setAttribute("cy", C.y); hub.setAttribute("r", 14); hub.setAttribute("fill", "#F4F1FA"); svg.appendChild(hub);
+      });
+
+      // "IA em cima de dado que ninguém consegue auditar": o mascote está sentado numa pilha torta de linhas de planilha;
+      // uma lupa de auditoria varre a coluna "fonte" e, linha a linha, a origem vira "?"; em "auditar" carimba
+      // NÃO AUDITÁVEL; em "não erra menos" a pilha despenca e os medidores sobem.
+      const ROWS = [
+        ["Receita", "R$ 4,2 mi", "comercial.xlsx"],
+        ["Receita", "R$ 3,8 mi", "financeiro.csv"],
+        ["Clientes", "12.4??", "planilha do João"],
+        ["Meta", "—", "v3_final(2).xlsx"],
+      ];
+      const RW = Math.min(P.bw * 0.86, 700), RH = 78, RG = 12;
+      const stackTop = P.fasterBot.y + 150 * 0.5 + 4;
+      const stack = document.querySelector("#fs-stack");
+      Object.assign(stack.style, { left: cx - RW / 2 + "px", top: stackTop + "px", width: RW + "px", height: ROWS.length * (RH + RG) + "px" });
+      const TILT = [-1.6, 1.2, -0.8, 1.8], NUDGE = [-14, 10, -6, 16];
+      const rows = ROWS.map((r, i) => {
+        const el = document.createElement("div");
+        el.className = "fs-row";
+        el.innerHTML = `<span class="k">${r[0]}</span><span class="v">${r[1]}</span><span class="src"><i class="ok">${r[2]}</i><i class="bad">⚠ fonte?</i></span>`;
+        Object.assign(el.style, { top: i * (RH + RG) + "px", height: RH + "px", width: RW + "px" });
+        stack.appendChild(el);
+        gsap.set(el, { rotation: TILT[i], x: NUDGE[i] });
+        return el;
+      });
+      // a pilha cai no lugar logo depois do whip-pan (a IA "senta" em cima dela)
+      rows.slice().reverse().forEach((el, k) => {
+        tl.fromTo(el, { y: -60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.22, ease: "power2.in" }, 0.3 + k * 0.07);
+      });
+      // a lupa entra em "ninguém" e desce pela coluna "fonte"; cada linha perde a origem quando a lupa passa
+      const tNin = A("faster1", "ninguém"), tAud = A("faster1", "auditar"), tNao = A("faster1", "não");
+      const lens = document.querySelector("#fs-lens");
+      const colX = cx - RW / 2 + RW * 0.8;
+      const rowY = (i) => stackTop + i * (RH + RG) + RH / 2;
+      gsap.set(lens, { x: colX - 80, y: rowY(0) - 80 });
+      tl.fromTo(lens, { opacity: 0, scale: 0.5, x: colX + 260, y: rowY(0) - 200 }, { opacity: 1, scale: 1, x: colX - 80, y: rowY(0) - 80, duration: 0.3, ease: "power3.out" }, tNin - 0.3);
+      const step = (tAud - tNin) / ROWS.length;
+      rows.forEach((el, i) => {
+        const t = tNin + i * step;
+        if (i > 0) tl.to(lens, { y: rowY(i) - 80, duration: step * 0.6, ease: "power2.inOut" }, t - step * 0.45);
+        tl.to(el.querySelector(".ok"), { opacity: 0, y: -10, duration: 0.12 }, t + 0.05);
+        tl.fromTo(el.querySelector(".bad"), { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "back.out(3)", immediateRender: false }, t + 0.1);
+        tl.to(el, { borderColor: "#F87171", duration: 0.12 }, t + 0.05);
+      });
+      // "auditar": carimbo NÃO AUDITÁVEL bate na pilha (a lupa sai de lado)
+      tl.to(lens, { x: colX + 360, opacity: 0, duration: 0.25, ease: "power2.in" }, tAud - 0.1);
+      const stamp = document.querySelector("#fs-stamp");
+      Object.assign(stamp.style, { left: cx + "px", top: stackTop + (ROWS.length * (RH + RG)) / 2 + "px" });
+      tl.fromTo(stamp, { opacity: 0, scale: 2.4, rotation: -24 }, { opacity: 1, scale: 1, rotation: -12, duration: 0.16, ease: "power4.in", immediateRender: false }, tAud - 0.06);
+      tl.to(stack, { keyframes: [{ y: 8, duration: 0.04 }, { y: -5, duration: 0.05 }, { y: 0, duration: 0.08 }] }, tAud + 0.1);
+      // "não erra menos": a pilha (com o carimbo) despenca e abre espaço para os medidores
+      tl.to([stack, stamp], { y: "+=560", rotation: "+=8", opacity: 0, filter: "blur(4px)", duration: 0.35, ease: "power2.in" }, tNao - 0.12);
+
+      // títulos na palavra
+      const tN = A("faster1", "não"), tR = A("faster2", "Erra"), tC = A("faster3", "E");
+      HFX.blurIn(tl, document.querySelector("#fs-t1"), tN);
+      tl.set("#fs-t1", { autoAlpha: 0 }, tR - 1 / 30);
+      tl.set("#fs-t2", { autoAlpha: 1 }, tR - 1 / 30);
+      // "E com confiança": close no mascote de óculos; os títulos de cima saem e a frase vira legenda logo abaixo dele
+      const t3 = document.querySelector("#fs-t3");
+      Object.assign(t3.style, { top: P.fasterBot.y + 100 + "px", fontSize: (P.v ? 66 : 60) + "px" });
+      // os títulos de cima e as legendas dos medidores saem antes do close (nada cortado na borda)
+      const tZoom = A("faster3", "confiança.") - 0.15;
+      tl.to(["#fs-titles", ".fs-gauge .lbl"], { autoAlpha: 0, filter: "blur(8px)", duration: 0.2 }, Math.min(tC - 0.1, tZoom - 0.22));
+      HFX.blurIn(tl, t3, tC);
+
+      // needle-sweep self-test: 12 q de ida ao fim do arco (marcas acendem ao passar), volta com ~8° de sobra, assenta
+      const tA = A("faster1", "não") + 0.1;
+      tl.fromTo([".fs-gauge"], { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out", stagger: 0.1 }, tA - 0.25);
+      const needle = (gi, target, delay) => {
+        const o = { v: 0 };
+        const nd = NEEDLE[gi - 1], ticks = G[gi - 1].querySelectorAll(".fs-tick");
+        const draw = () => {
+          const a = 135 + 270 * o.v;
+          gsap.set(nd, { rotation: a, svgOrigin: C.x + " " + C.y });
+          ticks.forEach((tk) => {
+            const lit = +tk.dataset.v <= o.v + 0.001;
+            tk.style.stroke = lit ? (gi === 2 && o.v < 0.31 && +tk.dataset.v <= 0.3 ? "#B91C1C" : "#C9BFE0") : "#3E3460";
+          });
+        };
+        draw();
+        const t0 = tA + delay;
+        tl.to(o, { v: 1, duration: 0.4, ease: "power2.out", onUpdate: draw }, t0);
+        tl.to(o, { v: target - 0.03, duration: 0.45, ease: "power2.inOut", onUpdate: draw }, t0 + 0.4);
+        tl.to(o, { v: target, duration: 0.3, ease: "power2.out", onUpdate: draw }, t0 + 0.85);
+      };
+      needle(1, 0.92, 0);
+      needle(2, 0.16, 4 / 30);
+      tl.to(NEEDLE[1], { stroke: "#F87171", duration: 0.2 }, tA + 0.85);
+      // "E com confiança.": a IA endireita os olhos (segura de si, mesmo errando)
+      HFX.sceneCam(tl, D, "faster", "#fs-cam");
+      window.__timelines["faster"] = tl;
+    })();
+  </script>
+</template>
