@@ -105,28 +105,28 @@ O diagnóstico exige CNPJ de todo lead brasileiro. Leads sem CNPJ (empresas nova
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| CNPJ-01 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-02 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-03 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-04 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-05 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-06 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-07 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-08 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-09 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-10 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-11 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-12 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-13 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-14 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-15 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-16 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-17 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-18 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-19 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-20 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-21 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-22 | P1: Perfil com fallback web | Tasks | Implementing |
+| CNPJ-01 | P1: Diagnóstico sem CNPJ | Tasks | Verified |
+| CNPJ-02 | P1: Diagnóstico sem CNPJ | Tasks | Verified |
+| CNPJ-03 | P1: Diagnóstico sem CNPJ | Tasks | Verified |
+| CNPJ-04 | P1: Diagnóstico sem CNPJ | Tasks | Verified |
+| CNPJ-05 | P1: Diagnóstico sem CNPJ | Tasks | Verified |
+| CNPJ-06 | P1: Diagnóstico sem CNPJ | Tasks | Verified |
+| CNPJ-07 | P1: Diagnóstico sem CNPJ | Tasks | Verified |
+| CNPJ-08 | P1: Diagnóstico sem CNPJ | Tasks | Verified |
+| CNPJ-09 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-10 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-11 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-12 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-13 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-14 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-15 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-16 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-17 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-18 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-19 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-20 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-21 | P1: Perfil com fallback web | Tasks | Verified |
+| CNPJ-22 | P1: Perfil com fallback web | Tasks | Verified |
 
 **Coverage:** 22 total, 22 mapped to tasks, 0 unmapped.
 

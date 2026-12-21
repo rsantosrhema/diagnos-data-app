@@ -243,10 +243,10 @@ Phase 3: T8
 **Design ref**: `design.md`
 
 **Done when**:
-- [ ] Documentação descreve CNPJ opcional e fallback web
-- [ ] AD-020 marcada como superseded pela nova AD que registra CNPJ opcional e fallback via Exa
-- [ ] Requisitos da spec marcados como Verified
-- [ ] Gate build passa: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] Documentação descreve CNPJ opcional e fallback web
+- [x] AD-020 marcada como superseded pela nova AD que registra CNPJ opcional e fallback via Exa
+- [x] Requisitos da spec marcados como Verified
+- [x] Gate build passa: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: none
 **Gate**: build

@@ -113,7 +113,7 @@ O modelo gira em torno de **`leads`** (o cliente). Cada lead pode ter:
 - **Um `assessment_response`** — respostas completas da autoavaliação + `agent_payload` consumido pelos agentes de análise (1:1).
 - **Um `diagnostic`** — resultado do diagnóstico (1:1).
 - **Um `market_insights`** — resultado do pipeline de agentes (research, analysis, insights + fontes) por lead (1:1), preenchido em background pelo worker de análise quando o gerente clica em "Gerar relatório".
-- **Um `business_profile`** — perfil do negócio gerado a partir de frase, site e CNPJ do lead e revisado/confirmado pelo gerente antes da pesquisa (1:1).
+- **Um `business_profile`** — perfil do negócio gerado a partir de frase, site, CNPJ (quando houver) e busca web de fallback, e revisado/confirmado pelo gerente antes da pesquisa (1:1).
 
 > As tabelas `access_tokens`, `sessions` e `session_drafts` do fluxo antigo de token foram removidas na migration `0008_remove_token_flow` (junto com a RPC `mark_expired_tokens` e o status `token_gerado` de leads).
 
@@ -151,7 +151,7 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 
 **País**: `pais` guarda o código ISO 3166-1 alfa-2 da empresa (default `'BR'`, que cobre os leads antigos). É obrigatório na aplicação e validado contra a lista de `src/lib/geo/countries.ts`; o idioma predominante é **derivado** dessa lista (não há coluna `idioma` em `leads`) e vai como snapshot no `agent_payload`. O antigo `leads_state_only_br_check` (`state` nulo fora do BR) foi removido em `0022_perfil_negocio`, quando o estado passou a ser aceito para qualquer país. Migrations: `0019_lead_pais`, `0022_perfil_negocio`.
 
-**Negócio**: `business_description` (frase do lead sobre o que vende e para quem), `company_site` (URL normalizada, sempre `https`) e `cnpj` (normalizado, 14 caracteres) identificam o negócio sem ambiguidade e alimentam o perfil do negócio. São `null` em leads que concluíram o diagnóstico antes da feature; o gerente pode corrigir site e CNPJ no admin (`updateCompanyIdentifiers`). Migration: `0022_perfil_negocio`.
+**Negócio**: `business_description` (frase do lead sobre o que vende e para quem), `company_site` (URL normalizada, sempre `https`) e `cnpj` (opcional, normalizado, 14 caracteres) identificam o negócio e alimentam o perfil do negócio; sem CNPJ, a geração do perfil usa busca web Exa (nome + site + cidade/UF) como fallback. São `null` em leads que concluíram o diagnóstico antes da feature; o gerente pode corrigir site e CNPJ no admin (`updateCompanyIdentifiers`). Migration: `0022_perfil_negocio`.
 
 **RLS**: habilitado, sem policies (service-role only).
 
@@ -162,7 +162,7 @@ Todas as tabelas têm **RLS habilitado sem policies** para `anon`/`authenticated
 | `lead_id` | `uuid` | **PK**, **FK** → `leads(id)` `on delete cascade` (1:1) |
 | `status` | `text` | not null, **check** in (`gerando`,`gerado`,`confirmado`,`falha`) |
 | `origem` | `text` | not null, default `'llm'`, **check** in (`llm`,`legado`) |
-| `fontes` | `jsonb` | not null, default `'{}'` (status e dados de CNPJ, site e frase) |
+| `fontes` | `jsonb` | not null, default `'{}'` (status e dados de CNPJ, site, frase e `web` opcional com status/resultados/caracteres) |
 | `perfil_gerado` | `jsonb` | nullable (saída validada do agente) |
 | `identidade` | `jsonb` | nullable (status, confiança, justificativa, fontes coerentes, alertas) |
 | `perfil_editado` | `jsonb` | nullable (edição do gerente) |
