@@ -610,6 +610,48 @@ describe("DiagnosticoPage — eventos de analytics", () => {
     ]);
   });
 
+  it("emite wizard_step_viewed uma única vez para info no mount em StrictMode", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    render(
+      <React.StrictMode>
+        <DiagnosticoPage />
+      </React.StrictMode>,
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+
+    const viewed = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_step_viewed");
+    expect(viewed).toEqual([["wizard_step_viewed", { step: "info", index: 0 }]]);
+  });
+
+  it("emite wizard_step_viewed uma única vez para a dimensão ao avançar em StrictMode", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    render(
+      <React.StrictMode>
+        <DiagnosticoPage />
+      </React.StrictMode>,
+    );
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+    fillValidInfo();
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+    });
+
+    const viewed = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_step_viewed");
+    expect(viewed).toEqual([
+      ["wizard_step_viewed", { step: "info", index: 0 }],
+      ["wizard_step_viewed", { step: "d01", index: 1 }],
+    ]);
+  });
+
   it("emite wizard_step_completed ao avançar com duração inteira em ms", async () => {
     const analytics = await import("@/lib/analytics/client");
     const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000);
@@ -764,6 +806,31 @@ describe("DiagnosticoPage — eventos de analytics", () => {
   });
 
   it("não emite wizard_draft_resumed sem rascunho no localStorage", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    await renderReady();
+
+    const resumed = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_draft_resumed");
+    expect(resumed).toEqual([]);
+  });
+
+  it("não emite wizard_draft_resumed com rascunho vazio no localStorage", async () => {
+    localStorage.setItem(
+      "diagnos_screener_draft",
+      JSON.stringify({ savedAt: Date.now(), data: {} }),
+    );
+    const analytics = await import("@/lib/analytics/client");
+    await renderReady();
+
+    const resumed = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_draft_resumed");
+    expect(resumed).toEqual([]);
+  });
+
+  it("não emite wizard_draft_resumed com rascunho legado vazio no localStorage", async () => {
+    localStorage.setItem("diagnos_screener_draft", JSON.stringify({}));
     const analytics = await import("@/lib/analytics/client");
     await renderReady();
 

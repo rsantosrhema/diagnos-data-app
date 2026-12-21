@@ -87,6 +87,10 @@ function describeStep(step: Step): { step: string; index: number } {
   return { step: "consent", index: 1 + DIMENSION_IDS.length + 1 };
 }
 
+function stepKey(step: Step): string {
+  return `${step.kind}-${step.kind === "dimension" ? step.index : 0}`;
+}
+
 function loadDraft(): FormData {
   if (typeof window === "undefined") return EMPTY_FORM;
   try {
@@ -155,6 +159,7 @@ export default function DiagnosticoPage() {
   const [pais, setPais] = useState("BR");
   const stepShownAt = useRef(Date.now());
   const draftResumed = useRef(false);
+  const lastStepKey = useRef<string | null>(null);
 
   useEffect(() => {
     const stored = readStoredLead();
@@ -171,7 +176,10 @@ export default function DiagnosticoPage() {
           }
         : {}),
     });
-    if (draft !== EMPTY_FORM && !draftResumed.current) {
+    if (
+      JSON.stringify(draft) !== JSON.stringify(EMPTY_FORM) &&
+      !draftResumed.current
+    ) {
       draftResumed.current = true;
       track("wizard_draft_resumed", { index: 0 });
     }
@@ -179,6 +187,9 @@ export default function DiagnosticoPage() {
 
   useEffect(() => {
     stepShownAt.current = Date.now();
+    const key = stepKey(step);
+    if (lastStepKey.current === key) return;
+    lastStepKey.current = key;
     track("wizard_step_viewed", describeStep(step));
   }, [step]);
 
@@ -558,7 +569,7 @@ export default function DiagnosticoPage() {
       </Toolbar>
 
       <section className="flex flex-1 items-start justify-center px-6 pb-32 pt-12 md:pt-16">
-        <div className="rd-card w-full max-w-[760px] px-6 py-8 md:px-11 md:py-10 animate-fade-in" key={`${step.kind}-${step.kind === "dimension" ? step.index : 0}`}>
+        <div className="rd-card w-full max-w-[760px] px-6 py-8 md:px-11 md:py-10 animate-fade-in" key={stepKey(step)}>
           <div className="flex flex-col gap-3.5 pb-7">
             <span className="rd-badge">{dimBadge}</span>
             <h2 className="rd-h text-2xl leading-tight md:text-[32px]">{questionTitle}</h2>
