@@ -130,9 +130,9 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura cada campo do `@graph` com valores exatos
-- [ ] Teste assegura `\u003c` no lugar de `<`
-- [ ] Gate check passes: `npx vitest run src/lib/seo/structured-data.test.ts`
+- [x] Teste assegura cada campo do `@graph` com valores exatos
+- [x] Teste assegura `\u003c` no lugar de `<`
+- [x] Gate check passes: `npx vitest run src/lib/seo/structured-data.test.ts`
 
 **Tests**: unit
 **Gate**: quick
