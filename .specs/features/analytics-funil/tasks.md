@@ -142,12 +142,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Os 12 eventos do design existem com os dados permitidos da tabela de `design.md`
-- [ ] `sanitizeEventData` descarta `name`, `email`, `phone`, `company`, `site`, `cnpj`, `businessDescription` e `answers` em todos os eventos
-- [ ] Evento desconhecido devolve `undefined`; `step` fora de `info`, `commercial`, `consent` e `DIMENSION_IDS` é descartado
-- [ ] Teste garante que todo schema do catálogo é `.strict()`
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/events.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 12 testes passam
+- [x] Os 12 eventos do design existem com os dados permitidos da tabela de `design.md`
+- [x] `sanitizeEventData` descarta `name`, `email`, `phone`, `company`, `site`, `cnpj`, `businessDescription` e `answers` em todos os eventos
+- [x] Evento desconhecido devolve `undefined`; `step` fora de `info`, `commercial`, `consent` e `DIMENSION_IDS` é descartado
+- [x] Teste garante que todo schema do catálogo é `.strict()`
+- [x] Gate check passes: `npx vitest run src/lib/analytics/events.test.ts && npm run typecheck`
+- [x] Test count: ≥ 12 testes passam
 
 **Tests**: unit
 **Gate**: quick
