@@ -2,7 +2,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import BrandKitPage from "./page";
+import BrandKitPage, { metadata } from "./page";
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) =>
@@ -20,6 +20,11 @@ const DS01_HEX = [
 ];
 
 describe("/brandkit", () => {
+  it("declara noindex, nofollow e nenhum canonical (IDX-03)", () => {
+    expect(metadata.robots).toEqual({ index: false, follow: false });
+    expect(metadata.alternates).toEqual({ canonical: null });
+  });
+
   it("mostra a logo Diagnos e os sete hex de DS-01 (BRAND-01, DS-01)", () => {
     render(<BrandKitPage />);
 

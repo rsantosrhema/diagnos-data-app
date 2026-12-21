@@ -170,8 +170,8 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Teste assegura os dois valores exatos
-- [ ] Gate check passes: `npx vitest run src/app/brandkit/page.test.tsx`
+- [x] Teste assegura os dois valores exatos
+- [x] Gate check passes: `npx vitest run src/app/brandkit/page.test.tsx`
 
 **Tests**: unit
 **Gate**: quick
