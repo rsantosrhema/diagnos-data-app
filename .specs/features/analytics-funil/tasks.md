@@ -312,11 +312,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Com `leadId` válido armazenado, chama `identifyLead(leadId)` uma única vez por montagem
-- [ ] Sem lead armazenado ou com `leadId` vazio, não chama `identifyLead` nenhuma vez
-- [ ] Renderiza `null` e não lê nome, e-mail nem empresa do lead armazenado
-- [ ] Gate check passes: `npx vitest run src/components/analytics/LeadIdentity.test.tsx && npm run typecheck`
-- [ ] Test count: ≥ 4 testes passam (jsdom)
+- [x] Com `leadId` válido armazenado, chama `identifyLead(leadId)` uma única vez por montagem
+- [x] Sem lead armazenado ou com `leadId` vazio, não chama `identifyLead` nenhuma vez
+- [x] Renderiza `null` e não lê nome, e-mail nem empresa do lead armazenado
+- [x] Gate check passes: `npx vitest run src/components/analytics/LeadIdentity.test.tsx && npm run typecheck`
+- [x] Test count: ≥ 4 testes passam (jsdom)
 
 **Tests**: unit
 **Gate**: quick
