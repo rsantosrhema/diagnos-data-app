@@ -1011,4 +1011,60 @@ describe("ScreenService — analytics (ANL-13, ANL-14)", () => {
     ).resolves.toEqual({ ok: true });
     await Promise.resolve();
   });
+
+  it("fallback por email que cria lead novo emite lead_created com id e pais BR", async () => {
+    const analytics = fakeAnalytics();
+    const create = vi.fn().mockResolvedValue("lead-new");
+    const findByEmail = vi
+      .fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(leadRow({ id: "lead-new", status: "pendente" }));
+    const service = createService({
+      leadRepo: mockLeadRepo({ findById: vi.fn(), findByEmail, create }),
+      analytics,
+    });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: undefined })),
+    ).resolves.toEqual({ ok: true });
+
+    expect(analytics.emit).toHaveBeenCalledWith("lead_created", {
+      leadId: "lead-new",
+      data: { pais: "BR" },
+    });
+    expect(analytics.emit).toHaveBeenCalledWith("screener_submitted", {
+      leadId: "lead-new",
+      data: { faixa: "Estruturado" },
+    });
+  });
+
+  it("fallback por email que reutiliza lead pendente não emite lead_created", async () => {
+    const analytics = fakeAnalytics();
+    const create = vi.fn();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn(),
+        findByEmail: vi
+          .fn()
+          .mockResolvedValue(leadRow({ id: "lead-9", status: "pendente" })),
+        create,
+      }),
+      analytics,
+    });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: undefined })),
+    ).resolves.toEqual({ ok: true });
+
+    expect(create).not.toHaveBeenCalled();
+    expect(analytics.emit).not.toHaveBeenCalledWith(
+      "lead_created",
+      expect.anything(),
+    );
+    expect(analytics.emit).toHaveBeenCalledTimes(1);
+    expect(analytics.emit).toHaveBeenCalledWith("screener_submitted", {
+      leadId: "lead-9",
+      data: { faixa: "Estruturado" },
+    });
+  });
 });
