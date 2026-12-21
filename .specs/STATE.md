@@ -44,10 +44,10 @@
 
 ## Handoff
 
-- **Feature**: `cnpj-opcional` (CNPJ opcional no diagnóstico + busca web Exa de fallback no perfil do negócio) — implementada; aguardando validação independente e PR para `dev`
+- **Feature**: `cnpj-opcional` (CNPJ opcional no diagnóstico + busca web Exa de fallback no perfil do negócio) — implementada e validada (Verifier PASS, 22/22 ACs, sensor 13/13 mutantes mortos)
 - **Branch**: `feat/cnpj-opcional` (de `origin/dev`), worktree `~/orca/workspaces/diagnos-data-app/cnpj-opcional`
-- **Completed**: T1–T8; commits atômicos por task; gate completo a rodar
-- **Next step**: rodar Verifier (spec-anchored + sensor), atualizar `validation.md`/`verification.md`, abrir PR para `dev`
-- **Pendências do dono**: testar localmente em `dev`; sem migration nem env var nova
+- **Completed**: T1–T8 + fix tests `912e696`; gate completo verde (typecheck, lint, 2138 testes, build); `validation.md` PASS
+- **Next step**: push da branch + PR para `dev` quando o dono autorizar; sem migration nem env var nova
+- **Pendências do dono**: testar localmente em `dev`; o smoke real com Supabase Docker/Exa não foi executado nesta máquina
 - **Blockers**: none
-- **Uncommitted files**: ver `git status`
+- **Uncommitted files**: `validation.md` a commitar neste fechamento
