@@ -1,0 +1,5 @@
+{
+  "_doc": "Trilha do HyperFrames. Os efeitos sonoros NÃO ficam aqui: são aplicados depois do render pelo real-sfx (scripts/sfx-cues.mjs). Música: Mixkit 'House Vibez' (Lily J), Mixkit Stock Music Free License, uso comercial sem atribuição; via video-shotcraft assets/audio/bgm.",
+  "music": { "src": "assets/audio/bgm.mp3", "volume": 0.12, "mediaStart": 0 },
+  "cues": []
+}

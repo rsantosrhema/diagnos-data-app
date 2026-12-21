@@ -1,0 +1,406 @@
+{
+  "landing-desktop": {
+    "file": "screens/landing-desktop.png",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "boxes": {
+      "cta": {
+        "x": 1089,
+        "y": 30,
+        "w": 194,
+        "h": 44
+      },
+      "brand": {
+        "x": 173,
+        "y": 37,
+        "w": 214,
+        "h": 30
+      },
+      "tenMinutes": {
+        "x": 361,
+        "y": 424,
+        "w": 163,
+        "h": 20
+      },
+      "dimensions": {
+        "x": 120,
+        "y": 424,
+        "w": 217,
+        "h": 20
+      },
+      "form": {
+        "x": 873,
+        "y": 181,
+        "w": 414,
+        "h": 33
+      }
+    }
+  },
+  "landing-mobile-hero": {
+    "file": "screens/landing-mobile-hero.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "brand": {
+        "x": 33,
+        "y": 25,
+        "w": 214,
+        "h": 30
+      },
+      "title": {
+        "x": 24,
+        "y": 116,
+        "w": 342,
+        "h": 83
+      },
+      "tenMinutes": {
+        "x": 24,
+        "y": 432,
+        "w": 163,
+        "h": 20
+      },
+      "dimensions": {
+        "x": 24,
+        "y": 400,
+        "w": 217,
+        "h": 20
+      }
+    }
+  },
+  "landing-mobile-form": {
+    "file": "screens/landing-mobile-form.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "form": {
+        "x": 49,
+        "y": 140,
+        "w": 292,
+        "h": 33
+      },
+      "name": {
+        "x": 49,
+        "y": 266,
+        "w": 292,
+        "h": 48
+      }
+    }
+  },
+  "landing-mobile-cta": {
+    "file": "screens/landing-mobile-cta.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "cta": {
+        "x": 49,
+        "y": 230,
+        "w": 292,
+        "h": 48
+      },
+      "noCost": {
+        "x": 224,
+        "y": 403,
+        "w": 142,
+        "h": 16
+      }
+    }
+  },
+  "landing-mobile-form-filled": {
+    "file": "screens/landing-mobile-form-filled.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "cta": {
+        "x": 49,
+        "y": 442,
+        "w": 292,
+        "h": 48
+      }
+    }
+  },
+  "diagnostico-mobile-info": {
+    "file": "screens/diagnostico-mobile-info.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {}
+  },
+  "diagnostico-mobile-qualidade": {
+    "file": "screens/diagnostico-mobile-qualidade.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "question": {
+        "x": 49,
+        "y": 184,
+        "w": 292,
+        "h": 90
+      },
+      "options": {
+        "x": 49,
+        "y": 356,
+        "w": 292,
+        "h": 84
+      },
+      "optionsLast": {
+        "x": 49,
+        "y": 716,
+        "w": 292,
+        "h": 84
+      }
+    }
+  },
+  "diagnostico-mobile-qualidade-selected": {
+    "file": "screens/diagnostico-mobile-qualidade-selected.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "question": {
+        "x": 49,
+        "y": 184,
+        "w": 292,
+        "h": 90
+      },
+      "options": {
+        "x": 49,
+        "y": 356,
+        "w": 292,
+        "h": 84
+      },
+      "optionsLast": {
+        "x": 49,
+        "y": 716,
+        "w": 292,
+        "h": 84
+      }
+    }
+  },
+  "diagnostico-mobile-done": {
+    "file": "screens/diagnostico-mobile-done.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {}
+  },
+  "portal-mobile-top": {
+    "file": "screens/portal-mobile-top.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "company": {
+        "x": 24,
+        "y": 160,
+        "w": 342,
+        "h": 90
+      },
+      "weakest": {
+        "x": 195,
+        "y": 331,
+        "w": 171,
+        "h": 139
+      }
+    }
+  },
+  "portal-mobile-index": {
+    "file": "screens/portal-mobile-index.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "index": {
+        "x": 24,
+        "y": 97,
+        "w": 342,
+        "h": 958
+      },
+      "band": {
+        "x": 57,
+        "y": 156,
+        "w": 203,
+        "h": 51
+      }
+    }
+  },
+  "portal-mobile-bars": {
+    "file": "screens/portal-mobile-bars.png",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "boxes": {
+      "chart": {
+        "x": 49,
+        "y": 230,
+        "w": 292,
+        "h": 220
+      },
+      "risk": {
+        "x": 142,
+        "y": 230,
+        "w": 52,
+        "h": 220
+      },
+      "heading": {
+        "x": 49,
+        "y": 150,
+        "w": 130,
+        "h": 20
+      }
+    }
+  },
+  "portal-desktop-top": {
+    "file": "screens/portal-desktop-top.png",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "boxes": {
+      "company": {
+        "x": 120,
+        "y": 176,
+        "w": 1200,
+        "h": 65
+      },
+      "weakest": {
+        "x": 420,
+        "y": 322,
+        "w": 300,
+        "h": 111
+      },
+      "band": {
+        "x": 161,
+        "y": 545,
+        "w": 270,
+        "h": 67
+      }
+    }
+  },
+  "portal-desk-full": {
+    "file": "screens/portal-desk-full.png",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "page": {
+      "width": 1440,
+      "height": 3911
+    },
+    "boxes": {
+      "header": {
+        "x": 144,
+        "y": 20,
+        "w": 1152,
+        "h": 64
+      },
+      "company": {
+        "x": 120,
+        "y": 176,
+        "w": 1200,
+        "h": 65
+      },
+      "kpis": {
+        "x": 120,
+        "y": 321,
+        "w": 1200,
+        "h": 113
+      },
+      "weakest": {
+        "x": 420,
+        "y": 322,
+        "w": 300,
+        "h": 111
+      },
+      "indexCard": {
+        "x": 120,
+        "y": 482,
+        "w": 1200,
+        "h": 449
+      },
+      "band": {
+        "x": 161,
+        "y": 555,
+        "w": 270,
+        "h": 48
+      },
+      "score": {
+        "x": 1186,
+        "y": 555,
+        "w": 93,
+        "h": 32
+      },
+      "plan": {
+        "x": 922,
+        "y": 705,
+        "w": 357,
+        "h": 185
+      },
+      "radar": {
+        "x": 120,
+        "y": 978,
+        "w": 1200,
+        "h": 614
+      },
+      "bars": {
+        "x": 757,
+        "y": 1097,
+        "w": 538,
+        "h": 220
+      },
+      "risk": {
+        "x": 932,
+        "y": 1097,
+        "w": 52,
+        "h": 220
+      },
+      "answers": {
+        "x": 120,
+        "y": 1640,
+        "w": 1200,
+        "h": 1050
+      },
+      "competitors": {
+        "x": 120,
+        "y": 2738,
+        "w": 1200,
+        "h": 452
+      },
+      "diretos": {
+        "x": 120,
+        "y": 2823,
+        "w": 1200,
+        "h": 172
+      },
+      "referencias": {
+        "x": 120,
+        "y": 3019,
+        "w": 1200,
+        "h": 172
+      },
+      "insights": {
+        "x": 120,
+        "y": 3238,
+        "w": 1200,
+        "h": 665
+      }
+    }
+  }
+}

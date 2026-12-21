@@ -1,0 +1,251 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    /* CTA, o clímax: (A) o telhado-mascote despenca num terreno vazio e fica tonto; (B) um prédio isométrico se monta
+       andar por andar, um marcador para no 3º andar e o mascote sobe para o topo, na ordem certa; (C) o andar marcado
+       vira um botão gigante, o fundo explode em roxo com raios, um cursor clica, o selo "R$ 0" carimba; (D) link. */
+    #ct-world { position: absolute; inset: 0; }
+    #ct-purple { position: absolute; inset: 0; background: radial-gradient(ellipse 80% 60% at 50% 48%, #7B5BC0 0%, #4A2C7D 45%, #241447 100%); }
+    #ct-rays { position: absolute; border-radius: 50%; opacity: 0.22;
+      background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.9) 0deg 7deg, rgba(255,255,255,0) 7deg 22deg);
+      -webkit-mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,0.6) 35%, transparent 70%); mask-image: radial-gradient(circle, #000 0%, rgba(0,0,0,0.6) 35%, transparent 70%); }
+    #ct-ground { position: absolute; height: 0; border-top: 5px dashed rgba(59, 31, 107, 0.3); }
+    #ct-shadow { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(59,31,107,0.28), rgba(59,31,107,0)); }
+    .ct-floor { position: absolute; overflow: visible; }
+    .ct-lbl { position: absolute; font-family: var(--display); font-weight: 600; letter-spacing: var(--track); color: var(--heading); white-space: nowrap; opacity: 0; line-height: 1; }
+    .ct-lbl b { font-weight: 600; color: #9682BD; margin-right: 14px; }
+    .ct-lbl small { display: block; font-family: var(--body); font-weight: 600; font-size: 0.62em; color: var(--primary); letter-spacing: 0; margin-top: 8px; opacity: 0; }
+    #ct-pin { position: absolute; opacity: 0; overflow: visible; }
+    #ct-bubble { position: absolute; transform: translate(-50%, -100%); opacity: 0; white-space: nowrap; padding: 12px 24px; border-radius: 16px; background: #fff;
+      font-family: var(--display); font-weight: 600; letter-spacing: var(--track); color: var(--red); box-shadow: 0 14px 30px rgba(59,31,107,0.22); transform-origin: 50% 100%; }
+    #ct-roof { position: absolute; overflow: visible; }
+    .ct-dust { position: absolute; border-radius: 50%; background: #E7DEF2; opacity: 0; }
+    #ct-tA, #ct-t0, #ct-t1 { top: var(--band-top); opacity: 0; }
+    #ct-t2 { top: var(--band-top); opacity: 0; color: #fff; text-align: center; }
+    #ct-t2 .w { color: #fff; }
+    #ct-btn { position: absolute; background: #fff; overflow: hidden; opacity: 0; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 30px 80px rgba(20, 8, 50, 0.45), 0 0 0 0 rgba(255,255,255,0.4); }
+    #ct-btn-txt { font-family: var(--display); font-weight: 600; letter-spacing: var(--track); color: var(--primary); white-space: nowrap; opacity: 0; }
+    #ct-shine { position: absolute; top: -20%; height: 140%; width: 28%; left: -40%; transform: skewX(-20deg);
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(201,191,224,0.75), rgba(255,255,255,0)); }
+    #ct-cursor { position: absolute; width: 96px; height: 120px; opacity: 0; overflow: visible; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.35)); }
+    #ct-ripple { position: absolute; border-radius: 50%; border: 6px solid #fff; opacity: 0; }
+    #ct-badge { position: absolute; width: 230px; height: 230px; opacity: 0; }
+    #ct-link { position: absolute; left: 0; width: var(--W); text-align: center; opacity: 0; }
+    #ct-link span { display: inline-flex; align-items: center; gap: 18px; padding: 18px 40px; border-radius: 999px; border: 4px solid rgba(255,255,255,0.85);
+      font-family: var(--display); font-weight: 600; letter-spacing: var(--track); color: #fff; font-size: 52px; }
+    #ct-arrow { display: inline-block; }
+  </style>
+  <div id="root" data-composition-id="cta" data-width="{{W}}" data-height="{{H}}">
+   <div id="ct-cam" class="cam" style="position:absolute;inset:0">
+    <div class="bg-light"></div>
+    <div id="ct-purple"><div id="ct-rays"></div></div>
+    <div id="ct-world">
+      <h2 id="ct-tA" class="t-title" style="opacity:0"><span class="w">Antes</span> <span class="w">de</span> <span class="w">construir</span> <span class="w">a</span> <span class="w accent">IA</span><span class="w">…</span></h2>
+      <h2 id="ct-t0" class="t-title"><span class="w">Pelo</span> <span class="w">telhado</span><span class="w red">?</span></h2>
+      <h2 id="ct-t1" class="t-title"><span class="w">Em</span> <span class="w">que</span> <span class="w" data-ink="#4A2C7D">andar</span> <span class="w">você</span> <span class="w">está?</span></h2>
+      <div id="ct-shadow"></div>
+      <div id="ct-ground"></div>
+      <div id="ct-floors"></div>
+      <div id="ct-labels"></div>
+      <div id="ct-bubble">você está aqui</div>
+      <svg id="ct-pin" viewBox="0 0 70 92"><path d="M35 90 C35 90 4 56 4 33 A31 31 0 0 1 66 33 C66 56 35 90 35 90 Z" fill="#B91C1C" stroke="#fff" stroke-width="4"/><circle cx="35" cy="33" r="11" fill="#fff"/></svg>
+      <div class="ct-dust" id="ct-d1"></div><div class="ct-dust" id="ct-d2"></div>
+      <svg id="ct-roof"><g id="ct-roof-g"></g></svg>
+    </div>
+    <h2 id="ct-t2" class="t-title"><span class="w">Faça</span> <span class="w">o</span> <span class="w">diagnóstico</span></h2>
+    <div id="ct-btn"><span id="ct-btn-txt">Iniciar diagnóstico →</span><div id="ct-shine"></div></div>
+    <div id="ct-ripple"></div>
+    <svg id="ct-badge" viewBox="0 0 120 120">
+      <path d="M60 4 L71 14 L86 10 L91 25 L106 30 L102 45 L114 56 L104 68 L108 83 L93 88 L88 103 L73 99 L60 110 L47 99 L32 103 L27 88 L12 83 L16 68 L6 56 L18 45 L14 30 L29 25 L34 10 L49 14 Z" fill="#FBBF24" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>
+      <text x="60" y="62" text-anchor="middle" font-family="Poppins Brand, Poppins, sans-serif" font-weight="600" font-size="34" fill="#3B1F6B" letter-spacing="-1">R$ 0</text>
+      <text x="60" y="84" text-anchor="middle" font-family="Inter Brand, Inter, sans-serif" font-weight="600" font-size="13" fill="#3B1F6B">SEM CUSTO</text>
+    </svg>
+    <svg id="ct-cursor" viewBox="0 0 48 60"><path d="M4 2 L4 46 L15 36 L23 56 L31 52 L23 33 L38 33 Z" fill="#fff" stroke="#241447" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div id="ct-link"><span><svg width="44" height="44" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><em style="font-style:normal" id="ct-link-txt"></em><span id="ct-arrow" style="border:none;padding:0">↓</span></span></div>
+   </div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const P = HFX.pts(D);
+      const A = (l, t, n) => D.at("cta", l, t, n);
+      const tl = gsap.timeline({ paused: true });
+      const F = 1 / 30, v = P.v, b = D.fmt.band, $ = (q) => document.querySelector(q);
+      const NS = "http://www.w3.org/2000/svg";
+      $("#ct-link-txt").textContent = D.fmt.link;
+
+      // ── geometria do prédio isométrico ─────────────────────────────────────────────────────────
+      const Wf = v ? 420 : 360, rh = Wf / 2, d = v ? 82 : 68;
+      const baseY = b.bottom - 10, tx = P.cx - (v ? 120 : 150);
+      const fTop = (i) => baseY - (rh + d) - i * d;              // topo do svg do andar i (0 = térreo)
+      const NAMES = ["Inicial", "Repetível", "Definido", "Gerenciado", "Otimizado"];
+      const ME = 2;                                                 // "você está aqui": 3º andar (Definido)
+      const floors = [], labels = [];
+      NAMES.forEach((name, i) => {
+        const s = document.createElementNS(NS, "svg");
+        s.setAttribute("class", "ct-floor"); s.setAttribute("viewBox", `0 0 ${Wf} ${rh + d}`);
+        s.setAttribute("width", Wf); s.setAttribute("height", rh + d);
+        const top = `0,${rh / 2} ${Wf / 2},0 ${Wf},${rh / 2} ${Wf / 2},${rh}`;
+        const left = `0,${rh / 2} ${Wf / 2},${rh} ${Wf / 2},${rh + d} 0,${rh / 2 + d}`;
+        const right = `${Wf / 2},${rh} ${Wf},${rh / 2} ${Wf},${rh / 2 + d} ${Wf / 2},${rh + d}`;
+        const shade = 1 - i * 0.06;
+        s.innerHTML = `<polygon class="tp" points="${top}" fill="#F4F1FA" stroke="#DCD5E6" stroke-width="2"/>
+          <polygon class="lf" points="${left}" fill="#6B4BA6"/><polygon class="rt" points="${right}" fill="#4A2C7D"/>
+          <path d="M${Wf * 0.08},${rh / 2 + d * 0.35} L${Wf * 0.42},${rh * 0.92 + d * 0.35}" stroke="#fff" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round" stroke-dasharray="26 18"/>
+          <path d="M${Wf * 0.58},${rh * 0.92 + d * 0.35} L${Wf * 0.92},${rh / 2 + d * 0.35}" stroke="#fff" stroke-opacity="0.18" stroke-width="10" stroke-linecap="round" stroke-dasharray="26 18"/>`;
+        Object.assign(s.style, { left: tx - Wf / 2 + "px", top: fTop(i) + "px", opacity: 0 });
+        $("#ct-floors").appendChild(s);
+        floors.push(s);
+        const l = document.createElement("div");
+        l.className = "ct-lbl";
+        l.innerHTML = `<b>${i + 1}</b>${name}`;
+        Object.assign(l.style, { left: tx + Wf / 2 + 26 + "px", top: fTop(i) + rh * 0.75 + d / 2 - 24 + "px", fontSize: (v ? 46 : 42) + "px" });
+        $("#ct-labels").appendChild(l);
+        labels.push(l);
+      });
+      Object.assign($("#ct-ground").style, { left: tx - Wf * 0.75 + "px", width: Wf * 1.5 + "px", top: baseY - rh / 2 + "px" });
+      Object.assign($("#ct-shadow").style, { left: tx - Wf * 0.7 + "px", width: Wf * 1.4 + "px", top: baseY - rh * 0.85 + "px", height: rh * 0.9 + "px" });
+
+      // telhado-mascote: pirâmide isométrica com rosto (olhos normais / em X / felizes)
+      const RH = rh + 150;
+      const roof = $("#ct-roof");
+      roof.setAttribute("viewBox", `0 0 ${Wf} ${RH}`); roof.setAttribute("width", Wf); roof.setAttribute("height", RH);
+      const ex = Wf / 2, ey = RH - 118;
+      $("#ct-roof-g").innerHTML = `<polygon points="${Wf / 2},0 0,${RH - rh / 2} ${Wf / 2},${RH}" fill="#6B4BA6"/>
+        <polygon points="${Wf / 2},0 ${Wf / 2},${RH} ${Wf},${RH - rh / 2}" fill="#3B1F6B"/>
+        <g id="ct-eyes"><circle cx="${ex - 46}" cy="${ey}" r="17" fill="#fff"/><circle cx="${ex + 46}" cy="${ey}" r="17" fill="#fff"/>
+          <circle id="ct-p1" cx="${ex - 46}" cy="${ey}" r="8" fill="#2A1650"/><circle id="ct-p2" cx="${ex + 46}" cy="${ey}" r="8" fill="#2A1650"/></g>
+        <g id="ct-xeyes" opacity="0" stroke="#fff" stroke-width="7" stroke-linecap="round">
+          <path d="M${ex - 58} ${ey - 12} l24 24 M${ex - 34} ${ey - 12} l-24 24"/><path d="M${ex + 34} ${ey - 12} l24 24 M${ex + 58} ${ey - 12} l-24 24"/></g>
+        <g id="ct-happy" opacity="0" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round">
+          <path d="M${ex - 62} ${ey + 6} q16 -22 32 0"/><path d="M${ex + 30} ${ey + 6} q16 -22 32 0"/></g>
+        <text x="${ex}" y="${RH - 42}" text-anchor="middle" font-family="Poppins Brand, Poppins, sans-serif" font-weight="600" font-size="62" fill="#fff" letter-spacing="-2">IA</text>`;
+      const roofOnGround = baseY - RH + rh / 2 - rh / 2;           // vértice da frente no chão
+      const roofOnTop = fTop(4) + rh - RH;                          // vértice da frente no topo do 5º andar
+      Object.assign(roof.style, { left: tx - Wf / 2 + "px", top: "0px" });
+      gsap.set(roof, { y: -RH - 400, transformOrigin: "50% 100%" });
+
+      // ── A. "Antes de construir a IA pelo telhado": o telhado despenca no terreno vazio ─────────────
+      const tPelo = A("cta1", "pelo"), tTel = A("cta1", "telhado,");
+      const tA = ["Antes", "de", "construir", "a", "IA"].map((w) => A("cta1", w));
+      tl.set("#ct-tA", { autoAlpha: 1 }, tA[0] - 0.05);
+      HFX.wordsAt(tl, [...$("#ct-tA").querySelectorAll(".w")].map((el, i) => [el, (tA[i] ?? tA[4] + 0.15) - 0.04]));
+      tl.to("#ct-tA", { autoAlpha: 0, filter: "blur(8px)", duration: 0.15 }, tPelo - 0.12);
+      HFX.wordsAt(tl, [...$("#ct-t0").querySelectorAll(".w")].map((el, i) => [el, [tPelo, tTel, tTel + 0.25][i]]));
+      tl.set("#ct-t0", { autoAlpha: 1 }, tPelo - 0.05);
+      tl.fromTo("#ct-ground", { scaleX: 0 }, { scaleX: 1, duration: 0.5, ease: "expo.out" }, A("cta1", "Antes"));
+      tl.to(roof, { y: roofOnGround, duration: 0.42, ease: "power2.in" }, tTel - 0.4);
+      tl.to(roof, { keyframes: [{ scaleY: 0.72, scaleX: 1.12, duration: 0.07 }, { scaleY: 1.08, scaleX: 0.95, duration: 0.12 }, { scaleY: 1, scaleX: 1, duration: 0.2, ease: "power2.out" }] }, tTel + 0.02);
+      tl.to(roof, { keyframes: [{ y: roofOnGround - 70, duration: 0.18, ease: "power2.out" }, { y: roofOnGround, duration: 0.16, ease: "power2.in" }] }, tTel + 0.12);
+      tl.to(roof, { rotation: -8, duration: 0.2, ease: "power2.out" }, tTel + 0.46);
+      tl.set("#ct-eyes", { opacity: 0 }, tTel + 0.02);
+      tl.set("#ct-xeyes", { opacity: 1 }, tTel + 0.02);
+      tl.to("#ct-xeyes", { rotation: 360, svgOrigin: `${ex} ${ey}`, duration: 0.9, ease: "none" }, tTel + 0.05);
+      [["#ct-d1", -1], ["#ct-d2", 1]].forEach(([q, s]) => {
+        Object.assign($(q).style, { left: tx - 50 + s * Wf * 0.42 + "px", top: baseY - rh / 2 - 40 + "px", width: "100px", height: "60px" });
+        tl.fromTo(q, { opacity: 0.9, x: 0, scale: 0.4 }, { opacity: 0, x: s * 140, y: -30, scale: 1.6, duration: 0.55, ease: "power2.out", immediateRender: false }, tTel + 0.02);
+      });
+      tl.to("#ct-world", { keyframes: [{ y: 14, duration: 0.04 }, { y: -9, duration: 0.05 }, { y: 5, duration: 0.05 }, { y: 0, duration: 0.08 }] }, tTel + 0.02);
+
+      // ── B. "descubra em que andar você está": o prédio se monta; o marcador para no 3º andar ───────
+      const tDes = A("cta1", "descubra"), tEm = A("cta1", "em"), tAnd = A("cta1", "andar"), tEsta = A("cta1", "está.");
+      // o primeiro andar chega e chuta o telhado para fora do quadro (ele volta no fim)
+      tl.to(roof, { x: -P.W * 0.9, y: roofOnGround - 300, rotation: -200, duration: 0.5, ease: "power2.in" }, tDes);
+      tl.to("#ct-t0", { autoAlpha: 0, filter: "blur(8px)", duration: 0.2 }, tDes);
+      floors.forEach((f, i) => {
+        const t = tDes + 0.05 + i * 0.13;
+        tl.fromTo(f, { opacity: 0, y: -420 }, { opacity: 1, y: 0, duration: 0.24, ease: "power2.in" }, t);
+        tl.to(f, { keyframes: [{ scaleY: 0.9, duration: 0.05 }, { scaleY: 1, duration: 0.12, ease: "power2.out" }], transformOrigin: "50% 100%" }, t + 0.24);
+        tl.fromTo(labels[i], { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.22, ease: "expo.out" }, t + 0.2);
+      });
+      HFX.inkIn(tl, $("#ct-t1"), tEm);
+      // elevador: o marcador sobe ao 5º, desce ao 1º e para no 3º, em "está"
+      const pin = $("#ct-pin"), pinX = tx - Wf * 0.25 - 35, pinY = (i) => fTop(i) + rh * 0.75 + d / 2 - 100;
+      Object.assign(pin.style, { left: pinX + "px", top: "0px", width: "70px", height: "92px" });
+      gsap.set(pin, { y: pinY(4) });
+      tl.to(pin, { opacity: 1, duration: 0.12 }, tAnd - 0.1);
+      tl.to(pin, { keyframes: [{ y: pinY(4), duration: 0.12 }, { y: pinY(0), duration: (tEsta - tAnd) * 0.45, ease: "power2.inOut" }, { y: pinY(ME), duration: (tEsta - tAnd) * 0.4, ease: "back.out(2)" }] }, tAnd - 0.1);
+      const lit = (i, t, on) => tl.to(floors[i].querySelector(".lf"), { attr: { fill: on ? "#B91C1C" : "#6B4BA6" }, duration: 0.08 }, t);
+      [4, 3, 2, 1, 0].forEach((i, k) => { const t = tAnd + 0.05 + k * ((tEsta - tAnd) * 0.45) / 5; lit(i, t, true); lit(i, t + 0.1, false); });
+      tl.to(floors[ME].querySelector(".lf"), { attr: { fill: "#B91C1C" }, duration: 0.12 }, tEsta);
+      tl.to(floors[ME].querySelector(".rt"), { attr: { fill: "#8E1414" }, duration: 0.12 }, tEsta);
+      tl.to(labels[ME], { scale: 1.18, color: "#B91C1C", transformOrigin: "0 50%", duration: 0.25, ease: "back.out(2)" }, tEsta);
+      // balão "você está aqui" preso ao marcador
+      const bub = $("#ct-bubble");
+      // logo acima do pino, no vão entre a base do telhado e o 3º andar; desenhado por cima de tudo
+      Object.assign(bub.style, { left: pinX + 35 + "px", top: pinY(ME) + 6 + "px", fontSize: (v ? 32 : 26) + "px", padding: v ? "10px 22px" : "8px 18px" });
+      $("#ct-world").appendChild(bub);
+      tl.fromTo(bub, { opacity: 0, scale: 0.4, y: 20 }, { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: "back.out(2.5)", immediateRender: false }, tEsta + 0.08);
+      tl.to(pin, { keyframes: [{ scaleY: 0.8, duration: 0.06 }, { scaleY: 1, duration: 0.2, ease: "back.out(3)" }], transformOrigin: "50% 100%" }, tEsta + 0.05);
+      // o telhado-mascote volta caindo do céu e encaixa no topo, feliz (agora na ordem certa)
+      // (o prédio completo, com o telhado, fica ~0,8 s parado antes de virar botão: pausa na narração em "está." → "Faça")
+      const tRoof = tEsta - 0.15;
+      tl.set(roof, { x: 0, rotation: 0, y: roofOnTop - 700 }, tRoof - 0.05);
+      tl.set("#ct-xeyes", { opacity: 0 }, tRoof - 0.05);
+      tl.set("#ct-happy", { opacity: 1 }, tRoof - 0.05);
+      tl.to(roof, { y: roofOnTop, duration: 0.3, ease: "power2.in" }, tRoof);
+      tl.to(roof, { keyframes: [{ scaleY: 0.85, scaleX: 1.06, duration: 0.06 }, { scaleY: 1, scaleX: 1, duration: 0.2, ease: "back.out(3)" }] }, tRoof + 0.3);
+
+      // ── C. "Faça o diagnóstico, sem custo": o 3º andar vira o botão; o fundo explode em roxo ──────
+      const tFaca = A("cta2", "Faça"), tDia = A("cta2", "diagnóstico,"), tSem = A("cta2", "sem"), tCus = A("cta2", "custo.");
+      const BTN = P.ctaBtn;
+      const f3 = { x: tx - Wf / 2, y: fTop(ME) + rh * 0.5, w: Wf, h: d + rh * 0.5 };
+      const btn = $("#ct-btn");
+      Object.assign(btn.style, { left: f3.x + "px", top: f3.y + "px", width: f3.w + "px", height: f3.h + "px", borderRadius: "18px" });
+      const tM = tFaca - 0.42;
+      tl.set(btn, { opacity: 1, backgroundColor: "#B91C1C" }, tM);
+      tl.set(floors[ME], { opacity: 0 }, tM);
+      tl.to(btn, { left: BTN.x - BTN.w / 2, top: BTN.y - BTN.h / 2, width: BTN.w, height: BTN.h, borderRadius: BTN.h / 2, backgroundColor: "#FFFFFF", duration: 0.45, ease: "power3.inOut" }, tM);
+      floors.forEach((f, i) => { if (i !== ME) tl.to(f, { y: 900 + i * 40, rotation: (i - 2) * 9, filter: "blur(6px)", opacity: 0, duration: 0.4, ease: "power3.in" }, tM + Math.abs(i - ME) * 0.03); });
+      tl.to([...labels, pin, "#ct-bubble", "#ct-t1", "#ct-ground", "#ct-shadow"], { opacity: 0, y: "+=80", filter: "blur(6px)", duration: 0.25, ease: "power2.in" }, tM);
+      tl.to(roof, { y: "-=1800", rotation: 25, duration: 0.45, ease: "power3.in" }, tM);
+      tl.to(roof, { opacity: 0, duration: 0.2 }, tM + 0.25);
+      tl.set(roof, { visibility: "hidden" }, tM + 0.46);
+      // íris roxa a partir do andar marcado
+      const o = { r: 0 };
+      const cx0 = f3.x + f3.w / 2, cy0 = f3.y + f3.h / 2;
+      const iris = () => ($("#ct-purple").style.clipPath = `circle(${o.r}px at ${cx0}px ${cy0}px)`);
+      iris();
+      tl.to(o, { r: Math.hypot(P.W, P.H) * 1.1, duration: 0.5, ease: "power2.in", onUpdate: iris }, tM + 0.05);
+      const RAY = Math.hypot(P.W, P.H) * 1.3;
+      Object.assign($("#ct-rays").style, { left: BTN.x - RAY / 2 + "px", top: BTN.y - RAY / 2 + "px", width: RAY + "px", height: RAY + "px" });
+      tl.fromTo("#ct-rays", { rotation: 0 }, { rotation: 50, duration: 5, ease: "none" }, tM);
+      // texto do botão, título branco palavra a palavra, brilho passando pelo botão
+      $("#ct-btn-txt").style.fontSize = (v ? 64 : 58) + "px";
+      tl.fromTo("#ct-btn-txt", { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }, tFaca);
+      tl.set("#ct-t2", { autoAlpha: 1 }, tFaca - 0.05);
+      HFX.wordsAt(tl, [...$("#ct-t2").querySelectorAll(".w")].map((el, i) => [el, [tFaca, A("cta2", "o"), tDia][i] - 0.04]));
+      for (let t = tFaca + 0.35; t < D.scenes.cta.duration; t += 1.0) tl.fromTo("#ct-shine", { left: "-40%" }, { left: "120%", duration: 0.55, ease: "power2.inOut" }, t);
+      tl.to(btn, { boxShadow: "0 30px 80px rgba(20,8,50,0.45), 0 0 0 26px rgba(255,255,255,0.0)", duration: 0.01 }, tFaca);
+      for (let t = tFaca + 0.2; t < D.scenes.cta.duration; t += 0.9) {
+        tl.fromTo(btn, { boxShadow: "0 30px 80px rgba(20,8,50,0.45), 0 0 0 0px rgba(255,255,255,0.45)" }, { boxShadow: "0 30px 80px rgba(20,8,50,0.45), 0 0 0 34px rgba(255,255,255,0)", duration: 0.8, ease: "power1.out" }, t);
+      }
+      // cursor entra e clica em "sem"; onda a partir do clique
+      const cur = $("#ct-cursor"), clickX = BTN.x + BTN.w * 0.22, clickY = BTN.y + 10;
+      Object.assign(cur.style, { left: clickX - 8 + "px", top: clickY - 4 + "px" });
+      tl.fromTo(cur, { opacity: 0, x: 420, y: 520, rotation: 12 }, { opacity: 1, x: 0, y: 0, rotation: 0, duration: tSem - tDia - 0.05, ease: "power3.out" }, tDia);
+      tl.to(cur, { keyframes: [{ scale: 0.82, duration: 0.07 }, { scale: 1, duration: 0.16, ease: "back.out(3)" }], transformOrigin: "10% 5%" }, tSem);
+      tl.to(btn, { keyframes: [{ scale: 0.94, duration: 0.07 }, { scale: 1, duration: 0.22, ease: "back.out(3)" }] }, tSem);
+      Object.assign($("#ct-ripple").style, { left: clickX - 40 + "px", top: clickY - 40 + "px", width: "80px", height: "80px" });
+      tl.fromTo("#ct-ripple", { opacity: 0.9, scale: 0.3 }, { opacity: 0, scale: 5, duration: 0.6, ease: "power2.out", immediateRender: false }, tSem + 0.02);
+      tl.to(cur, { opacity: 0, x: 120, y: 160, duration: 0.3, ease: "power2.in" }, tCus + 0.45);
+      // selo "R$ 0 · sem custo" carimba no canto do botão
+      const bg = $("#ct-badge");
+      Object.assign(bg.style, { left: BTN.x + BTN.w / 2 - 250 + "px", top: BTN.y - BTN.h / 2 - 170 + "px" });
+      tl.fromTo(bg, { opacity: 0, scale: 2.6, rotation: -30 }, { opacity: 1, scale: 1, rotation: 12, duration: 0.18, ease: "power4.in" }, tCus - 0.06);
+      tl.to(bg, { keyframes: [{ scale: 1.12, duration: 0.06 }, { scale: 1, duration: 0.2, ease: "back.out(3)" }] }, tCus + 0.12);
+      tl.to("#ct-cam", { keyframes: [{ x: "+=10", duration: 0.04 }, { x: "-=16", duration: 0.05 }, { x: "+=6", duration: 0.06 }] }, tCus + 0.12);
+      tl.to(bg, { rotation: 18, duration: 1.4, ease: "sine.inOut", yoyo: true, repeat: 1 }, tCus + 0.4);
+
+      // ── D. "Link na bio": pílula com seta pulsando ─────────────────────────────────────────────────
+      const tLink = A(D.fmt.ctaLine, "Link");
+      $("#ct-link").style.top = BTN.y + BTN.h / 2 + (v ? 120 : 80) + "px";
+      tl.fromTo("#ct-link", { opacity: 0, y: 40, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.25, ease: "expo.out" }, tLink - 0.05);
+      tl.to("#ct-arrow", { y: 12, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 5 }, tLink + 0.2);
+
+      HFX.sceneCam(tl, D, "cta", "#ct-cam");
+      window.__timelines["cta"] = tl;
+    })();
+  </script>
+</template>

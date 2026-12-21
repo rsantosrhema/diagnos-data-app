@@ -1,0 +1,112 @@
+{
+  "provider": "freesound",
+  "query": "pop cork",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:882264",
+      "title": "Cork Pop",
+      "author": "Qvantor",
+      "duration_seconds": 0.604646,
+      "preview_url": "https://cdn.freesound.org/previews/882/882264_19512113-hq.mp3",
+      "downloads": 25,
+      "page_url": "https://freesound.org/people/Qvantor/sounds/882264/",
+      "license_label": "Creative Commons 0",
+      "description": "A cork popping out of a bottle: a hollow thoonk and the gas hissing out after it. For champagne, celebrations, opening a bottle, rewards and cartoon gags. Open its preset in Chisper, a free browser synth, play it and tweak it to your needs: https://chisper.qvantor.org/?preset=abc8bff5-3518-41b6-98b2-955ba584f2b1",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:533740",
+      "title": "Cork Popping.wav",
+      "author": "jewelconnor",
+      "duration_seconds": 2.66197,
+      "preview_url": "https://cdn.freesound.org/previews/533/533740_11840166-hq.mp3",
+      "downloads": 563,
+      "page_url": "https://freesound.org/people/jewelconnor/sounds/533740/",
+      "license_label": "Creative Commons 0",
+      "description": "cork popping",
+      "rating": 4.7,
+      "rating_count": 6
+    },
+    {
+      "id": "fs:622150",
+      "title": "Popping Cork",
+      "author": "milcahrawr",
+      "duration_seconds": 0.359909,
+      "preview_url": "https://cdn.freesound.org/previews/622/622150_11995365-hq.mp3",
+      "downloads": 624,
+      "page_url": "https://freesound.org/people/milcahrawr/sounds/622150/",
+      "license_label": "Creative Commons 0",
+      "description": "My first sound here. Made with inserting a finger into a circular hairbrush and releasing it to achieve that &quot;popping cork&quot; effect. You&#x27;re free to modify the sound effect and/or use it for any project(s) you&#x27;re doing whether it&#x27;s animation, video/online games, audiobooks, soundscapes, or whatever tickles your fancy, be it commercial or noncommercial. Attribution isn&#x27;t necessary, but will be appriciated. :-)",
+      "rating": 4.9,
+      "rating_count": 14
+    },
+    {
+      "id": "fs:202230",
+      "title": "Pop sound",
+      "author": "deraj",
+      "duration_seconds": 0.650159,
+      "preview_url": "https://cdn.freesound.org/previews/202/202230_3725006-hq.mp3",
+      "downloads": 62843,
+      "page_url": "https://freesound.org/people/deraj/sounds/202230/",
+      "license_label": "Creative Commons 0",
+      "description": "A pop sound made with my lips, could be a cork coming out of a wine bottle.",
+      "rating": 4.4,
+      "rating_count": 387
+    },
+    {
+      "id": "fs:764683",
+      "title": "old whiskey jar cork",
+      "author": "getwecked",
+      "duration_seconds": 2.0,
+      "preview_url": "https://cdn.freesound.org/previews/764/764683_16538157-hq.mp3",
+      "downloads": 97,
+      "page_url": "https://freesound.org/people/getwecked/sounds/764683/",
+      "license_label": "Creative Commons 0",
+      "description": "This sand was recorded sing a Samson C01UPRO microphone in a home-made studio at a distance of 30 Cm from the mic. I opened a 10year Brandey bottle and recorded the iconic cork pop sound",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:741368",
+      "title": "Cartoon Pop",
+      "author": "Mish7913",
+      "duration_seconds": 0.460469,
+      "preview_url": "https://cdn.freesound.org/previews/741/741368_16104671-hq.mp3",
+      "downloads": 267,
+      "page_url": "https://freesound.org/people/Mish7913/sounds/741368/",
+      "license_label": "Creative Commons 0",
+      "description": "I recorded this sound in 2018, it's a sound of opening the cork (pop).",
+      "rating": 4.5,
+      "rating_count": 8
+    },
+    {
+      "id": "fs:757257",
+      "title": "Wine cork",
+      "author": "HenKonen",
+      "duration_seconds": 0.344854,
+      "preview_url": "https://cdn.freesound.org/previews/757/757257_10938187-hq.mp3",
+      "downloads": 177,
+      "page_url": "https://freesound.org/people/HenKonen/sounds/757257/",
+      "license_label": "Creative Commons 0",
+      "description": "The sound of a wine cork popping off the bottle.",
+      "rating": 5.0,
+      "rating_count": 7
+    },
+    {
+      "id": "fs:708201",
+      "title": "Popping the cork off a champagne bottle: Loud pop, light bubbles. Slight reverb tail. Recorded with ZoomH6, with Rifle Microphone, a compressor was used to ensure no clipping.",
+      "author": "Kate_is_yellow",
+      "duration_seconds": 1.89236,
+      "preview_url": "https://cdn.freesound.org/previews/708/708201_14710317-hq.mp3",
+      "downloads": 775,
+      "page_url": "https://freesound.org/people/Kate_is_yellow/sounds/708201/",
+      "license_label": "Creative Commons 0",
+      "description": "Loud pop of a champagne bottle opening. A slight fizz can be heard as the bottle is opened.",
+      "rating": 5.0,
+      "rating_count": 8
+    }
+  ]
+}

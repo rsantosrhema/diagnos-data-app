@@ -1,0 +1,78 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    /* Tipografia cinética: cada palavra entra no centro da tela no quadro em que é falada */
+    .hk-line { position: absolute; left: 0; width: var(--W); text-align: center; font-family: var(--display); font-weight: 600;
+      letter-spacing: var(--track); color: var(--heading); line-height: 1; white-space: nowrap; }
+    .hk-line .w { display: inline-block; margin: 0 0.12em; will-change: transform, filter; }
+    #hk-ia { position: absolute; font-family: var(--display); font-weight: 600; letter-spacing: -0.04em; line-height: 1; }
+    #hk-q { display: inline-block; vertical-align: 0.06em; margin-left: 0.1em; font-size: 0.86em; width: 1em; height: 1em; border-radius: 50%; background: var(--red); color: #fff; text-align: center; line-height: 1em;
+      font-family: var(--display); font-weight: 600; box-shadow: 0 18px 40px rgba(185, 28, 28, 0.3); opacity: 0; }
+    #hk-p2 { position: absolute; inset: 0; transform-origin: 50% 40%; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="{{W}}" data-height="{{H}}">
+   <div id="hk-cam" class="cam" style="position:absolute;inset:0">
+    <div class="bg-light"></div>
+    <div id="hk-p1">
+      <div class="hk-line" id="hk-l1"><span class="w">Sua</span><span class="w">empresa</span></div>
+      <div class="hk-line" id="hk-l2"><span class="w">investe</span><span class="w">em</span></div>
+      <div id="hk-ia" class="wave">IA</div>
+    </div>
+    <div id="hk-p2">
+      <div class="hk-line" id="hk-m1"><span class="w">mas</span><span class="w">nem</span><span class="w">sabe</span></div>
+      <div class="hk-line" id="hk-m2"><span class="w">se</span><span class="w">o</span><span class="w">próprio</span></div>
+      <div class="hk-line" id="hk-m3"><span class="w accent">relatório</span></div>
+      <div class="hk-line" id="hk-m4"><span class="w">está</span><span class="w red" id="hk-certo">certo</span><span id="hk-q">?</span></div>
+    </div>
+   </div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const P = HFX.pts(D);
+      const A = (l, t, n) => D.at("hook", l, t, n);
+      const tl = gsap.timeline({ paused: true });
+      const v = P.v;
+      const big = v ? 118 : 104, ia = v ? 340 : 280, mid = v ? 108 : 96;
+      const $ = (q) => document.querySelector(q);
+
+      // Plano 1: "Sua empresa / investe em / IA" empilhado no centro; "IA" fica onde o mascote vai nascer
+      const y1 = P.ia.y - ia * 0.5 - big * 2.5, y2 = y1 + big * 1.12;
+      Object.assign($("#hk-l1").style, { top: y1 + "px", fontSize: big + "px" });
+      Object.assign($("#hk-l2").style, { top: y2 + "px", fontSize: big + "px" });
+      const iaEl = $("#hk-ia");
+      Object.assign(iaEl.style, { fontSize: ia + "px", left: P.ia.x - ia * 0.55 + "px", top: P.ia.y - ia * 0.52 + "px", width: ia * 1.1 + "px", textAlign: "center" });
+      const L = (line) => D.lineWords(line).map((w) => w[3] - D.scenes.hook.start);
+      const h1 = L("hook1"); // Sua empresa investe em IA…
+      const w1 = [...document.querySelectorAll("#hk-p1 .hk-line .w")];
+      // "Sua" já está entrando no quadro 0 (o vídeo começa com a palavra na tela)
+      HFX.wordsAt(tl, w1.slice(1).map((el, i) => [el, h1[i + 1] - 0.04]));
+      tl.fromTo(w1[0], { autoAlpha: 0.45, y: 14, scale: 0.94, filter: "blur(5px)" }, { autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px)", duration: 0.24, ease: "expo.out" }, 0);
+      // "IA": bate grande com a onda da marca e, 4 quadros depois, o mascote nasce no lugar dela
+      const tIA = h1[4];
+      tl.fromTo(iaEl, { autoAlpha: 0, scale: 1.6, filter: "blur(14px)" }, { autoAlpha: 1, scale: 1, filter: "blur(0px)", duration: 0.16, ease: "expo.out" }, tIA - 0.05);
+      tl.to(iaEl, { scaleX: 1.25, scaleY: 0.7, autoAlpha: 0, duration: 0.1, ease: "power2.in" }, tIA + 0.12);
+
+      // Plano 2: o plano 1 sobe e sai; "mas nem sabe / se o próprio / relatório / está certo" palavra a palavra
+      const h2 = L("hook2");
+      const tMas = h2[0];
+      tl.to(["#hk-l1", "#hk-l2"], { y: -260, autoAlpha: 0, filter: "blur(10px)", duration: 0.32, ease: "power3.in", stagger: 0.03 }, tMas - 0.2);
+      const top2 = D.fmt.band.top + 10;
+      ["#hk-m1", "#hk-m2", "#hk-m3", "#hk-m4"].forEach((q, i) => Object.assign($(q).style, { top: top2 + i * mid * 1.14 + "px", fontSize: mid + "px" }));
+      const w2 = [...document.querySelectorAll("#hk-p2 .hk-line .w")]; // 9 palavras; o "?" não é falado
+      HFX.wordsAt(tl, w2.map((el, i) => [el, h2[i] - 0.04]), { y: 40 });
+      // "certo": empurrão de câmera (crash-zoom com rebote) e o "?" carimba ao lado
+      const tCerto = h2[8];
+      tl.to("#hk-p2", { scale: 0.97, duration: 0.16, ease: "power2.out" }, tCerto - 0.3);
+      tl.to("#hk-p2", { scale: 1.12, duration: 0.16, ease: "power3.in" }, tCerto - 0.14);
+      tl.to("#hk-p2", { scale: 1.08, duration: 0.18, ease: "power2.out" }, tCerto + 0.02);
+      const q = $("#hk-q");
+      tl.fromTo(q, { opacity: 0, scale: 1.8, rotation: -20 }, { opacity: 1, scale: 1, rotation: 8, duration: 0.2, ease: "expo.out" }, tCerto + 0.02);
+      // saída: o conflito sobe por baixo (empurrão); o texto sai para cima junto
+      const tOut = D.scenes.conflict.start - D.scenes.hook.start;
+      tl.to("#hk-p2", { y: -P.H * 0.45, filter: "blur(6px)", duration: 0.3, ease: "power3.in" }, tOut);
+      HFX.sceneCam(tl, D, "hook", "#hk-cam");
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

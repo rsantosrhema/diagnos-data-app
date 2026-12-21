@@ -1,0 +1,241 @@
+{
+  "_doc": "Narração do roteiro (docs/video/diagnos-60s/roteiro.md). `lines`: uma fala por linha, na ordem, com o texto EXATO (vai para o .srt e para o alinhamento por palavra). `takes`: blocos longos gravados no fish-audio com a voz Rafael (menos emendas, prosódia contínua), com o texto enviado (`tts`: direção de tom entre colchetes, 'I.A.' e 'Diágnos' para a pronúncia), o task_id e a pausa depois do bloco. scripts/make-narration.mjs normaliza cada bloco em -16 LUFS e regulariza as pausas entre frases (`gapMs` sobrescreve uma pausa pelo índice); não gera nem cobra nada.",
+  "voice": {
+    "engine": "fish-audio",
+    "voiceId": "0ffee1af32254090b3630823baade12b",
+    "title": "Rafael",
+    "model": "s3-pro",
+    "speed": 1.15,
+    "language": "pt"
+  },
+  "lines": [
+    {
+      "id": "hook1",
+      "scene": "hook",
+      "text": "Sua empresa investe em IA…"
+    },
+    {
+      "id": "hook2",
+      "scene": "hook",
+      "text": "mas nem sabe se o próprio relatório está certo."
+    },
+    {
+      "id": "conflict1",
+      "scene": "conflict",
+      "text": "O comercial diz que fez 4,2 milhões e quer receber pela meta."
+    },
+    {
+      "id": "conflict2",
+      "scene": "conflict",
+      "text": "O financeiro diz que foi 3,8."
+    },
+    {
+      "id": "conflict3",
+      "scene": "conflict",
+      "text": "Qual dos dois está certo?"
+    },
+    {
+      "id": "learn1",
+      "scene": "learn",
+      "text": "Ninguém sabe."
+    },
+    {
+      "id": "learn2",
+      "scene": "learn",
+      "text": "E é com esses números que a IA vai aprender."
+    },
+    {
+      "id": "faster1",
+      "scene": "faster",
+      "text": "Só que IA em cima de dado que ninguém consegue auditar não erra menos."
+    },
+    {
+      "id": "faster2",
+      "scene": "faster",
+      "text": "Erra mais rápido."
+    },
+    {
+      "id": "faster3",
+      "scene": "faster",
+      "text": "E com confiança."
+    },
+    {
+      "id": "maturity1",
+      "scene": "maturity",
+      "text": "O problema não é falta de dado."
+    },
+    {
+      "id": "maturity2",
+      "scene": "maturity",
+      "text": "É falta de maturidade de dados:"
+    },
+    {
+      "id": "maturity3",
+      "scene": "maturity",
+      "text": "indicador sem dono, regra que muda de área pra área, acesso liberado pra qualquer um."
+    },
+    {
+      "id": "trust1",
+      "scene": "trust",
+      "text": "Data driven não é ter dashboard."
+    },
+    {
+      "id": "trust2",
+      "scene": "trust",
+      "text": "É confiar no número."
+    },
+    {
+      "id": "product1",
+      "scene": "product",
+      "text": "O Diagnos Data mostra onde sua empresa está."
+    },
+    {
+      "id": "product2",
+      "scene": "product",
+      "text": "Em menos de 10 minutos, você avalia 10 dimensões da metodologia DAMA"
+    },
+    {
+      "id": "product3",
+      "scene": "product",
+      "text": "e recebe seu índice de maturidade, o ponto mais frágil e um plano de ação."
+    },
+    {
+      "id": "product4",
+      "scene": "product",
+      "text": "Inclui ainda uma pesquisa de mercado, com sua empresa frente aos concorrentes diretos e às referências do setor."
+    },
+    {
+      "id": "cta1",
+      "scene": "cta",
+      "text": "Antes de construir a IA pelo telhado, descubra em que andar você está."
+    },
+    {
+      "id": "cta2",
+      "scene": "cta",
+      "text": "Faça o diagnóstico, sem custo."
+    },
+    {
+      "id": "ctaVertical",
+      "scene": "cta",
+      "text": "Link na bio.",
+      "variants": [
+        "vertical"
+      ]
+    },
+    {
+      "id": "ctaLinkedin",
+      "scene": "cta",
+      "text": "Link no primeiro comentário.",
+      "variants": [
+        "linkedin"
+      ]
+    },
+    {
+      "id": "sign1",
+      "scene": "sign",
+      "text": "Rhema Data."
+    },
+    {
+      "id": "sign2",
+      "scene": "sign",
+      "text": "Onde os dados falam, as decisões prosperam."
+    }
+  ],
+  "takes": [
+    {
+      "id": "problem",
+      "file": "audio/fish-rafael/problem.mp3",
+      "taskId": "ab66b9650493408488cabe925a57b1ae",
+      "lines": [
+        "hook1",
+        "hook2",
+        "conflict1",
+        "conflict2",
+        "conflict3",
+        "learn1",
+        "learn2"
+      ],
+      "tts": "[locutor de propaganda, provocativo e firme] Sua empresa investe em I.A.… mas nem sabe se o próprio relatório está certo. O comercial diz que fez 4,2 milhões e quer receber pela meta. O financeiro diz que foi 3,8. Qual dos dois está certo? Ninguém sabe. E é com esses números que a I.A. vai aprender.",
+      "pauseAfterMs": 380,
+      "gapMs": {
+        "0": 380
+      }
+    },
+    {
+      "id": "maturity",
+      "file": "audio/fish-rafael/maturity.mp3",
+      "taskId": "4066ef0a8ae34009af262e7d3fa94c1e",
+      "lines": [
+        "faster1",
+        "faster2",
+        "faster3",
+        "maturity1",
+        "maturity2",
+        "maturity3"
+      ],
+      "tts": "[locutor de propaganda, provocativo e firme] Só que I.A. em cima de dado que ninguém consegue auditar não erra menos. Erra mais rápido. E com confiança. O problema não é falta de dado. É falta de maturidade de dados: indicador sem dono, regra que muda de área pra área, acesso liberado pra qualquer um.",
+      "pauseAfterMs": 380
+    },
+    {
+      "id": "product",
+      "file": "audio/fish-rafael/product.mp3",
+      "taskId": "8e6c0dd9a94246b2939453370fe14448",
+      "lines": [
+        "trust1",
+        "trust2",
+        "product1",
+        "product2",
+        "product3",
+        "product4"
+      ],
+      "tts": "[locutor de propaganda, firme e confiante] Data driven não é ter dashboard. É confiar no número. O Diágnos Data mostra onde sua empresa está. Em menos de 10 minutos, você avalia 10 dimensões da metodologia DAMA e recebe seu índice de maturidade, o ponto mais frágil e um plano de ação. Inclui ainda uma pesquisa de mercado, com sua empresa frente aos concorrentes diretos e às referências do setor.",
+      "pauseAfterMs": 380,
+      "gapMs": {
+        "1": 560,
+        "8": 560
+      }
+    },
+    {
+      "id": "ctaVertical",
+      "file": "audio/fish-rafael/ctaVertical.mp3",
+      "taskId": "75ae23de202e4913a99e8bc2ab5ad883",
+      "lines": [
+        "cta1",
+        "cta2",
+        "ctaVertical",
+        "sign1",
+        "sign2"
+      ],
+      "tts": "[locutor de propaganda, confiante e caloroso] Antes de construir a I.A. pelo telhado, descubra em que andar você está. Faça o diagnóstico, sem custo. Link na bio. Rhema Data. Onde os dados falam, as decisões prosperam.",
+      "pauseAfterMs": 0,
+      "variants": [
+        "vertical"
+      ],
+      "gapMs": {
+        "1": 1200,
+        "3": 600
+      }
+    },
+    {
+      "id": "ctaLinkedin",
+      "file": "audio/fish-rafael/ctaLinkedin.mp3",
+      "taskId": "97104c1832e14958a1b2b0fb186ee050",
+      "lines": [
+        "cta1",
+        "cta2",
+        "ctaLinkedin",
+        "sign1",
+        "sign2"
+      ],
+      "tts": "[locutor de propaganda, confiante e caloroso] Antes de construir a I.A. pelo telhado, descubra em que andar você está. Faça o diagnóstico, sem custo. Link no primeiro comentário. Rhema Data. Onde os dados falam, as decisões prosperam.",
+      "pauseAfterMs": 0,
+      "variants": [
+        "linkedin"
+      ],
+      "gapMs": {
+        "1": 1200,
+        "3": 600
+      }
+    }
+  ]
+}

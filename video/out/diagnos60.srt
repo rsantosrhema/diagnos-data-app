@@ -1,0 +1,111 @@
+1
+00:00:00,210 --> 00:00:01,700
+Sua empresa investe em IA…
+
+2
+00:00:01,830 --> 00:00:04,260
+mas nem sabe se o próprio
+relatório está certo.
+
+3
+00:00:04,400 --> 00:00:08,510
+O comercial diz que fez 4,2 milhões
+e quer receber pela meta.
+
+4
+00:00:08,610 --> 00:00:10,850
+O financeiro diz que foi 3,8.
+
+5
+00:00:10,960 --> 00:00:12,240
+Qual dos dois está certo?
+
+6
+00:00:12,320 --> 00:00:13,260
+Ninguém sabe.
+
+7
+00:00:13,300 --> 00:00:15,550
+E é com esses números
+que a IA vai aprender.
+
+8
+00:00:15,790 --> 00:00:19,550
+Só que IA em cima de dado que ninguém
+consegue auditar não erra menos.
+
+9
+00:00:19,590 --> 00:00:20,650
+Erra mais rápido.
+
+10
+00:00:20,690 --> 00:00:21,780
+E com confiança.
+
+11
+00:00:21,990 --> 00:00:23,610
+O problema não é falta de dado.
+
+12
+00:00:23,650 --> 00:00:25,580
+É falta de maturidade de dados:
+
+13
+00:00:25,620 --> 00:00:28,510
+indicador sem dono, regra
+que muda de área pra área,
+
+14
+00:00:28,550 --> 00:00:30,320
+acesso liberado pra qualquer um.
+
+15
+00:00:30,537 --> 00:00:32,790
+Data driven não é ter dashboard.
+
+16
+00:00:32,840 --> 00:00:34,080
+É confiar no número.
+
+17
+00:00:34,510 --> 00:00:36,940
+O Diagnos Data mostra
+onde sua empresa está.
+
+18
+00:00:37,180 --> 00:00:41,260
+Em menos de 10 minutos, você avalia
+10 dimensões da metodologia DAMA
+
+19
+00:00:41,300 --> 00:00:43,200
+e recebe seu índice de maturidade,
+
+20
+00:00:43,240 --> 00:00:45,600
+o ponto mais frágil e um plano de ação.
+
+21
+00:00:45,880 --> 00:00:47,910
+Antes de construir a IA pelo telhado,
+
+22
+00:00:47,950 --> 00:00:49,680
+descubra em que andar você está.
+
+23
+00:00:49,960 --> 00:00:51,870
+Faça o diagnóstico, sem custo.
+
+24
+00:00:52,010 --> 00:00:53,010
+Link na bio.
+
+25
+00:00:53,300 --> 00:00:54,270
+Rhema Data.
+
+26
+00:00:54,310 --> 00:00:56,960
+Onde os dados falam,
+as decisões prosperam.

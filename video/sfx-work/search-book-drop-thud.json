@@ -1,0 +1,73 @@
+{
+  "provider": "freesound",
+  "query": "book drop thud",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:484906",
+      "title": "Book Drop - 10",
+      "author": "SpaceJoe",
+      "duration_seconds": 0.824308,
+      "preview_url": "https://cdn.freesound.org/previews/484/484906_6150892-hq.mp3",
+      "downloads": 935,
+      "page_url": "https://freesound.org/people/SpaceJoe/sounds/484906/",
+      "license_label": "Creative Commons 0",
+      "description": "Dropping a book",
+      "rating": 4.6,
+      "rating_count": 14
+    },
+    {
+      "id": "fs:377110",
+      "title": "original.wav",
+      "author": "jzbest",
+      "duration_seconds": 0.326916,
+      "preview_url": "https://cdn.freesound.org/previews/377/377110_6982644-hq.mp3",
+      "downloads": 346,
+      "page_url": "https://freesound.org/people/jzbest/sounds/377110/",
+      "license_label": "Creative Commons 0",
+      "description": "Book hitting a desk",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:836521",
+      "title": "Book dropped on table",
+      "author": "Valerie-Vivegnis",
+      "duration_seconds": 2.51998,
+      "preview_url": "https://cdn.freesound.org/previews/836/836521_15375955-hq.mp3",
+      "downloads": 307,
+      "page_url": "https://freesound.org/people/Valerie-Vivegnis/sounds/836521/",
+      "license_label": "Creative Commons 0",
+      "description": "Just an heavy leather-bound book being dropped on a wooden table. Recorded with a mic attached to the edge of the table.",
+      "rating": 4.8,
+      "rating_count": 12
+    },
+    {
+      "id": "fs:563457",
+      "title": "BookFallingFromShelf.wav",
+      "author": "nicholasdaryl",
+      "duration_seconds": 1.2742,
+      "preview_url": "https://cdn.freesound.org/previews/563/563457_10415593-hq.mp3",
+      "downloads": 394,
+      "page_url": "https://freesound.org/people/nicholasdaryl/sounds/563457/",
+      "license_label": "Creative Commons 0",
+      "description": "Sound of a book falling off of a shelf.",
+      "rating": 4.5,
+      "rating_count": 6
+    },
+    {
+      "id": "fs:793442",
+      "title": "Book Clap",
+      "author": "penguinnom",
+      "duration_seconds": 0.593333,
+      "preview_url": "https://cdn.freesound.org/previews/793/793442_8847432-hq.mp3",
+      "downloads": 159,
+      "page_url": "https://freesound.org/people/penguinnom/sounds/793442/",
+      "license_label": "Creative Commons 0",
+      "description": "Something heavy drops onto the table with a loud thud",
+      "rating": 5.0,
+      "rating_count": 5
+    }
+  ]
+}

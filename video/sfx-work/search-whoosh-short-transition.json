@@ -1,0 +1,86 @@
+{
+  "provider": "freesound",
+  "query": "whoosh short transition",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:683185",
+      "title": "Power Up",
+      "author": "NearTheAtmoshphere",
+      "duration_seconds": 1.96875,
+      "preview_url": "https://cdn.freesound.org/previews/683/683185_2578040-hq.mp3",
+      "downloads": 492,
+      "page_url": "https://freesound.org/people/NearTheAtmoshphere/sounds/683185/",
+      "license_label": "Creative Commons 0",
+      "description": "Acquiring a Power Up. Mic: Nuemann TLM-103. Recorded on an API Legacy Console. Mixed in ProTools.",
+      "rating": 5.0,
+      "rating_count": 15
+    },
+    {
+      "id": "fs:427823",
+      "title": "Whoosh #1",
+      "author": "Kinoton",
+      "duration_seconds": 0.8,
+      "preview_url": "https://cdn.freesound.org/previews/427/427823_2247456-hq.mp3",
+      "downloads": 6046,
+      "page_url": "https://freesound.org/people/Kinoton/sounds/427823/",
+      "license_label": "Creative Commons 0",
+      "description": "Short whoosh made by swinging a bamboo stick. Can be used as a transition effect or in combination with incoming blades, clubs, bullets, arrows and fists. (Different versions available in transitions pack) Recorder: MixPre-6; Microphone: Mk 012, cardioid; Processing: compressor, denoiser",
+      "rating": 4.4,
+      "rating_count": 52
+    },
+    {
+      "id": "fs:179780",
+      "title": "wipe1.wav",
+      "author": "Sclolex",
+      "duration_seconds": 1.5144,
+      "preview_url": "https://cdn.freesound.org/previews/179/179780_985466-hq.mp3",
+      "downloads": 1272,
+      "page_url": "https://freesound.org/people/Sclolex/sounds/179780/",
+      "license_label": "Creative Commons 0",
+      "description": "A short whoosh sound that can be used to set off a crossfade between scenes etc. Created with audacity.",
+      "rating": 4.6,
+      "rating_count": 28
+    },
+    {
+      "id": "fs:786514",
+      "title": "swoosh_v2",
+      "author": "migoreng1",
+      "duration_seconds": 0.3,
+      "preview_url": "https://cdn.freesound.org/previews/786/786514_16837477-hq.mp3",
+      "downloads": 381,
+      "page_url": "https://freesound.org/people/migoreng1/sounds/786514/",
+      "license_label": "Creative Commons 0",
+      "description": "This swoosh sound is a short, descending-frequency effect designed to create a smooth and dynamic auditory cue. Built using a sine wave, ensuring a smooth, clean, and natural tonal quality without harsh or mechanical artifacts. Purpose and Feel: - The descending pitch creates a sense of completion, transition, or closure. - It can evoke a sense of speed or movement, making it ideal for UI animations (e.g., swiping, dismissing, or transitioning elements), sports visuals, or cinematic sound effects.",
+      "rating": 5.0,
+      "rating_count": 7
+    },
+    {
+      "id": "fs:878251",
+      "title": "UI Panel Slide Out",
+      "author": "Qvantor",
+      "duration_seconds": 0.262188,
+      "preview_url": "https://cdn.freesound.org/previews/878/878251_19512113-hq.mp3",
+      "downloads": 55,
+      "page_url": "https://freesound.org/people/Qvantor/sounds/878251/",
+      "license_label": "Creative Commons 0",
+      "description": "A panel sliding away: a short falling swish moving a little right to left, for closing drawers and panels. Open its preset in Chisper, a free browser synth, and tweak it to your needs: https://chisper.qvantor.org/?preset=6afb5ae9-45b5-4fd7-a2ec-489d47778cf2",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:877976",
+      "title": "Swish Swipe Short",
+      "author": "Qvantor",
+      "duration_seconds": 0.871104,
+      "preview_url": "https://cdn.freesound.org/previews/877/877976_19512113-hq.mp3",
+      "downloads": 242,
+      "page_url": "https://freesound.org/people/Qvantor/sounds/877976/",
+      "license_label": "Creative Commons 0",
+      "description": "Short bright swish, like a swung stick or blade, for swings, swipes, sword moves and quick UI motion. Open its preset in Chisper, a free browser synth, and tweak it to your needs: https://chisper.qvantor.org/?preset=327f145a-e164-40da-89aa-131543130e5b",
+      "rating": null,
+      "rating_count": null
+    }
+  ]
+}
