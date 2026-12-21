@@ -2,7 +2,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import CreditosPage from "./page";
+import CreditosPage, { metadata } from "./page";
 import { SiteFooter } from "@/app/components/PageShell";
 
 vi.mock("next/link", () => ({
@@ -11,6 +11,10 @@ vi.mock("next/link", () => ({
 }));
 
 describe("/creditos", () => {
+  it("declara /creditos como URL canônica (IDX-12)", () => {
+    expect(metadata.alternates?.canonical).toBe("/creditos");
+  });
+
   it("lista as fontes e licenças de terceiros (LOC-29)", () => {
     render(React.createElement(CreditosPage));
 

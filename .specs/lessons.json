@@ -3,7 +3,7 @@
   "promote_threshold": 2,
   "window_days": 45,
   "quarantine_threshold": 2,
-  "next_id": 30,
+  "next_id": 33,
   "lessons": [
     {
       "id": "L-002",
@@ -508,6 +508,60 @@
       ],
       "created": "2026-12-09T14:50:17Z",
       "last_seen": "2026-12-09T14:50:17Z"
+    },
+    {
+      "id": "L-030",
+      "key": "surviving_mutant::when a spec says existing headers must be kept assert the full header key value set not a sample of it",
+      "text": "When a spec says existing headers must be kept, assert the full header key/value set, not a sample of it",
+      "signal": "surviving_mutant",
+      "scope": "next-config-headers",
+      "status": "candidate",
+      "features": [
+        "seo-noindex-portal"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "src/app/r/robots-header.test.ts:22 (mutant g) (next-config-headers)"
+      ],
+      "created": "2026-12-21T16:04:25Z",
+      "last_seen": "2026-12-21T16:04:25Z"
+    },
+    {
+      "id": "L-031",
+      "key": "surviving_mutant::for a path scoped headers rule assert it sets only its own keys so it cannot override global security headers",
+      "text": "For a path-scoped headers rule, assert it sets only its own keys so it cannot override global security headers",
+      "signal": "surviving_mutant",
+      "scope": "next-config-headers",
+      "status": "candidate",
+      "features": [
+        "seo-noindex-portal"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "next.config.mjs:82 (mutant j) (next-config-headers)"
+      ],
+      "created": "2026-12-21T16:04:25Z",
+      "last_seen": "2026-12-21T16:04:25Z"
+    },
+    {
+      "id": "L-032",
+      "key": "surviving_mutant::back every file convention asset ac icon robots sitemap with a unit test that reads the file not only curl evidence",
+      "text": "Back every file-convention asset AC (icon, robots, sitemap) with a unit test that reads the file, not only curl evidence",
+      "signal": "surviving_mutant",
+      "scope": "app-metadata",
+      "status": "candidate",
+      "features": [
+        "seo-indexacao"
+      ],
+      "recurrence": 1,
+      "harmful": 0,
+      "evidence": [
+        "M27 src/app/icon.svg (IDX-14) (app-metadata)"
+      ],
+      "created": "2026-12-21T16:42:51Z",
+      "last_seen": "2026-12-21T16:42:51Z"
     }
   ]
 }
