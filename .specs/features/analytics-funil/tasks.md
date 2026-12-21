@@ -680,11 +680,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Com `dashboardUrl`, a ficha mostra o `leadId`, o botão "Copiar ID" e o link "Abrir no Umami" apontando para `dashboardUrl`, com `target="_blank"` e `rel="noopener noreferrer"`
-- [ ] Sem `dashboardUrl`, o link não aparece e o `leadId` com o botão de copiar continuam visíveis
-- [ ] Nenhuma outra seção da ficha muda
-- [ ] Gate check passes: `npx vitest run src/app/admin/leads && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
+- [x] Com `dashboardUrl`, a ficha mostra o `leadId`, o botão "Copiar ID" e o link "Abrir no Umami" apontando para `dashboardUrl`, com `target="_blank"` e `rel="noopener noreferrer"`
+- [x] Sem `dashboardUrl`, o link não aparece e o `leadId` com o botão de copiar continuam visíveis
+- [x] Nenhuma outra seção da ficha muda
+- [x] Gate check passes: `npx vitest run src/app/admin/leads && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
 
 **Tests**: unit
 **Gate**: quick
