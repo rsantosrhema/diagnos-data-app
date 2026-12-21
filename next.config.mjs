@@ -76,6 +76,11 @@ const nextConfig = {
           },
         ],
       },
+      {
+        // O token do portal dá acesso ao diagnóstico do lead; vale também para token inválido.
+        source: "/r/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
     ];
   },
 };
