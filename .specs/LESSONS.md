@@ -182,6 +182,18 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: M29 HeroBackdrop.test.tsx:16-23 (motion)
 - last seen: 2026-12-09T14:50:17Z
 
+### L-030 - When a spec says existing headers must be kept, assert the full header key/value set, not a sample of it
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `next-config-headers` · harmful: 0
+- features: seo-noindex-portal
+- evidence: src/app/r/robots-header.test.ts:22 (mutant g) (next-config-headers)
+- last seen: 2026-12-21T16:04:25Z
+
+### L-031 - For a path-scoped headers rule, assert it sets only its own keys so it cannot override global security headers
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `next-config-headers` · harmful: 0
+- features: seo-noindex-portal
+- evidence: next.config.mjs:82 (mutant j) (next-config-headers)
+- last seen: 2026-12-21T16:04:25Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.

@@ -62,10 +62,10 @@ O portal `/r/{token}` mostra o diagnóstico sanitizado de um lead e o token na U
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| NOIDX-01 | P1: Portal não indexável | Execute | Implementing |
-| NOIDX-02 | P1: Portal não indexável | Execute | Implementing |
-| NOIDX-03 | P1: Portal não indexável | Execute | Implementing |
-| NOIDX-04 | P1: Portal não indexável | Execute | Implementing |
+| NOIDX-01 | P1: Portal não indexável | Execute | Verified |
+| NOIDX-02 | P1: Portal não indexável | Execute | Verified |
+| NOIDX-03 | P1: Portal não indexável | Execute | Verified |
+| NOIDX-04 | P1: Portal não indexável | Execute | Verified |
 
 **Coverage:** 4 total, 4 mapped, 0 unmapped
 
