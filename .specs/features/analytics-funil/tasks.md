@@ -229,12 +229,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Com `window.umami` presente, `track` chama `umami.track(name, dataSanitizado)` e `identifyLead` chama `umami.identify(leadId)`
-- [ ] Sem `window.umami`, as operações ficam em ordem, são enviadas quando ele aparece, e a 21ª operação descarta a mais antiga ou é ignorada sem lançar
-- [ ] Depois de 5000 ms sem `umami`, a fila é descartada sem lançar
-- [ ] `leadId` que não é UUID não chama `identify`; sem `window`, tudo é no-op
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/client.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 8 testes passam (jsdom, timers falsos)
+- [x] Com `window.umami` presente, `track` chama `umami.track(name, dataSanitizado)` e `identifyLead` chama `umami.identify(leadId)`
+- [x] Sem `window.umami`, as operações ficam em ordem, são enviadas quando ele aparece, e a 21ª operação descarta a mais antiga ou é ignorada sem lançar
+- [x] Depois de 5000 ms sem `umami`, a fila é descartada sem lançar
+- [x] `leadId` que não é UUID não chama `identify`; sem `window`, tudo é no-op
+- [x] Gate check passes: `npx vitest run src/lib/analytics/client.test.ts && npm run typecheck`
+- [x] Test count: ≥ 8 testes passam (jsdom, timers falsos)
 
 **Tests**: unit
 **Gate**: quick
