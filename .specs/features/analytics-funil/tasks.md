@@ -395,9 +395,9 @@ T27 → T28
 
 **Done when**:
 
-- [ ] `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, `UMAMI_HOST_URL`, `UMAMI_WEBSITE_ID`, `UMAMI_DASHBOARD_URL` e `ANALYTICS_SERVER_ENABLED` existem, vazias, com comentário de uma linha
-- [ ] Nenhum valor real nem segredo no arquivo
-- [ ] Gate check passes: `npm run typecheck`
+- [x] `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, `UMAMI_HOST_URL`, `UMAMI_WEBSITE_ID`, `UMAMI_DASHBOARD_URL` e `ANALYTICS_SERVER_ENABLED` existem, vazias, com comentário de uma linha
+- [x] Nenhum valor real nem segredo no arquivo
+- [x] Gate check passes: `npm run typecheck`
 
 **Tests**: none
 **Gate**: build
