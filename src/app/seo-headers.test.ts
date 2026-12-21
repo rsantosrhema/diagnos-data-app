@@ -19,6 +19,12 @@ describe("X-Robots-Tag das rotas internas", () => {
     },
   );
 
+  it("aplica X-Robots-Tag só ao portal, às páginas internas e à API (IDX-04, NOIDX-02)", async () => {
+    const rules = (await nextConfig.headers()) as HeaderRule[];
+    const sources = rules.filter((r) => r.headers.some((h) => h.key === "X-Robots-Tag")).map((r) => r.source);
+    expect(sources.sort()).toEqual(["/admin/:path*", "/api/:path*", "/brandkit", "/diagnostico", "/r/:path*"]);
+  });
+
   it.each(["/", "/creditos", "/privacidade"])("não envia X-Robots-Tag em %s (IDX-05)", async (pathname) => {
     expect(await robotsTagFor(pathname)).toEqual([]);
   });
