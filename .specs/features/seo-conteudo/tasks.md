@@ -154,9 +154,9 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura início `# Diagnos by Rhema Data`, blockquote e as 4 URLs exatas
-- [ ] Teste assegura ausência de `/r`, `/admin`, `/diagnostico`, `/brandkit`, `/api`
-- [ ] Gate check passes: `npx vitest run src/lib/seo/llms-txt.test.ts`
+- [x] Teste assegura início `# Diagnos by Rhema Data`, blockquote e as 4 URLs exatas
+- [x] Teste assegura ausência de `/r`, `/admin`, `/diagnostico`, `/brandkit`, `/api`
+- [x] Gate check passes: `npx vitest run src/lib/seo/llms-txt.test.ts`
 
 **Tests**: unit
 **Gate**: quick
