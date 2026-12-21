@@ -1,0 +1,23 @@
+$ curl -sS -D - -o opengraph-image.png http://127.0.0.1:3111/opengraph-image
+HTTP/1.1 200 OK
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://*.supabase.in; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+vary: RSC, Next-Router-State-Tree, Next-Router-Prefetch
+x-nextjs-cache: HIT
+cache-control: public, immutable, no-transform, max-age=31536000
+content-type: image/png
+Date: Mon, 21 Dec 2026 18:23:34 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+Transfer-Encoding: chunked
+
+
+$ file opengraph-image.png
+/private/var/folders/1z/znp3ftnd7xvcxpgf2gxmpsh40000gn/T/opencode/opengraph-image.png: PNG image data, 1200 x 630, 8-bit/color RGBA, non-interlaced
+$ sips -g pixelWidth -g pixelHeight opengraph-image.png
+  pixelWidth: 1200
+  pixelHeight: 630

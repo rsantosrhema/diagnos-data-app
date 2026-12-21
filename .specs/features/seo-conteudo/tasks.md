@@ -343,9 +343,9 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura `size` 1200×630, `contentType` `image/png` e `alt`
-- [ ] Evidência curl do PNG 1200×630
-- [ ] Gate check passes: `npx vitest run src/app/opengraph-image.test.tsx`
+- [x] Teste assegura `size` 1200×630, `contentType` `image/png` e `alt`
+- [x] Evidência curl do PNG 1200×630
+- [x] Gate check passes: `npx vitest run src/app/opengraph-image.test.tsx`
 
 **Tests**: unit
 **Gate**: quick
