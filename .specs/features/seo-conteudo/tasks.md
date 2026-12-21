@@ -249,10 +249,10 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste renderiza e confere 10 dimensões, 5 níveis, 5 faixas, referência e aviso
-- [ ] Teste assegura nenhum `%` de peso nem limite numérico de faixa
-- [ ] Teste assegura `alternates.canonical` `/metodologia`, sem `robots`, e `openGraph.url`/`title`
-- [ ] Gate check passes: `npx vitest run src/app/metodologia/page.test.tsx`
+- [x] Teste renderiza e confere 10 dimensões, 5 níveis, 5 faixas, referência e aviso
+- [x] Teste assegura nenhum `%` de peso nem limite numérico de faixa
+- [x] Teste assegura `alternates.canonical` `/metodologia`, sem `robots`, e `openGraph.url`/`title`
+- [x] Gate check passes: `npx vitest run src/app/metodologia/page.test.tsx`
 
 **Tests**: unit
 **Gate**: quick
