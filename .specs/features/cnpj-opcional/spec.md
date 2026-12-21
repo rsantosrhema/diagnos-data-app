@@ -105,11 +105,11 @@ O diagnóstico exige CNPJ de todo lead brasileiro. Leads sem CNPJ (empresas nova
 
 | Requirement ID | Story | Phase | Status |
 | --- | --- | --- | --- |
-| CNPJ-01 | P1: Diagnóstico sem CNPJ | Tasks | Pending |
-| CNPJ-02 | P1: Diagnóstico sem CNPJ | Tasks | Pending |
-| CNPJ-03 | P1: Diagnóstico sem CNPJ | Tasks | Pending |
-| CNPJ-04 | P1: Diagnóstico sem CNPJ | Tasks | Pending |
-| CNPJ-05 | P1: Diagnóstico sem CNPJ | Tasks | Pending |
+| CNPJ-01 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
+| CNPJ-02 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
+| CNPJ-03 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
+| CNPJ-04 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
+| CNPJ-05 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
 | CNPJ-06 | P1: Diagnóstico sem CNPJ | Tasks | Pending |
 | CNPJ-07 | P1: Diagnóstico sem CNPJ | Tasks | Pending |
 | CNPJ-08 | P1: Diagnóstico sem CNPJ | Tasks | Pending |

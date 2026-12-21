@@ -204,7 +204,7 @@ export default function DiagnosticoPage() {
     if (!normalizeCompanySite(form.companySite).ok) {
       e.companySite = "Informe um site válido (ex.: www.suaempresa.com.br)";
     }
-    if (isBrazil && !isValidCnpj(form.cnpj)) {
+    if (isBrazil && form.cnpj.trim() !== "" && !isValidCnpj(form.cnpj)) {
       e.cnpj = "Informe um CNPJ válido";
     }
     setErrors(e);
@@ -280,7 +280,9 @@ export default function DiagnosticoPage() {
         },
         businessDescription: form.businessDescription.trim(),
         companySite: site.ok ? site.url : form.companySite.trim(),
-        ...(isBrazil ? { cnpj: normalizeCnpj(form.cnpj) } : {}),
+        ...(isBrazil && form.cnpj.trim() !== ""
+          ? { cnpj: normalizeCnpj(form.cnpj) }
+          : {}),
       });
       setStatus("success");
       clearDraft();
@@ -405,7 +407,7 @@ export default function DiagnosticoPage() {
 
         {isBrazil && (
           <div>
-            <label htmlFor="cnpj" className="rd-label">CNPJ</label>
+            <label htmlFor="cnpj" className="rd-label">CNPJ (opcional)</label>
             <input
               id="cnpj"
               type="text"

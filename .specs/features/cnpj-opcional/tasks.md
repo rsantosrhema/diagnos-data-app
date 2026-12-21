@@ -94,12 +94,12 @@ Phase 3: T8
 **Design ref**: `design.md` → `src/app/diagnostico/page.tsx`
 
 **Done when**:
-- [ ] Campo BR renderiza com rótulo "CNPJ (opcional)" (CNPJ-01)
-- [ ] Avançar com CNPJ vazio leva à etapa de dimensões sem erro (CNPJ-02)
-- [ ] CNPJ preenchido inválido bloqueia com "Informe um CNPJ válido" (CNPJ-03)
-- [ ] Envio com CNPJ preenchido envia `cnpj` normalizado (CNPJ-04)
-- [ ] Envio com CNPJ vazio omite a chave `cnpj` no payload (CNPJ-05)
-- [ ] Gate quick passa: `npx vitest run src/app/diagnostico/page.test.tsx && npm run typecheck`
+- [x] Campo BR renderiza com rótulo "CNPJ (opcional)" (CNPJ-01)
+- [x] Avançar com CNPJ vazio leva à etapa de dimensões sem erro (CNPJ-02)
+- [x] CNPJ preenchido inválido bloqueia com "Informe um CNPJ válido" (CNPJ-03)
+- [x] Envio com CNPJ preenchido envia `cnpj` normalizado (CNPJ-04)
+- [x] Envio com CNPJ vazio omite a chave `cnpj` no payload (CNPJ-05)
+- [x] Gate quick passa: `npx vitest run src/app/diagnostico/page.test.tsx && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
