@@ -121,7 +121,7 @@ O diagnóstico exige CNPJ de todo lead brasileiro. Leads sem CNPJ (empresas nova
 | CNPJ-14 | P1: Perfil com fallback web | Tasks | Pending |
 | CNPJ-15 | P1: Perfil com fallback web | Tasks | Pending |
 | CNPJ-16 | P1: Perfil com fallback web | Tasks | Pending |
-| CNPJ-17 | P1: Perfil com fallback web | Tasks | Pending |
+| CNPJ-17 | P1: Perfil com fallback web | Tasks | Implementing |
 | CNPJ-18 | P1: Perfil com fallback web | Tasks | Pending |
 | CNPJ-19 | P1: Perfil com fallback web | Tasks | Pending |
 | CNPJ-20 | P1: Perfil com fallback web | Tasks | Pending |

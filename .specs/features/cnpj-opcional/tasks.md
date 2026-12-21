@@ -137,10 +137,10 @@ Phase 3: T8
 **Design ref**: `design.md` → `schema.ts`
 
 **Done when**:
-- [ ] `profileIdentitySchema` aceita `"web"` e recusa 5 fontes coerentes (CNPJ-17)
-- [ ] `profileSourcesSchema` aceita `web` com status `ok`/`vazio`/`indisponivel`/`ausente`/`nao_aplicavel` e `resultados`/`caracteres` (CNPJ-17)
-- [ ] `profileSourcesSchema` continua aceitando objeto antigo sem `web`
-- [ ] Gate quick passa: `npx vitest run src/lib/business-profile/schema.test.ts && npm run typecheck`
+- [x] `profileIdentitySchema` aceita `"web"` e recusa 5 fontes coerentes (CNPJ-17)
+- [x] `profileSourcesSchema` aceita `web` com status `ok`/`vazio`/`indisponivel`/`ausente`/`nao_aplicavel` e `resultados`/`caracteres` (CNPJ-17)
+- [x] `profileSourcesSchema` continua aceitando objeto antigo sem `web`
+- [x] Gate quick passa: `npx vitest run src/lib/business-profile/schema.test.ts && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
