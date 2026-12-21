@@ -510,10 +510,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] A etapa `consent` mostra a frase e um link "Política de privacidade" para `/privacidade`
-- [ ] O `consentText` enviado a `submitScreener` é `aviso_metodologico` + `"\n\n"` + a frase de medição
-- [ ] Gate check passes: `npx vitest run src/app/diagnostico/page.test.tsx && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
+- [x] A etapa `consent` mostra a frase e um link "Política de privacidade" para `/privacidade`
+- [x] O `consentText` enviado a `submitScreener` é `aviso_metodologico` + `"\n\n"` + a frase de medição
+- [x] Gate check passes: `npx vitest run src/app/diagnostico/page.test.tsx && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
 
 **Tests**: unit
 **Gate**: quick

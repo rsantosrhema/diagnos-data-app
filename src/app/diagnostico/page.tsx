@@ -1,10 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, type FormEvent } from "react";
+import Link from "next/link";
 import { PageShell, Toolbar, Icon } from "../components/PageShell";
 import { VoiceMark } from "@/components/motion/VoiceMark";
 import { submitScreener, ApiError } from "@/lib/api/client";
 import { track } from "@/lib/analytics/client";
+import { ANALYTICS_CONSENT_SENTENCE } from "@/lib/privacy/copy";
 import {
   SCREENER_CONTRACT,
   DIMENSION_IDS,
@@ -298,7 +300,7 @@ export default function DiagnosticoPage() {
         name: form.name.trim(),
         email: form.email.trim(),
         consent: form.consent,
-        consentText: SCREENER_CONTRACT.meta.aviso_metodologico,
+        consentText: SCREENER_CONTRACT.meta.aviso_metodologico + "\n\n" + ANALYTICS_CONSENT_SENTENCE,
         context: {},
         profile: form.profile,
         answers: DIMENSION_IDS.map((id) => ({
@@ -508,6 +510,17 @@ export default function DiagnosticoPage() {
         <p className="flex gap-3 rounded-xl bg-bg-surface p-4 text-[13px] leading-relaxed text-ink/70">
           <Icon name="info" size={14} className="mt-0.5 shrink-0" />
           {SCREENER_CONTRACT.meta.aviso_metodologico}
+        </p>
+        <p className="rounded-xl bg-bg-surface p-4 text-[13px] leading-relaxed text-ink/70">
+          <span>{ANALYTICS_CONSENT_SENTENCE}</span>{" "}
+          <Link
+            href="/privacidade"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-accent underline"
+          >
+            Política de privacidade
+          </Link>
         </p>
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-ink/15 p-4">
           <input type="checkbox" checked={form.consent} onChange={(e) => update("consent", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-action" />

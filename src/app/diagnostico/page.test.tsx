@@ -19,6 +19,18 @@ vi.mock("@/lib/analytics/client", () => ({
   identifyLead: vi.fn(),
 }));
 
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children?: React.ReactNode;
+  } & React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
+    React.createElement("a", { href, ...rest }, children),
+}));
+
 vi.mock("../components/RhemaLogo", () => ({
   RhemaLogo: () => React.createElement("div", { "data-testid": "rhema-logo" }),
 }));
@@ -823,5 +835,58 @@ describe("DiagnosticoPage — eventos de analytics", () => {
     expect(serialized).not.toContain("Indústria");
     expect(serialized).not.toContain("Até 50");
     expect(serialized).not.toContain("Até R$ 5 mi");
+  });
+});
+
+describe("DiagnosticoPage — consentimento e privacidade", () => {
+  const CONSENT_SENTENCE =
+    "Medimos sua navegação sem cookies, identificada apenas por um código aleatório do cadastro. Saiba mais em /privacidade.";
+  const CONSENT_TEXT =
+    "Aviso metodológico de teste.\n\nMedimos sua navegação sem cookies, identificada apenas por um código aleatório do cadastro. Saiba mais em /privacidade.";
+
+  it("não mostra a frase de medição nem o link de privacidade fora do consentimento", async () => {
+    render(React.createElement(DiagnosticoPage));
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+
+    expect(screen.queryByText(CONSENT_SENTENCE)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Política de privacidade" })).toBeNull();
+  });
+
+  it("mostra a frase de medição e o link Política de privacidade na etapa de consentimento", async () => {
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+
+    await waitFor(() => {
+      expect(screen.getByText(CONSENT_SENTENCE)).toBeTruthy();
+    });
+    const sentence = screen.getByText(CONSENT_SENTENCE);
+    expect(sentence.closest("p")?.className).toContain("text-ink/70");
+    const link = screen.getByRole("link", { name: "Política de privacidade" });
+    expect(link.getAttribute("href")).toBe("/privacidade");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.className).toContain("text-accent");
+  });
+
+  it("envia consentText com o aviso metodológico seguido da frase de medição", async () => {
+    const { submitScreener } = await import("@/lib/api/client");
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/diagnóstico enviado/i)).toBeTruthy();
+    });
+
+    expect(submitScreener).toHaveBeenCalledWith(
+      expect.objectContaining({
+        consent: true,
+        consentText: CONSENT_TEXT,
+      }),
+    );
   });
 });
