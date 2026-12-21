@@ -450,13 +450,13 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Clique no CTA principal do hero emite `landing_cta_click` uma vez por clique
-- [ ] O primeiro foco em qualquer campo do formulário emite `lead_form_started` uma única vez por sessão da página
-- [ ] `submitLead` que rejeita com `ApiError` de status 400 ou 409 emite `lead_form_error` com `{ status }`; outro erro não emite
-- [ ] Sucesso com `leadId` chama `identifyLead(leadId)` antes de `router.push("/diagnostico")`
-- [ ] Nenhum valor de campo nem mensagem de erro vai a `track`
-- [ ] Gate check passes: `npx vitest run src/app/page.test.tsx && npm run typecheck`
-- [ ] Test count: os testes atuais de `page.test.tsx` seguem verdes e ≥ 5 novos passam
+- [x] Clique no CTA principal do hero emite `landing_cta_click` uma vez por clique
+- [x] O primeiro foco em qualquer campo do formulário emite `lead_form_started` uma única vez por sessão da página
+- [x] `submitLead` que rejeita com `ApiError` de status 400 ou 409 emite `lead_form_error` com `{ status }`; outro erro não emite
+- [x] Sucesso com `leadId` chama `identifyLead(leadId)` antes de `router.push("/diagnostico")`
+- [x] Nenhum valor de campo nem mensagem de erro vai a `track`
+- [x] Gate check passes: `npx vitest run src/app/page.test.tsx && npm run typecheck`
+- [x] Test count: os testes atuais de `page.test.tsx` seguem verdes e ≥ 5 novos passam
 
 **Tests**: unit
 **Gate**: quick
