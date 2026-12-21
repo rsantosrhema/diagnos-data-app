@@ -421,10 +421,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Serviços `umami` (tag fixa ≥ 3.5) e `umami-db` (Postgres) com volume nomeado
-- [ ] `mem_limit: 400m` no `umami`; `APP_SECRET` e a senha do banco lidos de variáveis, sem valor fixo no arquivo
-- [ ] Porta do Umami diferente da 3000 do app (ex.: `3010`)
-- [ ] `docker compose -f docker-compose.analytics.yml config -q` sai com código 0
+- [x] Serviços `umami` (tag fixa ≥ 3.5) e `umami-db` (Postgres) com volume nomeado
+- [x] `mem_limit: 400m` no `umami`; `APP_SECRET` e a senha do banco lidos de variáveis, sem valor fixo no arquivo
+- [x] Porta do Umami diferente da 3000 do app (ex.: `3010`)
+- [x] `docker compose -f docker-compose.analytics.yml config -q` sai com código 0
 
 **Tests**: none
 **Gate**: build
