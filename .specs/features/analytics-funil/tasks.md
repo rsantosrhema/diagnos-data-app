@@ -567,11 +567,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Envio válido emite `screener_submitted` com `leadId` e `{ faixa }` igual ao rótulo da faixa de score
-- [ ] Honeypot, reenvio (409) e falha de validação não emitem
-- [ ] Emissor com falha não altera o `{ ok: true }` retornado
-- [ ] Gate check passes: `npx vitest run src/lib/service/screen-service.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
+- [x] Envio válido emite `screener_submitted` com `leadId` e `{ faixa }` igual ao rótulo da faixa de score
+- [x] Honeypot, reenvio (409) e falha de validação não emitem
+- [x] Emissor com falha não altera o `{ ok: true }` retornado
+- [x] Gate check passes: `npx vitest run src/lib/service/screen-service.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
 
 **Tests**: unit
 **Gate**: quick
