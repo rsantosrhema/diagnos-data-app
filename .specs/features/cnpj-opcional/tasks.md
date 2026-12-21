@@ -116,11 +116,11 @@ Phase 3: T8
 **Design ref**: `design.md` → Fluxo
 
 **Done when**:
-- [ ] Lead BR sem CNPJ conclui e grava `cnpj: null` em `leads` e `agent_payload.empresa.cnpj` (CNPJ-06)
-- [ ] Lead BR com CNPJ válido grava CNPJ normalizado (CNPJ-07)
-- [ ] Lead não-BR com CNPJ responde 400 "CNPJ só se aplica a empresas no Brasil" sem gravar (CNPJ-08)
-- [ ] Casos antigos de lead BR obrigatório atualizados para a nova spec
-- [ ] Gate quick passa: `npx vitest run src/lib/service/screen-service.test.ts && npm run typecheck`
+- [x] Lead BR sem CNPJ conclui e grava `cnpj: null` em `leads` e `agent_payload.empresa.cnpj` (CNPJ-06)
+- [x] Lead BR com CNPJ válido grava CNPJ normalizado (CNPJ-07)
+- [x] Lead não-BR com CNPJ responde 400 "CNPJ só se aplica a empresas no Brasil" sem gravar (CNPJ-08)
+- [x] Casos antigos de lead BR obrigatório atualizados para a nova spec
+- [x] Gate quick passa: `npx vitest run src/lib/service/screen-service.test.ts && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
