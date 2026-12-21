@@ -1,0 +1,52 @@
+# VAL-03 — Umami parado e seis variáveis presentes: cadastro, envio, worker (stub) e portal — 2026-12-21
+
+## Parada do Umami
+$ UMAMI_APP_SECRET=dummy UMAMI_DB_PASSWORD=local-only docker compose -f docker-compose.analytics.yml stop umami
+ Container analytics-funil-umami-1 Stopping
+ Container analytics-funil-umami-1 Stopped
+analytics-funil-umami-1 Exited (143) Less than a second ago
+$ curl -s -o /dev/null -w 'umami_http=%{http_code}' --max-time 2 http://localhost:3010/
+umami_http=000
+
+## Cadastro via proxy público
+$ POST /api/public-proxy/leads (email smoke.umami.off.1797860093@diagnos.test)
+{"ok":true,"leadId":"98b823a1-f0ec-48c4-a188-d2bc95d9ce32"}
+HTTP_STATUS=201 TIME=0.365732s
+
+## Envio do screener via proxy público
+# (uma primeira chamada do harness de teste tinha JSON malformado por erro de aspas do próprio harness e devolveu 400 antes do parse; refeita com JSON válido abaixo)
+$ POST /api/public-proxy/screener
+{"ok":true}
+HTTP_STATUS=201 TIME=0.051322s
+=> {"ok":true} HTTP 201 em 0.051322s
+
+## Log do dev server (avisos genéricos, sem leadId nem payload)
+[analytics] envio falhou  (após POST /api/public-proxy/leads)
+POST /api/screener 201 in 44ms
+POST /api/public-proxy/screener 201 in 48ms
+[analytics] envio falhou  (após POST /api/public-proxy/screener)
+
+## Worker (analysis-service real + repositórios locais; LLM/Exa/Resend substituídos por stubs)
+# Lead 98b823a1-f0ec-48c4-a188-d2bc95d9ce32; teste temporário não commitado.
+ RUN  v4.1.11 /Users/rafaelsantos/orca/workspaces/diagnos-data-app/analytics-funil
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Duration  2.12s (transform 66ms, setup 10ms, import 12ms, tests 1.97s, environment 0ms)
+Job logs: enqueued, started, researcher, analyst, writer, pdf, email, completed (8 etapas; status analisado).
+O worker concluiu com o Umami parado; o emissor falhou em silêncio (aviso genérico) sem alterar o job.
+
+## Portal público /r/<token> (token de share criado direto no Supabase local)
+$ GET /api/public-proxy/portal/smoke-portal-off-584c4679350603ef
+portal_HTTP_STATUS=200 TIME=0.169584s
+Resposta começa com {"lead":{"id":"98b823a1-f0ec-48c4-a188-d2bc95d9ce32",...}}
+Log do dev server: [analytics] envio falhou; GET /api/portal/... 200; GET /api/public-proxy/portal/... 200.
+
+## Religando o Umami
+$ docker compose -f docker-compose.analytics.yml start umami
+ Container analytics-funil-umami-db-1 Healthy
+ Container analytics-funil-umami-1 Started
+umami http=200
+
+Conclusão: com o Umami fora do ar, cadastro (201), envio (201), worker (stub; status analisado) e portal (200)
+concluem sem erro novo; só há o aviso genérico [analytics] envio falhou. O worker real com LLM/Exa/Resend
+não foi executado por falta de credenciais (variáveis dummy).

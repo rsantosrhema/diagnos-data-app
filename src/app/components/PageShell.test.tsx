@@ -18,6 +18,19 @@ describe("SiteFooter", () => {
     expect(footer.textContent).not.toContain("Localidades");
     expect(screen.queryByRole("link", { name: /Countries States Cities Database/ })).toBeNull();
   });
+
+  it("exibe o link Privacidade apontando para /privacidade (ANL-27)", () => {
+    render(React.createElement(SiteFooter));
+    const link = screen.getByRole("link", { name: "Privacidade" });
+    expect(link.getAttribute("href")).toBe("/privacidade");
+  });
+
+  it("mantém o rodapé sem Créditos e sem a atribuição de localidades (AD-036)", () => {
+    render(React.createElement(SiteFooter));
+    const footer = screen.getByRole("contentinfo");
+    expect(screen.queryByRole("link", { name: "Créditos" })).toBeNull();
+    expect(footer.textContent).not.toMatch(/ODbL|Localidades|Countries States Cities Database/);
+  });
 });
 
 describe("marca Diagnos", () => {

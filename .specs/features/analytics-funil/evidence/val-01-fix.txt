@@ -1,0 +1,290 @@
+# VAL-01 — funil de 16 etapas no compose padrão pós-fix fcdf95a — 2026-12-21
+# Lead do percurso: be90d78b-ffca-49e2-9179-39a04f163b43 (website 06c75322-67c0-4c25-9760-cf2453266cf1)
+# Sem override local: Umami 3.5.1 com DISABLE_BOT_CHECK=true do compose do repositório.
+
+| # | Etapa | Evento | Contagem (lead be90d78b…) |
+| --- | --- | --- | --- |
+| 1 | Landing (pageview `/` do percurso) | pageview `/` (event_type=1) | 1 |
+| 2 | Cadastro | lead_created (`/_server/lead_created`) | 1 |
+| 3 | Seus dados (info) | wizard_step_viewed {step: info, index: 0} | 1 |
+| 4 | Dimensão d01 | wizard_step_viewed {step: d01, index: 1} | 1 |
+| 5 | Dimensão d02 | wizard_step_viewed {step: d02, index: 2} | 1 |
+| 6 | Dimensão d03 | wizard_step_viewed {step: d03, index: 3} | 1 |
+| 7 | Dimensão d04 | wizard_step_viewed {step: d04, index: 4} | 1 |
+| 8 | Dimensão d05 | wizard_step_viewed {step: d05, index: 5} | 1 |
+| 9 | Dimensão d06 | wizard_step_viewed {step: d06, index: 6} | 1 |
+| 10 | Dimensão d07 | wizard_step_viewed {step: d07, index: 7} | 1 |
+| 11 | Dimensão d08 | wizard_step_viewed {step: d08, index: 8} | 1 |
+| 12 | Dimensão d09 | wizard_step_viewed {step: d09, index: 9} | 1 |
+| 13 | Dimensão d10 | wizard_step_viewed {step: d10, index: 10} | 1 |
+| 14 | Pergunta comercial | wizard_step_viewed {step: commercial, index: 11} | 1 |
+| 15 | Consentimento | wizard_step_viewed {step: consent, index: 12} | 1 |
+| 16 | Envio do diagnóstico | screener_submitted (`/_server/screener_submitted`) | 1 |
+
+Eventos auxiliares do lead: landing_cta_click=1, lead_form_started=1, wizard_step_completed=12; pageview /diagnostico=1.
+Pós-envio: report_generated=1, report_email_sent=1 (worker com provedores externos stubados), report_opened=2 (visita do navegador ao portal válido; StrictMode do dev dispara 2x).
+
+## Contagens no banco do Umami
+$ SELECT event_type, url_path, count(*) FROM website_event WHERE url_path LIKE '/admin%' OR url_path LIKE '/api%' OR url_path LIKE '/r/%' GROUP BY 1,2 ORDER BY 1,2;
+ event_type | url_path | count 
+------------+----------+-------
+(0 rows)
+
+$ SELECT event_type, url_path, event_name, count(*) FROM website_event GROUP BY 1,2,3 ORDER BY 1,2,3;
+ event_type |          url_path           |      event_name       | count 
+------------+-----------------------------+-----------------------+-------
+          1 | /                           |                       |     3
+          1 | /diagnostico                |                       |     1
+          2 | /                           | landing_cta_click     |     1
+          2 | /                           | lead_form_started     |     1
+          2 | /_server/lead_created       | lead_created          |     1
+          2 | /_server/report_email_sent  | report_email_sent     |     1
+          2 | /_server/report_generated   | report_generated      |     1
+          2 | /_server/report_opened      | report_opened         |     2
+          2 | /_server/screener_submitted | screener_submitted    |     1
+          2 | /diagnostico                | wizard_step_completed |    12
+          2 | /diagnostico                | wizard_step_viewed    |    13
+(11 rows)
+
+$ SELECT data_key, count(*) FROM event_data GROUP BY 1 ORDER BY 1;
+  data_key  | count 
+------------+-------
+ durationMs |    12
+ faixa      |     1
+ index      |    25
+ pais       |     1
+ step       |    25
+(5 rows)
+
+$ SELECT data_key, count(*) FROM session_data GROUP BY 1 ORDER BY 1;
+ data_key | count 
+----------+-------
+(0 rows)
+
+Observação sobre `/`: a tabela mostra 3 pageviews `/` porque, além do pageview do percurso (1), os probes da guarda carregaram `/` anonimamente (1 no guard-fix, que o Umami costurou à sessão do navegador por IP+UA, e 1 na sessão anônima 3934df15… do probe de URL absoluta). O percurso do lead em si tem 1 pageview `/` e 1 `/diagnostico`.
+
+## Dashboard do Umami (pós-fix, Chrome headless autenticado)
+Events page:
+umami
+Back
+Traffic
+Overview
+Events
+Sessions
+Compare
+Breakdown
+Behavior
+Goals
+Funnels
+Journeys
+Retention
+Replays
+Heatmaps
+Audience
+Segments
+Cohorts
+Growth
+UTM
+Revenue
+Attribution
+Monitoring
+Realtime
+Performance
+Errors
+admin
+admin
+Diagnos Data
+Diagnos Data
+3 Online
+Edit
+Filter
+Last 24 hours
+Visitors
+2
+100%
+Visits
+2
+100%
+Events
+33
+100%
+Unique events
+9
+100%
+Chart
+Activity
+Properties
+landing_cta_click
+lead_created
+lead_form_started
+report_email_sent
+report_generated
+report_opened
+screener_submitted
+wizard_step_completed
+wizard_step_viewed
+Event
+Count
+wizard_step_viewed
+13
+39%
+wizard_step_completed
+12
+36%
+report_opened
+2
+6%
+lead_form_started
+1
+3%
+landing_cta_click
+1
+3%
+report_email_sent
+1
+3%
+lead_created
+1
+3%
+screener_submitted
+1
+3%
+report_generated
+1
+3%
+Change password
+Let's secure your account. Please replace the default password with one of your own.
+Current password
+New password
+Confirm password
+Save
+
+Overview (Pages):
+umami
+Back
+Traffic
+Overview
+Events
+Sessions
+Compare
+Breakdown
+Behavior
+Goals
+Funnels
+Journeys
+Retention
+Replays
+Heatmaps
+Audience
+Segments
+Cohorts
+Growth
+UTM
+Revenue
+Attribution
+Monitoring
+Realtime
+Performance
+Errors
+admin
+admin
+Diagnos Data
+Diagnos Data
+3 Online
+Edit
+Filter
+Last 24 hours
+Visitors
+2
+100%
+Visits
+2
+100%
+Views
+4
+100%
+Bounce rate
+50%
+0%
+Visit duration
+12s
+0%
+Visitors
+Views
+Notes
+Pages
+Path
+URL
+Entry page
+Exit page
+Path
+Visitors
+/
+2
+67%
+/diagnostico
+1
+33%
+More
+Sources
+Referrers
+Channels
+No data available.
+Environment
+Browsers
+OS
+Devices
+Browser
+Visitors
+Chrome
+2
+100%
+More
+Location
+Countries
+Regions
+Cities
+No data available.
+Traffic
+ 
+Sun
+Mon
+Tue
+Wed
+Thu
+Fri
+Sat
+12am
+1am
+2am
+3am
+4am
+5am
+6am
+7am
+8am
+9am
+10am
+11am
+12pm
+1pm
+2pm
+3pm
+4pm
+5pm
+6pm
+7pm
+8pm
+9pm
+10pm
+11pm
+Change password
+Let's secure your account. Please replace the default password with one of your own.
+Current password
+New password
+Confirm password
+Save
+
+Screenshots: val-01-fix-umami-events.png, val-01-fix-umami-website.png, val-01-fix-umami-sessions.png, val-01-fix-umami-sessions-search.png
+
+A lista de páginas do Overview mostra apenas `/` e `/diagnostico` — nenhum `/admin` ou `/r/...` — confirmando visualmente o fix da guarda.

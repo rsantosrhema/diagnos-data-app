@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
+import { AnalyticsScript } from "@/components/analytics/AnalyticsScript";
+import { LeadIdentity } from "@/components/analytics/LeadIdentity";
 
 const poppins = Poppins({
   variable: "--nf-poppins",
@@ -29,7 +31,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="pt-BR" className={`${poppins.variable} ${inter.variable}`}>
-      <body className="min-h-screen bg-bg font-inter text-ink">{children}</body>
+      <body className="min-h-screen bg-bg font-inter text-ink">
+        {children}
+        <AnalyticsScript />
+        <LeadIdentity />
+      </body>
     </html>
   );
 }

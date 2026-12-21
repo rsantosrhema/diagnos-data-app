@@ -1,0 +1,91 @@
+# VAL-05 — cookies e requisições do navegador durante o percurso — 2026-12-21
+
+## document.cookie nos checkpoints (flow-main, lead 1c640420…)
+landing: ""
+landing antes do submit: ""
+etapa info: ""
+etapa consentimento: ""
+sucesso: ""
+fim da sessão: ""
+guard /admin: ""
+guard /r/<token>: ""
+guard /r/<inválido>: ""
+
+Nenhum cookie do Umami em document.cookie em nenhum checkpoint (string vazia).
+
+## Requisições do navegador ao domínio do Umami (flow-main)
+Total de requisições a http://localhost:3010: 61
+GET 200 http://localhost:3010/script.js
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+OPTIONS 204 http://localhost:3010/api/send
+POST 200 http://localhost:3010/api/send (POST /api/send)
+POST 200 http://localhost:3010/api/send (POST /api/send)
+OPTIONS 204 http://localhost:3010/api/send
+
+## Requisições do navegador fora do Umami (flow-main)
+GET 200 http://localhost:3000/
+GET 200 http://localhost:3000/rhemadata-logo.png
+GET 200 http://localhost:3000/flags/4x3/br.svg
+GET 404 http://localhost:3000/favicon.ico
+GET 200 http://localhost:3000/api/public-proxy/localidades?pais=BR
+GET 200 http://localhost:3000/api/public-proxy/localidades?pais=BR
+GET 200 http://localhost:3000/api/public-proxy/localidades?uf=SP
+POST 201 http://localhost:3000/api/public-proxy/leads
+GET 200 http://localhost:3000/diagnostico?_rsc=19zvn
+GET 200 http://localhost:3000/diagnostico?_rsc=19j0u
+POST 201 http://localhost:3000/api/public-proxy/screener

@@ -1,0 +1,32 @@
+# UMAMI_APP_SECRET e UMAMI_DB_PASSWORD são obrigatórias; passo a passo em docs/runbooks/analytics-umami.md.
+services:
+  umami:
+    image: docker.umami.is/umami-software/umami:3.5.1
+    ports:
+      - "3010:3000"
+    environment:
+      APP_SECRET: "${UMAMI_APP_SECRET:?}"
+      DATABASE_URL: "postgresql://umami:${UMAMI_DB_PASSWORD:?}@umami-db:5432/umami"
+      DISABLE_BOT_CHECK: "true"
+    depends_on:
+      umami-db:
+        condition: service_healthy
+    mem_limit: 400m
+    restart: unless-stopped
+  umami-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: umami
+      POSTGRES_USER: umami
+      POSTGRES_PASSWORD: "${UMAMI_DB_PASSWORD:?}"
+    volumes:
+      - umami-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U umami -d umami"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  umami-db-data:

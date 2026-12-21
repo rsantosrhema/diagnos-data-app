@@ -22,6 +22,11 @@ vi.mock("@/lib/api/localidades-client", () => ({
   getCities: vi.fn(),
 }));
 
+vi.mock("@/lib/analytics/client", () => ({
+  track: vi.fn(),
+  identifyLead: vi.fn(),
+}));
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: pushMock }),
 }));
@@ -766,5 +771,114 @@ describe("HomePage - menu e onda", () => {
     } finally {
       resetCanvasEnv();
     }
+  });
+});
+
+describe("HomePage - eventos de analytics", () => {
+  async function renderReady() {
+    renderPage();
+    await screen.findByLabelText("Estado / província");
+  }
+
+  async function fillAndSubmit() {
+    fillBaseForm();
+    await chooseState("SP", "São Paulo");
+    await waitFor(() => expect(getCityInput().disabled).toBe(false));
+    chooseCity("Campinas");
+    submitForm();
+  }
+
+  it("clique no CTA principal emite landing_cta_click uma vez por clique", async () => {
+    await renderReady();
+    const analytics = await import("@/lib/analytics/client");
+    const cta = screen.getByRole("button", { name: "Fazer diagnóstico" });
+
+    fireEvent.click(cta);
+    fireEvent.click(cta);
+
+    const clicks = vi.mocked(analytics.track).mock.calls.filter(([name]) => name === "landing_cta_click");
+    expect(clicks).toEqual([["landing_cta_click"], ["landing_cta_click"]]);
+  });
+
+  it("foco no formulário emite lead_form_started uma única vez por carga", async () => {
+    await renderReady();
+    const analytics = await import("@/lib/analytics/client");
+    expect(analytics.track).not.toHaveBeenCalled();
+
+    fireEvent.focus(screen.getByLabelText("Nome completo"));
+    fireEvent.focus(screen.getByLabelText("Email corporativo"));
+    fireEvent.focus(screen.getByLabelText("Empresa"));
+
+    const started = vi.mocked(analytics.track).mock.calls.filter(([name]) => name === "lead_form_started");
+    expect(started).toEqual([["lead_form_started"]]);
+  });
+
+  it.each([400, 409])("emite lead_form_error com status %i sem dados do formulário", async (status) => {
+    await renderReady();
+    const api = await import("@/lib/api/client");
+    vi.mocked(api.submitLead).mockRejectedValueOnce(new api.ApiError("Falha no cadastro", status));
+    const analytics = await import("@/lib/analytics/client");
+
+    await fillAndSubmit();
+
+    await waitFor(() => expect(screen.getByText("Falha no cadastro")).toBeTruthy());
+    const errors = vi.mocked(analytics.track).mock.calls.filter(([name]) => name === "lead_form_error");
+    expect(errors).toEqual([["lead_form_error", { status }]]);
+    const serialized = JSON.stringify(vi.mocked(analytics.track).mock.calls);
+    expect(serialized).not.toContain("João Silva");
+    expect(serialized).not.toContain("joao@corp.com");
+    expect(serialized).not.toContain("Corp LTDA");
+    expect(serialized).not.toContain("Falha no cadastro");
+  });
+
+  it("não emite lead_form_error para outros erros", async () => {
+    await renderReady();
+    const api = await import("@/lib/api/client");
+    const analytics = await import("@/lib/analytics/client");
+
+    vi.mocked(api.submitLead).mockRejectedValueOnce(new api.ApiError("Indisponível", 500));
+    await fillAndSubmit();
+    await waitFor(() => expect(screen.getByText("Indisponível")).toBeTruthy());
+
+    vi.mocked(api.submitLead).mockRejectedValueOnce(new Error("Falha de rede"));
+    submitForm();
+    await waitFor(() => expect(screen.getByText("Falha de rede")).toBeTruthy());
+
+    const errors = vi.mocked(analytics.track).mock.calls.filter(([name]) => name === "lead_form_error");
+    expect(errors).toEqual([]);
+  });
+
+  it("chama identifyLead com o leadId depois de gravar a sessão e antes de redirecionar", async () => {
+    await renderReady();
+    const analytics = await import("@/lib/analytics/client");
+    let storedAtIdentify: string | null = null;
+    let pushCalledAtIdentify = true;
+    vi.mocked(analytics.identifyLead).mockImplementationOnce(() => {
+      storedAtIdentify = sessionStorage.getItem("diagnos_lead");
+      pushCalledAtIdentify = pushMock.mock.calls.length > 0;
+    });
+
+    await fillAndSubmit();
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/diagnostico"));
+    expect(analytics.identifyLead).toHaveBeenCalledTimes(1);
+    expect(analytics.identifyLead).toHaveBeenCalledWith("lead-123");
+    expect(JSON.parse(storedAtIdentify ?? "{}")).toMatchObject({ leadId: "lead-123" });
+    expect(pushCalledAtIdentify).toBe(false);
+    expect(vi.mocked(analytics.identifyLead).mock.invocationCallOrder[0]).toBeLessThan(
+      pushMock.mock.invocationCallOrder[0],
+    );
+  });
+
+  it.each([undefined, ""])("não chama identifyLead sem leadId (%s)", async (leadId) => {
+    await renderReady();
+    const api = await import("@/lib/api/client");
+    const analytics = await import("@/lib/analytics/client");
+    vi.mocked(api.submitLead).mockResolvedValueOnce({ ok: true, leadId });
+
+    await fillAndSubmit();
+
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith("/diagnostico"));
+    expect(analytics.identifyLead).not.toHaveBeenCalled();
   });
 });

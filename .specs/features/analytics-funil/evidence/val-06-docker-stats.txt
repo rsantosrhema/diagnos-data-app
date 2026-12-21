@@ -1,0 +1,8 @@
+# VAL-06 — RAM do container do Umami — 2026-12-21
+$ docker stats --no-stream analytics-funil-umami-1
+NAME                      CPU %     MEM USAGE / LIMIT   MEM %     NET I/O         PIDS
+analytics-funil-umami-1   0.00%     126.7MiB / 400MiB   31.67%    21kB / 19.8kB   11
+CONTAINER ID   NAME                      CPU %     MEM USAGE / LIMIT   MEM %     NET I/O         BLOCK I/O    PIDS
+d47140f0dd58   analytics-funil-umami-1   0.00%     127.7MiB / 400MiB   31.93%    21kB / 19.8kB   147MB / 0B   11
+
+RAM medida: 126.7–127.7 MiB / 400 MiB (31.7–31.9%), bem abaixo de ~400 MB; gatilho de rever a ferramenta (Q7) não acionado.

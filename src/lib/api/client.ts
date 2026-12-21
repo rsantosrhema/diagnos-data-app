@@ -226,6 +226,7 @@ export interface ManagerPortalResponse {
   sources: { url: string; titulo?: string }[];
   commercialAnswer: string;
   share: PortalShareState;
+  analytics: { leadId: string; dashboardUrl: string | null };
 }
 
 export async function getManagerPortal(

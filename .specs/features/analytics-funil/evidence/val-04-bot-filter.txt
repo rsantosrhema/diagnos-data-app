@@ -1,0 +1,65 @@
+# VAL-04 — achado: User-Agent DiagnosServer/1.0 é descartado pelo filtro de bots do Umami 3.5.1 — 2026-12-21
+
+## Evidência com o compose padrão (sem DISABLE_BOT_CHECK)
+Cadastro real via app (POST /api/public-proxy/leads) com Umami no ar:
+{"ok":true,"leadId":"14cb1c51-5b4f-4a1c-ad8b-618715a352b0"}
+HTTP_STATUS=201
+
+Banco do Umami depois do cadastro (lead_created deveria ter sido gravado):
+--- DB after app lead creation (default Umami, DiagnosServer/1.0 UA) ---
+ events 
+--------
+      0
+(1 row)
+
+ sessions 
+----------
+        0
+(1 row)
+
+--- dev server log tail ---
+ GET /api/public-proxy/localidades?pais=BR 200 in 47ms
+ GET / 200 in 29ms
+ GET /api/localidades?pais=BR 200 in 5ms
+ GET /api/public-proxy/localidades?pais=BR 200 in 16ms
+ GET /api/localidades?pais=BR 200 in 6ms
+ GET /api/public-proxy/localidades?pais=BR 200 in 16ms
+ POST /api/leads 201 in 30ms
+ POST /api/public-proxy/leads 201 in 37ms
+
+Teste direto em POST /api/send com o mesmo payload e dois User-Agents:
+--- direct curl UA checks ---
+UA=[DiagnosServer/1.0] response={"beep":"boop"}
+UA=[Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36] response={"cache":"<JWT local omitido>
+ event_type |       url_path        |  event_name  
+------------+-----------------------+--------------
+          2 | /_server/lead_created | lead_created
+(1 row)
+
+## Causa no código do Umami 3.5.1 (container analytics-funil-umami-1)
+No chunk do /api/send:
+  if(!process.env.DISABLE_BOT_CHECK&&(0,i.f)(X))return(0,y)({beep:"boop"})
+O filtro (módulo 605748) usa um regex de bots que inclui, entre outros, `|server|`, `|headless|` e
+padrões de UA genérico; `DiagnosServer/1.0` casa com `server` e recebe HTTP 200 com corpo {"beep":"boop"}
+sem gravar nada. O emissor do app considera 200 como sucesso, então não loga aviso.
+
+## Workaround local usado para o restante do smoke
+Arquivo temporário fora do repositório com override do compose:
+  services:
+    umami:
+      environment:
+        DISABLE_BOT_CHECK: "true"
+$ docker compose -f docker-compose.analytics.yml -f <override temporário> up -d
+Container recriado com DISABLE_BOT_CHECK=true (env conferido com docker exec ... env).
+Com isso, o mesmo app (User-Agent DiagnosServer/1.0) gravou lead_created, screener_submitted,
+report_generated, report_email_sent e report_opened no Umami local — ver val-04-sessions.txt e val-01-funnel.txt.
+
+## Também observado
+O Chrome headless padrão envia UA com `HeadlessChrome`, que o mesmo regex classifica como bot (`headless`);
+o harness de smoke usa UA normal de Chrome (usuários reais não são afetados).
+
+## Impacto / recomendação
+Sem DISABLE_BOT_CHECK=true no Umami (ou sem trocar o User-Agent do emissor por um UA aceito pelo filtro),
+NENHUM evento do servidor chega ao Umami — o oposto do objetivo da feature (ANL-17, ANL-11..16, VAL-01/04).
+Decisão pendente do coordenador: (a) definir DISABLE_BOT_CHECK=true no compose/runbook do Umami, ou
+(b) mudar o User-Agent do emissor e a ANL-17/testes. O T27 não alterou código nem spec.

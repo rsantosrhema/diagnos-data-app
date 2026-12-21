@@ -1,0 +1,156 @@
+# VAL-04 / ANL-11 / ANL-13 / ANL-17 — reverificação pós-fix fcdf95a no compose padrão — 2026-12-21
+
+## Fix aplicado (fcdf95a)
+- docker-compose.analytics.yml: serviço umami com DISABLE_BOT_CHECK: "true" (compose config -q exit=0; linha 11 do config).
+- docs/runbooks/analytics-umami.md documenta a variável.
+- Container local analytics-funil-umami-1: Image=docker.umami.is/umami-software/umami:3.5.1 Status=running; env DISABLE_BOT_CHECK=true.
+- Nenhum override local foi usado nesta rodada: o compose do repositório já contém a variável.
+- Emissor do servidor continua enviando User-Agent: DiagnosServer/1.0 (src/lib/analytics/server.ts:75).
+
+## Percurso real no navegador (flow-fix) com npm run dev + Umami no ar
+Lead do percurso: be90d78b-ffca-49e2-9179-39a04f163b43
+E-mail de teste: smoke.analytics.1797861130848@diagnos.test
+Landing: tracker={"src":"http://localhost:3010/script.js","websiteId":"06c75322-67c0-4c25-9760-cf2453266cf1","domains":"localhost","excludeSearch":"true","dnt":"true","beforeSend":"diagnosAnalyticsBeforeSend"}; umamiLoaded=true; cookie=""
+POSTs do navegador ao /api/send: 30 — {"event:":2,"event:landing_cta_click":1,"event:lead_form_started":1,"identify:":1,"event:wizard_step_viewed":13,"event:wizard_step_completed":12}
+Identificação: payload identify com id="be90d78b-ffca-49e2-9179-39a04f163b43"
+Cookies: antes do submit="", info="", consentimento="", sucesso="", fim=""
+Requisições fora do Umami (resumo):
+  GET 200 http://localhost:3000/
+  GET 200 http://localhost:3000/rhemadata-logo.png
+  GET 200 http://localhost:3000/flags/4x3/br.svg
+  GET 404 http://localhost:3000/favicon.ico
+  GET 200 http://localhost:3000/api/public-proxy/localidades?pais=BR
+  GET 200 http://localhost:3000/api/public-proxy/localidades?pais=BR
+  GET 200 http://localhost:3000/api/public-proxy/localidades?uf=SP
+  POST 201 http://localhost:3000/api/public-proxy/leads
+  GET 200 http://localhost:3000/diagnostico?_rsc=19zvn
+  GET 200 http://localhost:3000/diagnostico?_rsc=19j0u
+  POST 201 http://localhost:3000/api/public-proxy/screener
+Exceções no navegador: []
+
+## Log do dev server (linhas relevantes; nenhum [analytics] envio falhou)
+  - Environments: .env.local
+ ✓ Ready in 1064ms
+ POST /api/leads 201 in 177ms
+ POST /api/public-proxy/leads 201 in 227ms
+ POST /api/screener 201 in 103ms
+ POST /api/public-proxy/screener 201 in 157ms
+ GET /admin 200 in 166ms
+ GET /api/admin/session 401 in 104ms
+ GET /api/admin/session 401 in 105ms
+ GET /r/smoke-fix-portal-0aff2b140b2a8ee0 200 in 427ms
+ GET /api/public-proxy/portal/smoke-fix-portal-0aff2b140b2a8ee0 200 in 496ms
+ GET /api/public-proxy/portal/smoke-fix-portal-0aff2b140b2a8ee0 200 in 498ms
+ GET /r/smoke-invalid-token-000 200 in 32ms
+ GET /api/public-proxy/portal/smoke-invalid-token-000 404 in 13ms
+ GET /api/public-proxy/portal/smoke-invalid-token-000 404 in 13ms
+Ocorrências de [analytics] no log: 0
+
+## Banco do Umami (eventos e sessões)
+$ SELECT event_type, url_path, event_name, count(*) FROM website_event GROUP BY 1,2,3 ORDER BY 1,2,3;
+ event_type |          url_path           |      event_name       | count 
+------------+-----------------------------+-----------------------+-------
+          1 | /                           |                       |     3
+          1 | /diagnostico                |                       |     1
+          2 | /                           | landing_cta_click     |     1
+          2 | /                           | lead_form_started     |     1
+          2 | /_server/lead_created       | lead_created          |     1
+          2 | /_server/report_email_sent  | report_email_sent     |     1
+          2 | /_server/report_generated   | report_generated      |     1
+          2 | /_server/report_opened      | report_opened         |     2
+          2 | /_server/screener_submitted | screener_submitted    |     1
+          2 | /diagnostico                | wizard_step_completed |    12
+          2 | /diagnostico                | wizard_step_viewed    |    13
+(11 rows)
+
+$ SELECT session_id, distinct_id, browser, os FROM session ORDER BY created_at;
+              session_id              |             distinct_id              | browser |   os   
+--------------------------------------+--------------------------------------+---------+--------
+ 359dee31-5068-5784-9bc5-4c9f743c98bc | be90d78b-ffca-49e2-9179-39a04f163b43 | chrome  | Mac OS
+ 15f5eb25-9b54-552b-88ee-622dce65c55c | be90d78b-ffca-49e2-9179-39a04f163b43 |         | 
+ 3934df15-8401-5f6b-9584-6c0c1f14915e |                                      | chrome  | Mac OS
+(3 rows)
+
+$ SELECT s.session_id, s.browser, count(*) FILTER (WHERE we.url_path LIKE '/_server/%') AS server_events, count(*) FILTER (WHERE we.url_path NOT LIKE '/_server/%') AS browser_events, string_agg(DISTINCT we.event_name, ',' ORDER BY we.event_name) FILTER (WHERE we.event_name IS NOT NULL) AS names FROM website_event we JOIN session s ON s.session_id = we.session_id GROUP BY 1,2 ORDER BY 2 NULLS FIRST;
+              session_id              | browser | server_events | browser_events |                                      names                                       
+--------------------------------------+---------+---------------+----------------+----------------------------------------------------------------------------------
+ 15f5eb25-9b54-552b-88ee-622dce65c55c |         |             6 |              0 | lead_created,report_email_sent,report_generated,report_opened,screener_submitted
+ 359dee31-5068-5784-9bc5-4c9f743c98bc | chrome  |             0 |             30 | landing_cta_click,lead_form_started,wizard_step_completed,wizard_step_viewed
+ 3934df15-8401-5f6b-9584-6c0c1f14915e | chrome  |             0 |              1 | 
+(3 rows)
+
+$ SELECT * FROM session_link;
+              website_id              |              session_id              |             distinct_id              |         created_at         
+--------------------------------------+--------------------------------------+--------------------------------------+----------------------------
+ 06c75322-67c0-4c25-9760-cf2453266cf1 | 359dee31-5068-5784-9bc5-4c9f743c98bc | be90d78b-ffca-49e2-9179-39a04f163b43 | 2026-12-21 13:52:13.313+00
+(1 row)
+
+$ SELECT we.event_name, ed.data_key, ed.string_value, ed.number_value FROM event_data ed JOIN website_event we ON we.event_id = ed.website_event_id WHERE we.event_name IN ('lead_created','screener_submitted') ORDER BY we.event_name;
+     event_name     | data_key | string_value | number_value 
+--------------------+----------+--------------+--------------
+ lead_created       | pais     | BR           |             
+ screener_submitted | faixa    | Emergente    |             
+(2 rows)
+
+## API autenticada do Umami — busca pelo leadId (Distinct ID)
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions?search=be90d78b-ffca-49e2-9179-39a04f163b43
+{
+  "count": 2,
+  "sessions": [
+    {
+      "id": "15f5eb25-9b54-552b-88ee-622dce65c55c",
+      "views": 0,
+      "events": 6,
+      "browser": null,
+      "os": null
+    },
+    {
+      "id": "359dee31-5068-5784-9bc5-4c9f743c98bc",
+      "views": 3,
+      "events": 27,
+      "browser": "chrome",
+      "os": "Mac OS"
+    }
+  ]
+}
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions?search=zzzznotfound
+{"data":[],"count":0,"page":1,"pageSize":20,"isCapped":false}
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions/15f5eb25-9b54-552b-88ee-622dce65c55c (sessão do servidor)
+{
+  "id": "15f5eb25-9b54-552b-88ee-622dce65c55c",
+  "distinctId": "be90d78b-ffca-49e2-9179-39a04f163b43",
+  "distinctIds": [
+    "be90d78b-ffca-49e2-9179-39a04f163b43"
+  ],
+  "browser": null,
+  "os": null,
+  "views": "0",
+  "events": "6"
+}
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions/359dee31-5068-5784-9bc5-4c9f743c98bc (sessão do navegador)
+{
+  "id": "359dee31-5068-5784-9bc5-4c9f743c98bc",
+  "distinctId": "be90d78b-ffca-49e2-9179-39a04f163b43",
+  "distinctIds": [
+    "be90d78b-ffca-49e2-9179-39a04f163b43"
+  ],
+  "browser": "chrome",
+  "os": "Mac OS",
+  "views": "3",
+  "events": "27"
+}
+
+## Worker (analysis-service real + repositórios locais; LLM/Exa/Resend stubados)
+# Teste temporário não commitado, lead be90d78b-ffca-49e2-9179-39a04f163b43, Umami no ar (compose padrão).
+ RUN  v4.1.11 /Users/rafaelsantos/orca/workspaces/diagnos-data-app/analytics-funil
+ Test Files  1 passed (1)
+      Tests  1 passed (1)
+   Duration  2.11s (transform 66ms, setup 10ms, import 12ms, tests 1.98s, environment 0ms)
+Eventos gravados no banco após o worker: report_generated=1 e report_email_sent=1 (ver tabela website_event acima).
+O worker real com LLM/Exa/Resend reais não rodou (credenciais dummy); PDF/Resend reais continuam bloqueados por credenciais.
+
+## Conclusão
+- VAL-04/ANL-17: no compose padrão (DISABLE_BOT_CHECK=true no Umami), os eventos do servidor com User-Agent DiagnosServer/1.0 foram gravados sem override: lead_created, screener_submitted, report_generated, report_email_sent e report_opened.
+- O leadId be90d78b-ffca-49e2-9179-39a04f163b43 aparece como Distinct ID nas duas sessões (navegador 359dee31-5068-5784-9bc5-4c9f743c98bc e servidor 15f5eb25-9b54-552b-88ee-622dce65c55c).
+- A junção continua em 2 sessões (navegador + servidor) com o mesmo Distinct ID: fallback da spec registrado; a sessão 3934df15-8401-5f6b-9584-6c0c1f14915e é anônima, do probe da guarda (pageview / sem leadId).
+- A busca ?search=<leadId> retorna as 2 sessões do lead; termo inexistente retorna 0.

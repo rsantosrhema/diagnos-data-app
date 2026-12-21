@@ -108,6 +108,7 @@ function portalFixture(overrides: Partial<Record<string, unknown>> = {}) {
     sources: [{ url: "https://exa.com/relatorio", titulo: "Relatório setorial" }],
     commercialAnswer: "Até R$ 50 mil",
     share: { active: false, url: null, expiresAt: null },
+    analytics: { leadId: "lead-1", dashboardUrl: null },
     ...overrides,
   };
 }
@@ -140,7 +141,7 @@ describe("Página portal do gerente", () => {
     // PORT-07: fontes recolhidas por padrão no modo gerente
     fireEvent.click(screen.getByRole("button", { name: "Mostrar fontes (1)" }));
     expect(screen.getByText("Relatório setorial")).toBeTruthy();
-    expect(screen.getByRole("button", { name: /copiar/i })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copiar link cliente" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /revogar/i })).toBeNull();
   });
 
@@ -252,7 +253,7 @@ describe("Página portal do gerente", () => {
     const { default: PortalPage } = await import("./page");
     render(<PortalPage />);
     await screen.findByText("Estruturado");
-    fireEvent.click(screen.getByRole("button", { name: /copiar/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Copiar link cliente" }));
     await waitFor(() => {
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith("http://localhost:3000/r/novotok");
     });
@@ -292,5 +293,96 @@ describe("Página portal do gerente", () => {
 
     await screen.findByText("Estruturado");
     expect(screen.getByRole("img", { name: "Diagnos by Rhema Data" })).toBeTruthy();
+  });
+
+  it("mostra leadId, botão Copiar ID e link Abrir no Umami com dashboardUrl configurada", async () => {
+    mockPortal(
+      portalFixture({
+        analytics: {
+          leadId: "lead-abc-123",
+          dashboardUrl: "https://analytics.rhemadata.com/dashboard",
+        },
+      }),
+    );
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Estruturado");
+    expect(screen.getByText("lead-abc-123")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copiar ID" })).toBeTruthy();
+    const link = screen.getByRole("link", { name: "Abrir no Umami" });
+    expect(link.getAttribute("href")).toBe("https://analytics.rhemadata.com/dashboard");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it("sem dashboardUrl oculta o link mas mantém leadId e botão Copiar ID", async () => {
+    mockPortal(
+      portalFixture({
+        analytics: { leadId: "lead-sem-link", dashboardUrl: null },
+      }),
+    );
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Estruturado");
+    expect(screen.getByText("lead-sem-link")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copiar ID" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Abrir no Umami" })).toBeNull();
+  });
+
+  it("Copiar ID copia o leadId para a área de transferência", async () => {
+    mockPortal(
+      portalFixture({
+        analytics: { leadId: "lead-copy-1", dashboardUrl: null },
+      }),
+    );
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Estruturado");
+    fireEvent.click(screen.getByRole("button", { name: "Copiar ID" }));
+
+    await waitFor(() => {
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("lead-copy-1");
+    });
+    await screen.findByText("ID do lead copiado");
+  });
+
+  it("DTO sem analytics ainda renderiza a ficha e Copiar ID usa o leadId da rota", async () => {
+    const withoutAnalytics: Record<string, unknown> = { ...portalFixture() };
+    delete withoutAnalytics.analytics;
+    mockPortal({
+      ...withoutAnalytics,
+      lead: { id: "lead-outro", name: "João Silva", company: "Corp LTDA" },
+    });
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Estruturado");
+    expect(screen.getByText("João Silva")).toBeTruthy();
+    expect(screen.getByText("lead-1")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Abrir no Umami" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Copiar ID" }));
+
+    await waitFor(() => {
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("lead-1");
+    });
+    await screen.findByText("ID do lead copiado");
+  });
+
+  it("falha ao copiar o ID mostra toast de erro sem lançar", async () => {
+    Object.assign(navigator, {
+      clipboard: { writeText: vi.fn().mockRejectedValue(new Error("negado")) },
+    });
+    mockPortal(portalFixture());
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Estruturado");
+    fireEvent.click(screen.getByRole("button", { name: "Copiar ID" }));
+
+    await screen.findByText("Não foi possível copiar o ID");
+    expect(screen.getByText("João Silva")).toBeTruthy();
   });
 });

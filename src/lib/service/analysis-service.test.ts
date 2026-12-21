@@ -7,6 +7,7 @@ import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { MarketResearch, MarketAnalysis, InsightsBrief, JudgeAssessment } from "@/lib/agents/types";
 import { computeJudgeDecision, JUDGE_CRITERION_IDS } from "@/lib/agents/judge-rubric";
 import { makeArsenal } from "@/lib/agents/commercial-fixture";
+import type { AnalyticsEmitter } from "@/lib/analytics/server";
 
 const payload: AgentPayload = {
   versao: "1.0",
@@ -157,6 +158,7 @@ function createService(deps: {
   generatePdf?: ReturnType<typeof mockGeneratePdf>;
   sendEmail?: ReturnType<typeof mockSendEmail>;
   now?: () => number;
+  analytics?: AnalyticsEmitter;
 }) {
   return createAnalysisService({
     queueRepo: deps.queueRepo ?? mockQueueRepo(),
@@ -169,6 +171,7 @@ function createService(deps: {
     generatePdf: deps.generatePdf ?? mockGeneratePdf(),
     sendEmail: deps.sendEmail ?? mockSendEmail(),
     ...(deps.now !== undefined ? { now: deps.now } : {}),
+    ...(deps.analytics ? { analytics: deps.analytics } : {}),
   });
 }
 
@@ -1285,5 +1288,163 @@ describe("AnalysisService — agente juiz", () => {
     expect(sendEmail).toHaveBeenCalledTimes(1);
     expect(upsert).toHaveBeenCalledTimes(1);
     errorSpy.mockRestore();
+  });
+});
+
+describe("AnalysisService — analytics (ANL-15)", () => {
+  function fakeAnalytics(overrides: Partial<AnalyticsEmitter> = {}): AnalyticsEmitter {
+    return {
+      emit: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    };
+  }
+
+  function baseQueue() {
+    return mockQueueRepo({
+      read: vi.fn().mockResolvedValue({ msgId: "42", leadId: "lead-1" }),
+      ack: vi.fn().mockResolvedValue(undefined),
+    });
+  }
+
+  it("PDF gerado emite report_generated e e-mail enviado emite report_email_sent com o leadId do job", async () => {
+    const analytics = fakeAnalytics();
+    const logEvent = vi.fn().mockResolvedValue(undefined);
+    const service = createService({
+      queueRepo: baseQueue(),
+      insightsRepo: mockInsightsRepo({ logEvent }),
+      analytics,
+    });
+
+    const result = await service.processNext();
+
+    expect(result).toEqual({ processed: true });
+    expect(analytics.emit).toHaveBeenCalledTimes(2);
+    expect(analytics.emit).toHaveBeenNthCalledWith(1, "report_generated", {
+      leadId: "lead-1",
+    });
+    expect(analytics.emit).toHaveBeenNthCalledWith(2, "report_email_sent", {
+      leadId: "lead-1",
+    });
+    const emit = analytics.emit as ReturnType<typeof vi.fn>;
+    const pdfLogOrder = logEvent.mock.invocationCallOrder.find(
+      (_, index) => logEvent.mock.calls[index]?.[1] === "pdf",
+    );
+    const emailLogOrder = logEvent.mock.invocationCallOrder.find(
+      (_, index) => logEvent.mock.calls[index]?.[1] === "email",
+    );
+    expect(pdfLogOrder).toBeDefined();
+    expect(emailLogOrder).toBeDefined();
+    expect(pdfLogOrder!).toBeLessThan(emit.mock.invocationCallOrder[0]!);
+    expect(emit.mock.invocationCallOrder[0]!).toBeLessThan(emailLogOrder!);
+    expect(emailLogOrder!).toBeLessThan(emit.mock.invocationCallOrder[1]!);
+  });
+
+  it("falha de PDF não emite report_generated nem report_email_sent", async () => {
+    const analytics = fakeAnalytics();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const service = createService({
+      queueRepo: baseQueue(),
+      generatePdf: vi.fn().mockRejectedValue(new Error("pdf renderer down")),
+      analytics,
+    });
+
+    const result = await service.processNext();
+
+    expect(result).toEqual({ processed: true });
+    expect(analytics.emit).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it("falha de e-mail emite report_generated mas não report_email_sent", async () => {
+    const analytics = fakeAnalytics();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const sendEmail = mockSendEmail();
+    sendEmail.mockRejectedValue(new Error("resend down"));
+    const service = createService({
+      queueRepo: baseQueue(),
+      sendEmail,
+      analytics,
+    });
+
+    const result = await service.processNext();
+
+    expect(result).toEqual({ processed: true });
+    expect(analytics.emit).toHaveBeenCalledTimes(1);
+    expect(analytics.emit).toHaveBeenCalledWith("report_generated", {
+      leadId: "lead-1",
+    });
+    errorSpy.mockRestore();
+  });
+
+  it("falha no log pdf não emite report_generated", async () => {
+    const analytics = fakeAnalytics();
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const logEvent = vi.fn().mockImplementation((_leadId: string, step: string) => {
+      if (step === "pdf") return Promise.reject(new Error("log down"));
+      return Promise.resolve(undefined);
+    });
+    const service = createService({
+      queueRepo: baseQueue(),
+      insightsRepo: mockInsightsRepo({ logEvent }),
+      analytics,
+    });
+
+    await service.processNext();
+
+    expect(analytics.emit).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it("emissor que lança de forma síncrona não altera o status do job", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn(() => {
+        throw new Error("emissor quebrado");
+      }),
+    });
+    const queueRepo = baseQueue();
+    const sendEmail = mockSendEmail();
+    const service = createService({
+      queueRepo,
+      sendEmail,
+      analytics,
+    });
+
+    const result = await service.processNext();
+
+    expect(result).toEqual({ processed: true });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(queueRepo.ack).toHaveBeenCalledWith(
+      "42",
+      "lead-1",
+      "analisado",
+      undefined,
+      expect.any(Number),
+    );
+  });
+
+  it("emissor que rejeita não altera o status do job", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn().mockRejectedValue(new Error("emissor fora do ar")),
+    });
+    const queueRepo = baseQueue();
+    const sendEmail = mockSendEmail();
+    const service = createService({
+      queueRepo,
+      sendEmail,
+      analytics,
+    });
+
+    const result = await service.processNext();
+
+    expect(result).toEqual({ processed: true });
+    expect(sendEmail).toHaveBeenCalledTimes(1);
+    expect(queueRepo.ack).toHaveBeenCalledWith(
+      "42",
+      "lead-1",
+      "analisado",
+      undefined,
+      expect.any(Number),
+    );
+    await Promise.resolve();
   });
 });

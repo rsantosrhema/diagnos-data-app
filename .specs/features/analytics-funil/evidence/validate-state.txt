@@ -1,0 +1,20 @@
+# validate_state.py — execução em 2026-12-21
+$ python3 .claude/skills/tlc-spec-driven/scripts/validate_state.py
+  ERROR admin-revisao-perfil: validation.md verdict is still the template placeholder '[PASS | FAIL]' - not filled
+  ERROR concorrentes-modelo-negocio: validation.md verdict is still the template placeholder '[PASS | FAIL]' - not filled
+  ERROR formulario-perfil-negocio: validation.md verdict is still the template placeholder '[PASS | FAIL]' - not filled
+  ERROR landing-redesign: no validation.md - Execute is not done until the Verifier writes it (author != verifier). Dispatch validation before marking done.
+  ERROR leadgen-formulario: no validation.md - Execute is not done until the Verifier writes it (author != verifier). Dispatch validation before marking done.
+  ERROR localizacao-formulario: validation.md verdict is still the template placeholder '[PASS | FAIL]' - not filled
+  ERROR modelos-por-etapa: validation.md verdict is still the template placeholder '[PASS | FAIL]' - not filled
+  ERROR perfil-negocio: validation.md verdict is still the template placeholder '[PASS | FAIL]' - not filled
+  ERROR pesquisa-mercado-cliente: validation.md verdict is still the template placeholder '[PASS | FAIL]' - not filled
+
+validate_state: 9 error(s) across [admin-revisao-perfil, agente-juiz, arsenal-comercial, concorrentes-modelo-negocio, contextual-scoring, data-model, deep-research, formulario-perfil-negocio, integracao-f1-f2-f3, landing-redesign, layered-architecture, leadgen-formulario, localizacao-concorrentes, localizacao-formulario, market-insights-agents, market-insights-pdf, metodologia-dmbok2, modelos-por-etapa, pais-idioma, pdf-radar-e-reprocessamento, perfil-negocio, pesquisa-mercado-cliente, portal-analise, relatorio-sob-demanda, report-observability]
+exit_code=1
+
+$ python3 .claude/skills/tlc-spec-driven/scripts/validate_state.py analytics-funil
+  ERROR analytics-funil: no validation.md - Execute is not done until the Verifier writes it (author != verifier). Dispatch validation before marking done.
+
+validate_state: 1 error(s) across [analytics-funil]
+exit_code=1

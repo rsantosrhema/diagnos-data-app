@@ -16,13 +16,28 @@ const securityHeaders = [
   },
 ];
 
+function resolveUmamiOrigin() {
+  const raw = process.env.NEXT_PUBLIC_UMAMI_SCRIPT_URL;
+  if (typeof raw !== "string" || raw.trim() === "") return null;
+  try {
+    const parsed = new URL(raw.trim());
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
+const umamiOrigin = resolveUmamiOrigin();
+const umamiOriginSuffix = umamiOrigin ? ` ${umamiOrigin}` : "";
+
 const cspDirectives = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}${umamiOriginSuffix}`,
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' https://fonts.gstatic.com data:",
   "img-src 'self' data: blob:",
-  "connect-src 'self' https://*.supabase.co https://*.supabase.in",
+  `connect-src 'self' https://*.supabase.co https://*.supabase.in${umamiOriginSuffix}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
