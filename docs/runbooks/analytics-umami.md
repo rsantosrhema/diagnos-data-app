@@ -2,7 +2,7 @@
 
 Roteiro para o dono provisionar, operar e desligar o Umami. Toda ação em produção — Coolify, DNS, Postgres, backup, contas e agendamentos — é do dono; o agente não executa nada em produção.
 
-**Versão conferida:** Umami **3.5.1** (`docker.umami.is/umami-software/umami:3.5.1`) com `postgres:16-alpine`. O SQL de retenção e de exclusão deste runbook foi executado contra o schema real dessa versão no banco local (tabelas `session`, `session_link`, `session_data`, `website_event`, `event_data`, `revenue`, `heatmap_event`, `session_replay` e `error_event`), em transações revertidas com dados de exemplo. Se a tag da imagem mudar, confira o schema antes de rodar: `psql -U umami -d umami -c '\dt'` e `\d <tabela>`.
+**Versão conferida:** Umami **3.5.1** (`docker.umami.is/umami-software/umami:3.5.1`) com `postgres:16-alpine`. O SQL de retenção e de exclusão deste runbook foi executado contra o schema real dessa versão no banco local (tabelas `session`, `session_link`, `session_data`, `website_event`, `event_data`, `revenue`, `heatmap_event`, `session_replay`, `session_replay_saved`, `error_event` e `error_issue`), em transações revertidas com dados de exemplo. Se a tag da imagem mudar, confira o schema antes de rodar: `psql -U umami -d umami -c '\dt'` e `\d <tabela>`.
 
 **RAM medida no ensaio local:** `docker stats --no-stream` no container `umami` deu **169.2 MiB / 400 MiB** (`42.29%`) depois de receber eventos de teste. O limite do compose é 400 MB (`mem_limit: 400m`). Se o consumo passar de ~400 MB, reveja a escolha da ferramenta (ADR-013).
 
@@ -21,25 +21,24 @@ Roteiro para o dono provisionar, operar e desligar o Umami. Toda ação em produ
 O compose local usa porta `3010` e não toca o compose do Supabase.
 
 ```bash
-UMAMI_APP_SECRET=$(openssl rand -hex 32) \
-UMAMI_DB_PASSWORD=local-only \
+# Defina os segredos locais uma vez nesta sessão do shell; os comandos abaixo reutilizam os mesmos valores.
+export UMAMI_APP_SECRET=$(openssl rand -hex 32)
+export UMAMI_DB_PASSWORD=local-only
 docker compose -f docker-compose.analytics.yml up -d
 ```
 
 - Umami: `http://localhost:3010`. Postgres do Umami: sem porta publicada, volume nomeado `umami-db-data`.
 - O serviço `umami` tem `mem_limit: 400m`.
-- Acompanhe a subida (as migrations rodam sozinhas):
+- Acompanhe a subida (as migrations rodam sozinhas, na mesma sessão do shell):
 
 ```bash
-UMAMI_APP_SECRET=local UMAMI_DB_PASSWORD=local-only \
 docker compose -f docker-compose.analytics.yml logs umami --tail 40
 ```
 
 - Primeiro acesso local: usuário `admin`, senha `umami`. Não use essa senha em produção.
-- Para derrubar e apagar o volume de teste:
+- Para derrubar e apagar o volume de teste (na mesma sessão do shell):
 
 ```bash
-UMAMI_APP_SECRET=local UMAMI_DB_PASSWORD=local-only \
 docker compose -f docker-compose.analytics.yml down -v
 ```
 
@@ -98,10 +97,17 @@ Se a pageview não aparecer: confira se `NEXT_PUBLIC_UMAMI_SCRIPT_URL` termina c
 
 ## 6. Retenção em dois estágios
 
-O Umami não tem retenção nativa. Agende uma **Coolify Scheduled Task mensal** (mesmo padrão da Scheduled Task do worker, ver `supabase/migrations/0015_worker_cron.sql`) que rode os dois blocos abaixo contra o Postgres do Umami.
+O Umami não tem retenção nativa. Agende uma **Coolify Scheduled Task mensal** que rode os dois blocos abaixo contra o Postgres do Umami. Diferente da Scheduled Task do worker (`supabase/migrations/0015_worker_cron.sql`), que chama um endpoint HTTP com `curl`, a retenção precisa executar um **comando** — uma chamada HTTP/endpoint do app não executa SQL no Postgres. O cron da Scheduled Task é o que dispara o comando mensalmente, por exemplo:
+
+```bash
+docker exec -i <container-do-postgres> \
+  psql -U umami -d umami -f /caminho/retention-umami.sql
+```
+
+Monte o arquivo `/caminho/retention-umami.sql` (com os dois blocos abaixo) em um volume ou embutido na imagem do container do Postgres, ajustando o caminho ao seu volume; o comando `docker exec` roda de onde a Scheduled Task estiver configurada.
 
 - **Estágio 1 (12 meses):** remove a identificação das sessões antigas (`session_link`, `distinct_id` e `session_data`).
-- **Estágio 2 (24 meses):** apaga eventos antigos (`website_event`), seus dados (`event_data`, `revenue`, `heatmap_event`, `session_replay`, `error_event`) e as sessões antigas que ficaram sem eventos.
+- **Estágio 2 (24 meses):** apaga eventos antigos (`website_event`), seus dados (`event_data`, `revenue`, `heatmap_event`, `session_replay`, `session_replay_saved`, `error_event`, `error_issue`) e as sessões antigas que ficaram sem eventos, e limpa órfãos de `event_data`, `session_link` e `session_data`.
 - Os dois são idempotentes e podem rodar juntos todo mês. Antes de automatizar, rode manualmente e, para ensaiar, troque o `COMMIT` final por `ROLLBACK`.
 - O bloco traz um `SELECT count(*)` antes de cada `DELETE`/`UPDATE`: confira as contagens antes do `COMMIT`.
 
@@ -221,6 +227,35 @@ WHERE created_at < now() - interval '24 months'
      WHERE created_at < now() - interval '24 months'
    );
 
+SELECT count(*) AS replays_salvos_24m
+FROM session_replay_saved
+WHERE created_at < now() - interval '24 months'
+   OR visit_id IN (
+     SELECT visit_id FROM website_event
+     WHERE created_at < now() - interval '24 months'
+   )
+   OR visit_id IN (
+     SELECT visit_id FROM session_replay
+     WHERE session_id IN (
+       SELECT session_id FROM session
+       WHERE created_at < now() - interval '24 months'
+     )
+   );
+
+DELETE FROM session_replay_saved
+WHERE created_at < now() - interval '24 months'
+   OR visit_id IN (
+     SELECT visit_id FROM website_event
+     WHERE created_at < now() - interval '24 months'
+   )
+   OR visit_id IN (
+     SELECT visit_id FROM session_replay
+     WHERE session_id IN (
+       SELECT session_id FROM session
+       WHERE created_at < now() - interval '24 months'
+     )
+   );
+
 SELECT count(*) AS replays_24m
 FROM session_replay
 WHERE created_at < now() - interval '24 months'
@@ -250,6 +285,18 @@ WHERE created_at < now() - interval '24 months'
      SELECT session_id FROM session
      WHERE created_at < now() - interval '24 months'
    );
+
+-- Título de erro guardado em error_issue (sem coluna de sessão/lead): apaga os que ficaram sem nenhum error_event
+SELECT count(*) AS issues_sem_eventos_24m
+FROM error_issue i
+WHERE NOT EXISTS (
+  SELECT 1 FROM error_event e WHERE e.issue_id = i.issue_id
+);
+
+DELETE FROM error_issue i
+WHERE NOT EXISTS (
+  SELECT 1 FROM error_event e WHERE e.issue_id = i.issue_id
+);
 
 -- 4. Eventos com mais de 24 meses
 SELECT count(*) AS eventos_24m
@@ -302,17 +349,51 @@ WHERE s.created_at < now() - interval '24 months'
     SELECT 1 FROM website_event e WHERE e.session_id = s.session_id
   );
 
+-- 7. Órfãos de execuções anteriores (o Umami usa relationMode = "prisma", sem FKs no banco)
+SELECT count(*) AS dados_evento_orfaos
+FROM event_data d
+WHERE NOT EXISTS (
+  SELECT 1 FROM website_event e WHERE e.event_id = d.website_event_id
+);
+
+DELETE FROM event_data d
+WHERE NOT EXISTS (
+  SELECT 1 FROM website_event e WHERE e.event_id = d.website_event_id
+);
+
+SELECT count(*) AS vinculos_orfaos
+FROM session_link l
+WHERE NOT EXISTS (
+  SELECT 1 FROM session s WHERE s.session_id = l.session_id
+);
+
+DELETE FROM session_link l
+WHERE NOT EXISTS (
+  SELECT 1 FROM session s WHERE s.session_id = l.session_id
+);
+
+SELECT count(*) AS dados_sessao_orfaos
+FROM session_data d
+WHERE NOT EXISTS (
+  SELECT 1 FROM session s WHERE s.session_id = d.session_id
+);
+
+DELETE FROM session_data d
+WHERE NOT EXISTS (
+  SELECT 1 FROM session s WHERE s.session_id = d.session_id
+);
+
 COMMIT;
 ```
 
-Ensaio local na 3.5.1 (transação revertida, duas sessões antigas e uma recente): `dados_evento_24m = 3`, `receitas_24m = 1`, `heatmaps_24m = 1`, `replays_24m = 1`, `erros_24m = 1`, `eventos_24m = 4`, `vinculos_24m = 2`, `dados_sessao_24m = 1`, `sessoes_sem_eventos_24m = 2`; a sessão e os eventos recentes permaneceram.
+Ensaio local na 3.5.1 (transação revertida, duas sessões antigas, uma recente, uma `error_issue` compartilhada entre evento antigo e recente, uma `error_issue` só com evento antigo, uma `error_issue` vazia, um `session_replay_saved` ligado a visita antiga e órfãos de `event_data`, `session_link` e `session_data`): `dados_evento_24m = 2`, `receitas_24m = 1`, `heatmaps_24m = 1`, `replays_salvos_24m = 1`, `replays_24m = 2`, `erros_24m = 2`, `issues_sem_eventos_24m = 2`, `eventos_24m = 2`, `vinculos_24m = 2`, `dados_sessao_24m = 2`, `sessoes_sem_eventos_24m = 2`, `dados_evento_orfaos = 1`, `vinculos_orfaos = 1`, `dados_sessao_orfaos = 1`; a sessão, os eventos, a `error_issue` compartilhada, o replay salvo e os vínculos/dados de sessão recentes permaneceram.
 
 ## 7. Exclusão por pedido do titular (por `leadId`)
 
 O app não tem rotina de exclusão de lead. Atenda o pedido manualmente:
 
 1. Copie o `leadId` (UUID) na ficha do lead no admin.
-2. Rode o bloco abaixo no Postgres do Umami, trocando `<LEAD_ID>` pelo UUID (é o único ponto a editar; o `::uuid` recusa valor inválido). O bloco apaga sessões, eventos e dados associados a esse `Distinct ID`, inclusive pelas sessões ligadas em `session_link`.
+2. Rode o bloco abaixo no Postgres do Umami, trocando `<LEAD_ID>` pelo UUID (é o único ponto a editar; o `::uuid` recusa valor inválido). O bloco apaga sessões, eventos e dados associados a esse `Distinct ID`, inclusive pelas sessões ligadas em `session_link` ou identificadas só em `session_data.distinct_id`, além de replays salvos (`session_replay_saved`) e títulos de erro (`error_issue`) que ficarem sem eventos.
 3. Confira as contagens antes do `COMMIT`; as conferências finais devem devolver 0.
 4. No Supabase, remova também o lead e os dados derivados (respostas, diagnóstico, insights e arquivos do relatório) conforme o procedimento do dono.
 5. Registre data, `leadId` e responsável pelo atendimento.
@@ -327,10 +408,16 @@ SELECT '<LEAD_ID>'::uuid::text AS id;
 CREATE TEMP TABLE alvo_sessoes ON COMMIT DROP AS
 SELECT session_id FROM session WHERE distinct_id = (SELECT id FROM lead_alvo)
 UNION
-SELECT session_id FROM session_link WHERE distinct_id = (SELECT id FROM lead_alvo);
+SELECT session_id FROM session_link WHERE distinct_id = (SELECT id FROM lead_alvo)
+UNION
+SELECT session_id FROM session_data WHERE distinct_id = (SELECT id FROM lead_alvo);
 
 CREATE TEMP TABLE alvo_eventos ON COMMIT DROP AS
 SELECT event_id FROM website_event
+WHERE session_id IN (SELECT session_id FROM alvo_sessoes);
+
+CREATE TEMP TABLE alvo_issues ON COMMIT DROP AS
+SELECT DISTINCT issue_id FROM error_event
 WHERE session_id IN (SELECT session_id FROM alvo_sessoes);
 
 SELECT count(*) AS sessoes_alvo
@@ -358,6 +445,27 @@ WHERE session_id IN (SELECT session_id FROM alvo_sessoes);
 DELETE FROM heatmap_event
 WHERE session_id IN (SELECT session_id FROM alvo_sessoes);
 
+SELECT count(*) AS replays_salvos_alvo
+FROM session_replay_saved
+WHERE visit_id IN (
+  SELECT visit_id FROM website_event
+  WHERE session_id IN (SELECT session_id FROM alvo_sessoes)
+)
+   OR visit_id IN (
+  SELECT visit_id FROM session_replay
+  WHERE session_id IN (SELECT session_id FROM alvo_sessoes)
+);
+
+DELETE FROM session_replay_saved
+WHERE visit_id IN (
+  SELECT visit_id FROM website_event
+  WHERE session_id IN (SELECT session_id FROM alvo_sessoes)
+)
+   OR visit_id IN (
+  SELECT visit_id FROM session_replay
+  WHERE session_id IN (SELECT session_id FROM alvo_sessoes)
+);
+
 SELECT count(*) AS replays_alvo
 FROM session_replay
 WHERE session_id IN (SELECT session_id FROM alvo_sessoes);
@@ -371,6 +479,20 @@ WHERE session_id IN (SELECT session_id FROM alvo_sessoes);
 
 DELETE FROM error_event
 WHERE session_id IN (SELECT session_id FROM alvo_sessoes);
+
+-- Título de erro guardado em error_issue (sem coluna de sessão/lead): apaga os issues do alvo que ficaram sem nenhum error_event
+SELECT count(*) AS issues_alvo_sem_eventos
+FROM error_issue i
+WHERE i.issue_id IN (SELECT issue_id FROM alvo_issues)
+  AND NOT EXISTS (
+    SELECT 1 FROM error_event e WHERE e.issue_id = i.issue_id
+  );
+
+DELETE FROM error_issue i
+WHERE i.issue_id IN (SELECT issue_id FROM alvo_issues)
+  AND NOT EXISTS (
+    SELECT 1 FROM error_event e WHERE e.issue_id = i.issue_id
+  );
 
 SELECT count(*) AS dados_sessao_alvo
 FROM session_data
@@ -414,10 +536,17 @@ FROM session
 WHERE distinct_id = (SELECT id FROM lead_alvo)
    OR session_id IN (SELECT session_id FROM alvo_sessoes);
 
+SELECT count(*) AS issues_restantes
+FROM error_issue i
+WHERE i.issue_id IN (SELECT issue_id FROM alvo_issues)
+  AND NOT EXISTS (
+    SELECT 1 FROM error_event e WHERE e.issue_id = i.issue_id
+  );
+
 COMMIT;
 ```
 
-Ensaio local na 3.5.1 com o lead `11111111-1111-4111-8111-111111111111` (transação revertida): 1 sessão, 2 eventos, 3 `event_data`, 1 de cada tabela ligada à sessão/evento, 1 `session_data` e 1 `session_link` apagados; as sessões dos outros leads ficaram intactas.
+Ensaio local na 3.5.1 com o lead `11111111-1111-4111-8111-111111111111` (transação revertida): 3 sessões (uma pelo `session.distinct_id`, uma só por `session_data.distinct_id` e uma por `session_link`), 4 eventos, 4 `event_data`, 1 `revenue`, 1 `heatmap_event`, 2 `session_replay_saved`, 1 `session_replay`, 2 `error_event`, 1 `error_issue` sem eventos, `session_data` e `session_link` do alvo foram apagados; a `error_issue` compartilhada com outro lead e as sessões dos outros leads ficaram intactas.
 
 ## 8. Opt-out do time interno
 

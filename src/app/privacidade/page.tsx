@@ -27,8 +27,8 @@ export default function PrivacidadePage() {
             <h2 className="rd-h text-lg">O que medimos</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink/70">
               Medimos a navegação por página e o avanço nas etapas do diagnóstico — cadastro,
-              perfil, dimensões, pergunta comercial, consentimento e envio. Não gravamos cookies
-              nem identificamos o seu dispositivo.
+              perfil, dimensões, pergunta comercial, consentimento e envio. Não usamos cookies nem
+              identificadores persistentes no seu dispositivo.
             </p>
           </section>
 
@@ -46,7 +46,7 @@ export default function PrivacidadePage() {
               A medição usa o Umami, uma ferramenta de análise de uso hospedada pela própria
               Rhema Data. Nenhum dado é enviado a terceiros de publicidade. O identificador é um
               código aleatório gerado no cadastro, sem relação com os seus dados pessoais: nome,
-              e-mail, empresa, telefone, site, CNPJ, frase do negócio e respostas do
+              e-mail, empresa, cargo, telefone, site, CNPJ, frase do negócio e respostas do
               questionário não são enviados à ferramenta de medição.
             </p>
           </section>

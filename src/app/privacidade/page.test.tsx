@@ -16,7 +16,9 @@ describe("/privacidade", () => {
     expect(screen.getByRole("heading", { name: "Privacidade e uso de dados" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "O que medimos" })).toBeTruthy();
     expect(screen.getByText(/navegação por página e o avanço nas etapas do diagnóstico/)).toBeTruthy();
-    expect(screen.getByText(/Não gravamos cookies/)).toBeTruthy();
+    expect(
+      screen.getByText(/Não usamos cookies nem identificadores persistentes no seu dispositivo/),
+    ).toBeTruthy();
 
     expect(screen.getByRole("heading", { name: "Finalidade" })).toBeTruthy();
     expect(screen.getByText(/em que etapa os visitantes abandonam o diagnóstico/)).toBeTruthy();
@@ -27,7 +29,7 @@ describe("/privacidade", () => {
     expect(screen.getByText(/terceiros de publicidade/)).toBeTruthy();
     expect(screen.getByText(/código aleatório gerado no cadastro/)).toBeTruthy();
     expect(
-      screen.getByText(/nome, e-mail, empresa, telefone, site, CNPJ, frase do negócio/),
+      screen.getByText(/nome, e-mail, empresa, cargo, telefone, site, CNPJ, frase do negócio/),
     ).toBeTruthy();
   });
 
