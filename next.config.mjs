@@ -76,6 +76,16 @@ const nextConfig = {
           },
         ],
       },
+      {
+        // O token do portal dá acesso ao diagnóstico do lead; vale também para token inválido.
+        source: "/r/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      // Páginas internas e API ficam fora do índice; robots.txt não as bloqueia (AD-041).
+      ...["/admin/:path*", "/diagnostico", "/brandkit", "/api/:path*"].map((source) => ({
+        source,
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      })),
     ];
   },
 };

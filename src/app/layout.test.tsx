@@ -18,6 +18,7 @@ vi.mock("next/script", () => ({
 }));
 
 import RootLayout, { metadata } from "./layout";
+import { getSiteUrl } from "@/lib/seo/site-url";
 
 function renderLayout(): string {
   return renderToStaticMarkup(
@@ -34,6 +35,14 @@ afterEach(() => {
 describe("layout raiz", () => {
   it("define o título do documento com o nome do produto (BRAND-03)", () => {
     expect(metadata.title).toBe("Diagnos by Rhema Data — Diagnóstico de Maturidade de Dados");
+  });
+
+  it("ancora as URLs de metadata na origem pública do site (IDX-11)", () => {
+    expect(metadata.metadataBase?.href).toBe(new URL(getSiteUrl()).href);
+  });
+
+  it("declara a landing como URL canônica (IDX-11)", () => {
+    expect(metadata.alternates?.canonical).toBe("/");
   });
 
   it("carrega Poppins e Inter via next/font, sem <link> do Google Fonts (DS-02)", () => {

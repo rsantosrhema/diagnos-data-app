@@ -1,6 +1,13 @@
+import type { Metadata } from "next";
 import { PageShell, Toolbar, SiteFooter } from "@/app/components/PageShell";
 import { DiagnosLogo } from "@/app/components/DiagnosLogo";
 import { VoiceMark } from "@/components/motion/VoiceMark";
+
+// Referência interna de marca: não é página de entrada para buscadores.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+  alternates: { canonical: null },
+};
 
 const COLOR_TOKENS = [
   { token: "--color-bg", hex: "#F8F7FC", role: "Fundo da página" },

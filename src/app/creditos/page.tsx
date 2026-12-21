@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageShell, Toolbar, SiteFooter } from "@/app/components/PageShell";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/creditos" },
   title: "Créditos e licenças",
   description: "Fontes de dados e ativos de terceiros usados pelo Diagnos Data.",
 };

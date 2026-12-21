@@ -1,0 +1,78 @@
+# next start (build de produção de 8131cd5 + icon.svg, NEXT_PUBLIC_APP_URL ausente -> fallback) em localhost:3918 — 2026-12-21T16:39:45Z
+## GET /
+HTTP/1.1 200 OK
+meta robots: (nenhum)
+canonical:   <link rel="canonical" href="https://diagnosdata.rhemadata.com"/>
+icon:        <link rel="icon" href="/icon.svg?aa4ebfb1d50c4efe" type="image/svg+xml" sizes="any"/>
+## GET /creditos
+HTTP/1.1 200 OK
+meta robots: (nenhum)
+canonical:   <link rel="canonical" href="https://diagnosdata.rhemadata.com/creditos"/>
+icon:        <link rel="icon" href="/icon.svg?aa4ebfb1d50c4efe" type="image/svg+xml" sizes="any"/>
+## GET /privacidade
+HTTP/1.1 200 OK
+meta robots: (nenhum)
+canonical:   <link rel="canonical" href="https://diagnosdata.rhemadata.com/privacidade"/>
+icon:        <link rel="icon" href="/icon.svg?aa4ebfb1d50c4efe" type="image/svg+xml" sizes="any"/>
+## GET /admin
+HTTP/1.1 200 OK
+X-Robots-Tag: noindex, nofollow
+meta robots: <meta name="robots" content="noindex, nofollow"/>
+canonical:   (nenhum)
+icon:        <link rel="icon" href="/icon.svg?aa4ebfb1d50c4efe" type="image/svg+xml" sizes="any"/>
+## GET /admin/fila
+HTTP/1.1 200 OK
+X-Robots-Tag: noindex, nofollow
+meta robots: <meta name="robots" content="noindex, nofollow"/>
+canonical:   (nenhum)
+icon:        <link rel="icon" href="/icon.svg?aa4ebfb1d50c4efe" type="image/svg+xml" sizes="any"/>
+## GET /diagnostico
+HTTP/1.1 200 OK
+X-Robots-Tag: noindex, nofollow
+meta robots: <meta name="robots" content="noindex, nofollow"/>
+canonical:   (nenhum)
+icon:        <link rel="icon" href="/icon.svg?aa4ebfb1d50c4efe" type="image/svg+xml" sizes="any"/>
+## GET /brandkit
+HTTP/1.1 200 OK
+X-Robots-Tag: noindex, nofollow
+meta robots: <meta name="robots" content="noindex, nofollow"/>
+canonical:   (nenhum)
+icon:        <link rel="icon" href="/icon.svg?aa4ebfb1d50c4efe" type="image/svg+xml" sizes="any"/>
+## GET /r/abc123
+HTTP/1.1 200 OK
+X-Robots-Tag: noindex, nofollow
+meta robots: <meta name="robots" content="noindex, nofollow"/>
+canonical:   (nenhum)
+icon:        <link rel="icon" href="/icon.svg?aa4ebfb1d50c4efe" type="image/svg+xml" sizes="any"/>
+## GET /api/leads
+HTTP/1.1 405 Method Not Allowed
+X-Robots-Tag: noindex, nofollow
+meta robots: (nenhum)
+canonical:   (nenhum)
+icon:        
+## GET /robots.txt
+HTTP/1.1 200 OK
+content-type: text/plain
+Transfer-Encoding: chunked
+
+User-Agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://diagnosdata.rhemadata.com/sitemap.xml
+## GET /sitemap.xml
+HTTP 200 application/xml
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<url>
+<loc>https://diagnosdata.rhemadata.com/</loc>
+</url>
+<url>
+<loc>https://diagnosdata.rhemadata.com/creditos</loc>
+</url>
+<url>
+<loc>https://diagnosdata.rhemadata.com/privacidade</loc>
+</url>
+</urlset>
+## GET /icon.svg?aa4ebfb1d50c4efe
+HTTP 200 image/svg+xml
