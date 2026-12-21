@@ -55,6 +55,15 @@ describe("layout raiz", () => {
       description:
         "Descubra em minutos o nível de maturidade de dados da sua empresa em 10 dimensões e veja onde estão seus maiores riscos e oportunidades.",
     });
+    expect(metadata.openGraph?.images).toEqual([
+      {
+        url: `${getSiteUrl()}/opengraph-image`,
+        width: 1200,
+        height: 630,
+        alt: "Diagnos by Rhema Data — Diagnóstico de maturidade de dados",
+        type: "image/png",
+      },
+    ]);
     expect(metadata.twitter).toEqual({ card: "summary_large_image" });
   });
 
