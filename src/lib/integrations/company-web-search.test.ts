@@ -176,6 +176,26 @@ describe("fetchCompanyWebSearch", () => {
       texto: "",
       caracteres: 0,
     });
+
+    const textoNaoString = vi.fn().mockResolvedValue({
+      results: [{ url: "https://acme.com.br", text: 123 }],
+    });
+    expect(
+      await fetchCompanyWebSearch(INPUT, { exa: makeExa(textoNaoString) }),
+    ).toEqual({
+      status: "indisponivel",
+      resultados: 0,
+      texto: "",
+      caracteres: 0,
+    });
+
+    const urlNaoString = vi.fn().mockResolvedValue({ results: [{ url: 123 }] });
+    expect(await fetchCompanyWebSearch(INPUT, { exa: makeExa(urlNaoString) })).toEqual({
+      status: "indisponivel",
+      resultados: 0,
+      texto: "",
+      caracteres: 0,
+    });
   });
 
   it("processa no máximo 5 resultados mesmo se o Exa devolver mais", async () => {
