@@ -106,9 +106,9 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste compara dimensões, níveis e faixas com o contrato
-- [ ] Teste assegura ausência de `peso`, `min`, `max` na saída
-- [ ] Gate check passes: `npx vitest run src/lib/seo/methodology-content.test.ts`
+- [x] Teste compara dimensões, níveis e faixas com o contrato
+- [x] Teste assegura ausência de `peso`, `min`, `max` na saída
+- [x] Gate check passes: `npx vitest run src/lib/seo/methodology-content.test.ts`
 
 **Tests**: unit
 **Gate**: quick
