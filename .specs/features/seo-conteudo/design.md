@@ -73,7 +73,7 @@ Abordagem escolhida: módulos de conteúdo em `src/lib/seo/` + renderização na
 
 - **Purpose**: Montar e serializar com segurança o `@graph` do JSON-LD.
 - **Location**: `src/lib/seo/structured-data.ts`
-- **Interfaces**: `buildLandingJsonLd(origin: string): object`; `serializeJsonLd(data: object): string` (troca `<` por `<`)
+- **Interfaces**: `buildLandingJsonLd(origin: string): object`; `serializeJsonLd(data: object): string` (troca `<` por `\u003c`)
 - **Dependencies**: nenhuma (recebe a origem)
 
 ### llms.txt content

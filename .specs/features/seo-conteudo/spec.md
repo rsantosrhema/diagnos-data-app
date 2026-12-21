@@ -94,7 +94,7 @@ Depois dos itens 1 a 3 da auditoria de SEO (2026-12-21), o site está tecnicamen
 2. WHEN a URL de `og:image` é requisitada THEN o sistema SHALL responder 200 com `image/png` de 1200×630 (CONT-14).
 3. WHEN o HTML de `/metodologia` é gerado THEN o sistema SHALL declarar `og:url` `<origem>/metodologia` e `og:title` próprio da página (CONT-15).
 4. WHEN o HTML de `/` é gerado THEN o sistema SHALL incluir um `<script type="application/ld+json">` com `@graph` contendo `Organization` (`name` "Rhema Data", `url` "https://rhemadata.com", `logo` absoluto), `WebSite` (`name` "Diagnos", `url` `<origem>`, `publisher` → a Organization) e `Service` (`name` "Diagnóstico de maturidade de dados", `provider` → a Organization, `offers.price` "0", `offers.priceCurrency` "BRL") (CONT-16).
-5. IF algum texto do JSON-LD contiver `<` THEN o sistema SHALL serializá-lo como `<`, para que o conteúdo nunca feche a tag `<script>` (CONT-17).
+5. IF algum texto do JSON-LD contiver `<` THEN o sistema SHALL serializá-lo como `\u003c`, para que o conteúdo nunca feche a tag `<script>` (CONT-17).
 
 **Independent Test**: validador de Rich Results / schema.org aceita o JSON-LD; `curl` da imagem retorna PNG 1200×630.
 
@@ -142,28 +142,28 @@ Depois dos itens 1 a 3 da auditoria de SEO (2026-12-21), o site está tecnicamen
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| CONT-01 | P1: Landing | Tasks | Pending |
-| CONT-02 | P1: Landing | Tasks | Pending |
-| CONT-03 | P1: Landing | Tasks | Pending |
-| CONT-04 | P1: Landing | Tasks | Pending |
-| CONT-05 | P1: Landing | Tasks | Pending |
-| CONT-06 | P1: Metodologia | Tasks | Pending |
-| CONT-07 | P1: Metodologia | Tasks | Pending |
-| CONT-08 | P1: Metodologia | Tasks | Pending |
-| CONT-09 | P1: Metodologia | Tasks | Pending |
-| CONT-10 | P1: Metodologia | Tasks | Pending |
-| CONT-11 | P1: Metodologia | Tasks | Pending |
-| CONT-12 | P1: Metodologia | Tasks | Pending |
-| CONT-13 | P1: Prévia e dados estruturados | Tasks | Pending |
-| CONT-14 | P1: Prévia e dados estruturados | Tasks | Pending |
-| CONT-15 | P1: Prévia e dados estruturados | Tasks | Pending |
-| CONT-16 | P1: Prévia e dados estruturados | Tasks | Pending |
-| CONT-17 | P1: Prévia e dados estruturados | Tasks | Pending |
-| CONT-18 | P1: llms.txt | Tasks | Pending |
-| CONT-19 | P1: llms.txt | Tasks | Pending |
-| CONT-20 | P1: llms.txt | Tasks | Pending |
-| CONT-21 | P2: Desempenho e contraste | Tasks | Pending |
-| CONT-22 | P2: Desempenho e contraste | Tasks | Pending |
+| CONT-01 | P1: Landing | Tasks | ✅ Verified |
+| CONT-02 | P1: Landing | Tasks | ✅ Verified |
+| CONT-03 | P1: Landing | Tasks | ✅ Verified |
+| CONT-04 | P1: Landing | Tasks | ✅ Verified |
+| CONT-05 | P1: Landing | Tasks | ✅ Verified |
+| CONT-06 | P1: Metodologia | Tasks | ✅ Verified |
+| CONT-07 | P1: Metodologia | Tasks | ✅ Verified |
+| CONT-08 | P1: Metodologia | Tasks | ✅ Verified |
+| CONT-09 | P1: Metodologia | Tasks | ✅ Verified |
+| CONT-10 | P1: Metodologia | Tasks | ✅ Verified |
+| CONT-11 | P1: Metodologia | Tasks | ✅ Verified |
+| CONT-12 | P1: Metodologia | Tasks | ✅ Verified |
+| CONT-13 | P1: Prévia e dados estruturados | Tasks | ❌ Failed |
+| CONT-14 | P1: Prévia e dados estruturados | Tasks | ✅ Verified |
+| CONT-15 | P1: Prévia e dados estruturados | Tasks | ✅ Verified |
+| CONT-16 | P1: Prévia e dados estruturados | Tasks | ❌ Failed |
+| CONT-17 | P1: Prévia e dados estruturados | Tasks | ❌ Failed |
+| CONT-18 | P1: llms.txt | Tasks | ✅ Verified |
+| CONT-19 | P1: llms.txt | Tasks | ✅ Verified |
+| CONT-20 | P1: llms.txt | Tasks | ✅ Verified |
+| CONT-21 | P2: Desempenho e contraste | Tasks | ✅ Verified |
+| CONT-22 | P2: Desempenho e contraste | Tasks | ✅ Verified |
 
 **Coverage:** 22 total, 22 mapped to tasks, 0 unmapped
 
