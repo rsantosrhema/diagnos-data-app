@@ -710,11 +710,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] A página mostra finalidade, ferramenta própria sem cookies, identificador opaco, retenção de 12 e 24 meses (lidos das constantes), direitos do titular e o e-mail de contato
-- [ ] Marca visível de que o texto aguarda revisão jurídica **não** vai para a página; a pendência fica em `design.md` e no PR
-- [ ] Segue o design system (AD-035): Poppins e Inter, papéis de cor, texto de apoio ≥ `ink/70`
-- [ ] Gate check passes: `npx vitest run src/app/privacidade/page.test.tsx && npm run typecheck`
-- [ ] Test count: ≥ 3 testes passam
+- [x] A página mostra finalidade, ferramenta própria sem cookies, identificador opaco, retenção de 12 e 24 meses (lidos das constantes), direitos do titular e o e-mail de contato
+- [x] Marca visível de que o texto aguarda revisão jurídica **não** vai para a página; a pendência fica em `design.md` e no PR
+- [x] Segue o design system (AD-035): Poppins e Inter, papéis de cor, texto de apoio ≥ `ink/70`
+- [x] Gate check passes: `npx vitest run src/app/privacidade/page.test.tsx && npm run typecheck`
+- [x] Test count: ≥ 3 testes passam
 
 **Tests**: unit
 **Gate**: quick
@@ -738,10 +738,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] O rodapé exibe o link "Privacidade" para `/privacidade`
-- [ ] O rodapé continua sem o link Créditos e sem a atribuição de localidades (AD-036)
-- [ ] Gate check passes: `npx vitest run src/app/components/PageShell.test.tsx && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 2 novos passam
+- [x] O rodapé exibe o link "Privacidade" para `/privacidade`
+- [x] O rodapé continua sem o link Créditos e sem a atribuição de localidades (AD-036)
+- [x] Gate check passes: `npx vitest run src/app/components/PageShell.test.tsx && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 2 novos passam
 
 **Tests**: unit
 **Gate**: quick
@@ -765,12 +765,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Cobre as variáveis do Umami (`APP_SECRET`, `DATABASE_URL`, `TRACKER_SCRIPT_NAME`, `COLLECT_API_ENDPOINT`, `TRUSTED_PROXIES`), limite de 400 MB, domínio, backup do Postgres, troca da senha `admin`/`umami` e criação das contas dos gerentes
-- [ ] Descreve as variáveis do app (as seis do `.env.example`) como variáveis de build e de runtime no Coolify e a necessidade de redeploy
-- [ ] Traz o job de retenção de dois estágios com o aviso de conferir os nomes das tabelas contra o schema da versão instalada e rodar um `SELECT` de contagem antes do `DELETE`/`UPDATE`
-- [ ] Traz o procedimento de exclusão por `leadId` e o opt-out do time interno (`localStorage.setItem("diagnos.analytics.optout", "1")`)
-- [ ] Declara que toda ação em produção é do dono e registra a versão do Umami usada
-- [ ] Gate check passes: `npm run lint`
+- [x] Cobre as variáveis do Umami (`APP_SECRET`, `DATABASE_URL`, `TRACKER_SCRIPT_NAME`, `COLLECT_API_ENDPOINT`, `TRUSTED_PROXIES`), limite de 400 MB, domínio, backup do Postgres, troca da senha `admin`/`umami` e criação das contas dos gerentes
+- [x] Descreve as variáveis do app (as seis do `.env.example`) como variáveis de build e de runtime no Coolify e a necessidade de redeploy
+- [x] Traz o job de retenção de dois estágios com o aviso de conferir os nomes das tabelas contra o schema da versão instalada e rodar um `SELECT` de contagem antes do `DELETE`/`UPDATE`
+- [x] Traz o procedimento de exclusão por `leadId` e o opt-out do time interno (`localStorage.setItem("diagnos.analytics.optout", "1")`)
+- [x] Declara que toda ação em produção é do dono e registra a versão do Umami usada
+- [x] Gate check passes: `npm run lint`
 
 **Tests**: none
 **Gate**: build
@@ -794,10 +794,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Registra contexto, decisão (Umami, `leadId` como único Distinct ID, allowlist, servidor para conversão) e consequências
-- [ ] Lista as alternativas (Plausible CE, Matomo, Rybbit, OpenPanel, PostHog) com o motivo de cada descarte
-- [ ] Cita a regra de RAM como gatilho para rever a escolha
-- [ ] Gate check passes: `npm run lint`
+- [x] Registra contexto, decisão (Umami, `leadId` como único Distinct ID, allowlist, servidor para conversão) e consequências
+- [x] Lista as alternativas (Plausible CE, Matomo, Rybbit, OpenPanel, PostHog) com o motivo de cada descarte
+- [x] Cita a regra de RAM como gatilho para rever a escolha
+- [x] Gate check passes: `npm run lint`
 
 **Tests**: none
 **Gate**: build
@@ -821,10 +821,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] A árvore da seção 3 lista `src/lib/analytics/`, `src/components/analytics/`, `src/lib/privacy/` e `src/app/privacidade/`
-- [ ] A seção 6 lista as seis variáveis, todas opcionais, e a regra "sem variáveis, nenhum script e nenhuma chamada de rede"
-- [ ] A seção 8 ganha a regra: nenhum dado pessoal em eventos de analytics, só o `leadId`, sempre por `sanitizeEventData`
-- [ ] Gate check passes: `npm run lint`
+- [x] A árvore da seção 3 lista `src/lib/analytics/`, `src/components/analytics/`, `src/lib/privacy/` e `src/app/privacidade/`
+- [x] A seção 6 lista as seis variáveis, todas opcionais, e a regra "sem variáveis, nenhum script e nenhuma chamada de rede"
+- [x] A seção 8 ganha a regra: nenhum dado pessoal em eventos de analytics, só o `leadId`, sempre por `sanitizeEventData`
+- [x] Gate check passes: `npm run lint`
 
 **Tests**: none
 **Gate**: build
