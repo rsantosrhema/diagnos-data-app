@@ -794,10 +794,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Registra contexto, decisão (Umami, `leadId` como único Distinct ID, allowlist, servidor para conversão) e consequências
-- [ ] Lista as alternativas (Plausible CE, Matomo, Rybbit, OpenPanel, PostHog) com o motivo de cada descarte
-- [ ] Cita a regra de RAM como gatilho para rever a escolha
-- [ ] Gate check passes: `npm run lint`
+- [x] Registra contexto, decisão (Umami, `leadId` como único Distinct ID, allowlist, servidor para conversão) e consequências
+- [x] Lista as alternativas (Plausible CE, Matomo, Rybbit, OpenPanel, PostHog) com o motivo de cada descarte
+- [x] Cita a regra de RAM como gatilho para rever a escolha
+- [x] Gate check passes: `npm run lint`
 
 **Tests**: none
 **Gate**: build
