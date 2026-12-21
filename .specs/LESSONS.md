@@ -194,6 +194,12 @@ Seen once or not yet corroborated. Tracked, not trusted.
 - evidence: next.config.mjs:82 (mutant j) (next-config-headers)
 - last seen: 2026-12-21T16:04:25Z
 
+### L-032 - Back every file-convention asset AC (icon, robots, sitemap) with a unit test that reads the file, not only curl evidence
+- signal: `surviving_mutant` · recurrence: 1 feature(s) · scope: `app-metadata` · harmful: 0
+- features: seo-indexacao
+- evidence: M27 src/app/icon.svg (IDX-14) (app-metadata)
+- last seen: 2026-12-21T16:42:51Z
+
 ## Quarantined (failed when applied - ignore)
 
 A confirmed lesson that recurred alongside failure. Kept for the maintainer to review.
