@@ -595,11 +595,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] PDF gerado emite `report_generated` com o `leadId` do job; e-mail enviado emite `report_email_sent`
-- [ ] Falha de PDF (`pdf_failed`) ou de e-mail (`email_failed`) não emite o evento correspondente
-- [ ] Emissor com falha não altera `{ pdf, email }` nem o status do job
-- [ ] Gate check passes: `npx vitest run src/lib/service/analysis-service.test.ts src/lib/service/analysis-service.review.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
+- [x] PDF gerado emite `report_generated` com o `leadId` do job; e-mail enviado emite `report_email_sent`
+- [x] Falha de PDF (`pdf_failed`) ou de e-mail (`email_failed`) não emite o evento correspondente
+- [x] Emissor com falha não altera `{ pdf, email }` nem o status do job
+- [x] Gate check passes: `npx vitest run src/lib/service/analysis-service.test.ts src/lib/service/analysis-service.review.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
 
 **Tests**: unit
 **Gate**: quick
