@@ -366,19 +366,26 @@ export function createBusinessProfileService(deps: {
           ? fetchSite(entradas.site, controller.signal)
           : Promise.resolve(null);
         const webInput: CompanyWebSearchInput = {
-          nome: payloadData.empresa.nome ?? null,
+          nome: firstFilled(payloadData.empresa.nome, lead.company),
           site: entradas.site,
-          cidade: payloadData.empresa.cidade ?? null,
-          estado: payloadData.empresa.estado_nome ?? payloadData.empresa.estado ?? null,
-          pais: payloadData.empresa.pais ?? null,
+          cidade: firstFilled(payloadData.empresa.cidade, lead.city),
+          estado:
+            firstFilled(payloadData.empresa.estado, lead.state) ??
+            firstFilled(payloadData.empresa.estado_nome, lead.state_name),
+          pais: firstFilled(payloadData.empresa.pais, lead.pais) ?? "BR",
         };
+        const callWeb = (): Promise<CompanyWebSearch> =>
+          fetchWeb(webInput, controller.signal).catch(() => ({
+            status: "indisponivel",
+            resultados: 0,
+            texto: "",
+            caracteres: 0,
+          }));
         const webPromise: Promise<CompanyWebSearch | null> = cnpjLookup
           ? cnpjPromise.then((cnpjResult) =>
-              cnpjResult?.status === "ok"
-                ? Promise.resolve(null)
-                : fetchWeb(webInput, controller.signal),
+              cnpjResult?.status === "ok" ? Promise.resolve(null) : callWeb(),
             )
-          : fetchWeb(webInput, controller.signal);
+          : callWeb();
 
         const [cnpj, site, web] = await Promise.all([cnpjPromise, sitePromise, webPromise]);
         const collected = buildSources({

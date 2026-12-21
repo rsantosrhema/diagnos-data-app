@@ -1,5 +1,6 @@
 import "server-only";
 import type { Exa, RegularSearchOptions } from "exa-js";
+import { z } from "zod";
 import { stripControlChars } from "@/lib/agents/sanitize";
 import { withDeadline } from "@/lib/agents/research-budget";
 import { siteHost } from "@/lib/validation/site-url";
@@ -16,15 +17,17 @@ export type CompanyWebSearch =
   | { status: "ok"; resultados: number; texto: string; caracteres: number }
   | { status: "vazio" | "indisponivel"; resultados: 0; texto: ""; caracteres: 0 };
 
-type SearchResult = {
-  title?: string | null;
-  url?: string | null;
-  text?: string | null;
-};
+const exaSearchResultSchema = z.object({
+  title: z.string().nullable().optional(),
+  url: z.string().nullable().optional(),
+  text: z.string().nullable().optional(),
+});
 
-type SearchResponse = {
-  results?: SearchResult[] | null;
-};
+const exaSearchResponseSchema = z.object({
+  results: z.array(exaSearchResultSchema).nullable().optional(),
+});
+
+type SearchResult = z.infer<typeof exaSearchResultSchema>;
 
 const MAX_QUERY_CHARS = 200;
 const MAX_RESULTS = 5;
@@ -98,31 +101,34 @@ export async function fetchCompanyWebSearch(
     signal?: AbortSignal;
   },
 ): Promise<CompanyWebSearch> {
-  if (deps.signal?.aborted) return empty("indisponivel");
-
-  const query = buildCompanySearchQuery(input);
-  if (!query) return empty("vazio");
-
-  const pais =
-    typeof input.pais === "string" && /^[A-Za-z]{2}$/.test(input.pais.trim())
-      ? input.pais.trim().toUpperCase()
-      : null;
-
-  const options: RegularSearchOptions = {
-    type: "auto",
-    category: "company",
-    numResults: MAX_RESULTS,
-    ...(pais ? { userLocation: pais } : {}),
-    contents: { text: { maxCharacters: MAX_RESULT_TEXT_CHARS } },
-  };
-
   try {
+    if (deps.signal?.aborted) return empty("indisponivel");
+
+    const query = buildCompanySearchQuery(input);
+    if (!query) return empty("vazio");
+
+    const pais =
+      typeof input.pais === "string" && /^[A-Za-z]{2}$/.test(input.pais.trim())
+        ? input.pais.trim().toUpperCase()
+        : null;
+
+    const options: RegularSearchOptions = {
+      type: "auto",
+      category: "company",
+      numResults: MAX_RESULTS,
+      ...(pais ? { userLocation: pais } : {}),
+      contents: { text: { maxCharacters: MAX_RESULT_TEXT_CHARS } },
+    };
+
     const request = deps.exa.search(query, options);
-    const response = (await withDeadline(
+    const response: unknown = await withDeadline(
       request,
       deps.timeoutMs ?? DEFAULT_TIMEOUT_MS,
-    )) as unknown as SearchResponse;
-    const results = response?.results ?? [];
+    );
+    const parsed = exaSearchResponseSchema.safeParse(response);
+    if (!parsed.success) return empty("indisponivel");
+
+    const results = (parsed.data.results ?? []).slice(0, MAX_RESULTS);
     const formatted = results
       .map(formatResult)
       .filter((item): item is string => Boolean(item));

@@ -574,6 +574,83 @@ describe("BusinessProfileService.generate", () => {
     );
   });
 
+  it("prefere a UF (estado) ao nome do estado na busca web (CNPJ-09)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(
+      leadRow({ cnpj: null, city: "Votorantim", state: "SP", state_name: "São Paulo" }),
+    );
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(
+        payload({
+          empresa: { cnpj: null, estado: "SP", estado_nome: "São Paulo" },
+        }),
+      ),
+    );
+
+    await deps.service.generate(LEAD_ID);
+
+    expect(deps.fetchWeb).toHaveBeenCalledWith(
+      expect.objectContaining({ cidade: "Votorantim", estado: "SP", pais: "BR" }),
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("payload legado sem localização usa colunas do lead na busca web (CNPJ-09)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(
+      leadRow({ cnpj: null, city: "Votorantim", state: "SP", state_name: "São Paulo", pais: "BR" }),
+    );
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(
+        payload({
+          empresa: {
+            nome: null,
+            cidade: null,
+            estado: null,
+            estado_nome: null,
+            pais: null,
+            cnpj: null,
+          },
+        }),
+      ),
+    );
+
+    await deps.service.generate(LEAD_ID);
+
+    expect(deps.fetchWeb).toHaveBeenCalledWith(
+      {
+        nome: "Acme",
+        site: "https://acme.com.br",
+        cidade: "Votorantim",
+        estado: "SP",
+        pais: "BR",
+      },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("fetchWeb rejeita: gera perfil com site e frase e persiste indisponivel (CNPJ-12)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(leadRow({ cnpj: null }));
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(payload({ empresa: { cnpj: null } })),
+    );
+    deps.fetchWeb.mockRejectedValue(new Error("falha ao iniciar Exa"));
+
+    const dto = await deps.service.generate(LEAD_ID);
+
+    expect(dto.status).toBe("gerado");
+    expect(deps.profileRepo.saveGenerated).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        origem: "llm",
+        fontes: expect.objectContaining({
+          web: { status: "indisponivel", resultados: 0, caracteres: 0 },
+        }),
+      }),
+    );
+  });
+
   it("CNPJ fornecido mas BrasilAPI indisponível: roda busca web como fallback (CNPJ-09)", async () => {
     const deps = makeDeps();
     deps.fetchCnpj.mockResolvedValue({ status: "indisponivel" });

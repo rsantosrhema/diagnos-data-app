@@ -160,6 +160,40 @@ describe("fetchCompanyWebSearch", () => {
     expect(result.resultados).toBe(5);
   });
 
+  it("retorna indisponivel para resposta malformada do Exa", async () => {
+    const naoArray = vi.fn().mockResolvedValue({ results: "lixo" });
+    expect(await fetchCompanyWebSearch(INPUT, { exa: makeExa(naoArray) })).toEqual({
+      status: "indisponivel",
+      resultados: 0,
+      texto: "",
+      caracteres: 0,
+    });
+
+    const comNulo = vi.fn().mockResolvedValue({ results: [null] });
+    expect(await fetchCompanyWebSearch(INPUT, { exa: makeExa(comNulo) })).toEqual({
+      status: "indisponivel",
+      resultados: 0,
+      texto: "",
+      caracteres: 0,
+    });
+  });
+
+  it("processa no máximo 5 resultados mesmo se o Exa devolver mais", async () => {
+    const results = Array.from({ length: 7 }, (_, index) => ({
+      title: `R${index}`,
+      url: `https://acme${index}.com.br`,
+      text: `texto-${index}`,
+    }));
+    const search = vi.fn().mockResolvedValue({ results });
+
+    const result = await fetchCompanyWebSearch(INPUT, { exa: makeExa(search) });
+
+    if (result.status !== "ok") throw new Error("esperava ok");
+    expect(result.resultados).toBe(5);
+    expect(result.texto).not.toContain("texto-5");
+    expect(result.texto).not.toContain("texto-6");
+  });
+
   it("retorna vazio quando a lista de resultados é vazia", async () => {
     const search = vi.fn().mockResolvedValue({ results: [] });
 
