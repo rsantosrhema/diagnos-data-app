@@ -258,9 +258,9 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Exporta `ANALYTICS_CONSENT_SENTENCE`, `PRIVACY_CONTACT_EMAIL` (valor provisório marcado em comentário de *porquê*: o dono define antes do `main`), `RETENTION_IDENTIFIED_MONTHS = 12` e `RETENTION_ANONYMOUS_MONTHS = 24`
-- [ ] A frase de medição diz, em pt-BR, que a navegação é medida sem cookies, identificada só por um código aleatório do cadastro, e aponta para `/privacidade`
-- [ ] Gate check passes: `npm run typecheck && npm run lint`
+- [x] Exporta `ANALYTICS_CONSENT_SENTENCE`, `PRIVACY_CONTACT_EMAIL` (valor provisório marcado em comentário de *porquê*: o dono define antes do `main`), `RETENTION_IDENTIFIED_MONTHS = 12` e `RETENTION_ANONYMOUS_MONTHS = 24`
+- [x] A frase de medição diz, em pt-BR, que a navegação é medida sem cookies, identificada só por um código aleatório do cadastro, e aponta para `/privacidade`
+- [x] Gate check passes: `npm run typecheck && npm run lint`
 
 **Tests**: none
 **Gate**: build
