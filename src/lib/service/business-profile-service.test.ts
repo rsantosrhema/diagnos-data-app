@@ -540,13 +540,18 @@ describe("BusinessProfileService.generate", () => {
       },
       expect.any(AbortSignal),
     );
+    const agentInput = deps.agent.run.mock.calls[0][0] as {
+      web: { texto: string } | null;
+    };
+    expect(agentInput.web?.texto).toContain("Fabricante de embalagens");
     expect(deps.agent.run).toHaveBeenCalledWith(
       expect.objectContaining({
-        web: expect.objectContaining({
+        web: {
           status: "ok",
           resultados: 2,
+          texto: "Título: Acme\nURL: https://acme.com.br\nTexto: Fabricante de embalagens",
           caracteres: 70,
-        }),
+        },
         fontes: expect.objectContaining({
           cnpj: { status: "ausente" },
           web: { status: "ok", resultados: 2, caracteres: 70 },

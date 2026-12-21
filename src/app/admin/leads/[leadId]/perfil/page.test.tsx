@@ -156,6 +156,7 @@ describe("Página de revisão do perfil", () => {
     expect(screen.getByText(/Distribuidora Exemplo LTDA/)).toBeTruthy();
     expect(screen.getByText(/Comércio atacadista de alimentos/)).toBeTruthy();
     expect(screen.getByText("Site lido")).toBeTruthy();
+    expect(screen.getByText("Busca web")).toBeTruthy();
     expect(screen.getByText("Não realizada")).toBeTruthy();
   });
 
@@ -176,6 +177,7 @@ describe("Página de revisão do perfil", () => {
     render(<ReviewPage />);
 
     await screen.findByText("Busca web usada");
+    expect(screen.getByText("Busca web")).toBeTruthy();
     expect(screen.getByText("2 resultados · 2400 caracteres lidos")).toBeTruthy();
   });
 
@@ -195,6 +197,7 @@ describe("Página de revisão do perfil", () => {
     render(<ReviewPage />);
 
     await screen.findByText("Não se aplica (CNPJ consultado)");
+    expect(screen.getByText("Busca web")).toBeTruthy();
   });
 
   it("Regerar perfil avisa que as edições serão descartadas e chama generate com regenerate", async () => {
