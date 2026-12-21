@@ -113,12 +113,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] `import "server-only"` no topo; sem variáveis, `tracker`, `server` e `dashboardUrl` são `null`
-- [ ] `tracker` só existe com `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (UUID) e `NEXT_PUBLIC_APP_URL` válidas; `domain` é o hostname de `NEXT_PUBLIC_APP_URL` e `origin` é a origem de `scriptUrl`
-- [ ] `server` só existe com `ANALYTICS_SERVER_ENABLED=true`, `UMAMI_HOST_URL` e `UMAMI_WEBSITE_ID`; `endpoint` termina em `/api/send`
-- [ ] URL malformada desliga só a parte afetada e não lança (ANL-38)
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/config.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 8 testes passam (ausente, completo, URL inválida, flag diferente de `true`, UUID inválido, `APP_URL` ausente, dashboard opcional, sem lançar)
+- [x] `import "server-only"` no topo; sem variáveis, `tracker`, `server` e `dashboardUrl` são `null`
+- [x] `tracker` só existe com `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (UUID) e `NEXT_PUBLIC_APP_URL` válidas; `domain` é o hostname de `NEXT_PUBLIC_APP_URL` e `origin` é a origem de `scriptUrl`
+- [x] `server` só existe com `ANALYTICS_SERVER_ENABLED=true`, `UMAMI_HOST_URL` e `UMAMI_WEBSITE_ID`; `endpoint` termina em `/api/send`
+- [x] URL malformada desliga só a parte afetada e não lança (ANL-38)
+- [x] Gate check passes: `npx vitest run src/lib/analytics/config.test.ts && npm run typecheck`
+- [x] Test count: ≥ 8 testes passam (ausente, completo, URL inválida, flag diferente de `true`, UUID inválido, `APP_URL` ausente, dashboard opcional, sem lançar)
 
 **Tests**: unit
 **Gate**: quick
