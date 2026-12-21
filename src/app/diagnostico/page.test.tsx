@@ -14,6 +14,23 @@ vi.mock("@/lib/api/client", () => ({
   },
 }));
 
+vi.mock("@/lib/analytics/client", () => ({
+  track: vi.fn(),
+  identifyLead: vi.fn(),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string;
+    children?: React.ReactNode;
+  } & React.AnchorHTMLAttributes<HTMLAnchorElement>) =>
+    React.createElement("a", { href, ...rest }, children),
+}));
+
 vi.mock("../components/RhemaLogo", () => ({
   RhemaLogo: () => React.createElement("div", { "data-testid": "rhema-logo" }),
 }));
@@ -550,5 +567,326 @@ describe("DiagnosticoPage — campos do negócio", () => {
       expect(screen.getByText(/informe um site válido/i)).toBeTruthy();
       expect(screen.getByText(/informe um cnpj válido/i)).toBeTruthy();
     });
+  });
+});
+
+describe("DiagnosticoPage — eventos de analytics", () => {
+  async function renderReady() {
+    render(React.createElement(DiagnosticoPage));
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+  }
+
+  function fillValidInfo() {
+    selectDropdownOption("segmento", 0);
+    selectDropdownOption("pessoas", 0);
+    selectDropdownOption("faturamento", 0);
+    fillBusinessFields();
+  }
+
+  it("emite wizard_step_viewed a cada etapa exibida, de info a consent", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+
+    const viewed = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_step_viewed");
+    expect(viewed).toEqual([
+      ["wizard_step_viewed", { step: "info", index: 0 }],
+      ["wizard_step_viewed", { step: "d01", index: 1 }],
+      ["wizard_step_viewed", { step: "d02", index: 2 }],
+      ["wizard_step_viewed", { step: "d03", index: 3 }],
+      ["wizard_step_viewed", { step: "d04", index: 4 }],
+      ["wizard_step_viewed", { step: "d05", index: 5 }],
+      ["wizard_step_viewed", { step: "d06", index: 6 }],
+      ["wizard_step_viewed", { step: "d07", index: 7 }],
+      ["wizard_step_viewed", { step: "d08", index: 8 }],
+      ["wizard_step_viewed", { step: "d09", index: 9 }],
+      ["wizard_step_viewed", { step: "d10", index: 10 }],
+      ["wizard_step_viewed", { step: "commercial", index: 11 }],
+      ["wizard_step_viewed", { step: "consent", index: 12 }],
+    ]);
+  });
+
+  it("emite wizard_step_completed ao avançar com duração inteira em ms", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(1000);
+    try {
+      render(React.createElement(DiagnosticoPage));
+      await waitFor(() => {
+        expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+      });
+      fillValidInfo();
+      nowSpy.mockReturnValue(1249.6);
+      clickNext();
+      await waitFor(() => {
+        expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+      });
+      selectSecondOption();
+      nowSpy.mockReturnValue(1500);
+      clickNext();
+      await waitFor(() => {
+        expect(screen.getAllByText(/dimensão 2/i).length).toBeGreaterThan(0);
+      });
+
+      const completed = vi
+        .mocked(analytics.track)
+        .mock.calls.filter(([name]) => name === "wizard_step_completed");
+      expect(completed).toEqual([
+        ["wizard_step_completed", { step: "info", index: 0, durationMs: 250 }],
+        ["wizard_step_completed", { step: "d01", index: 1, durationMs: 250 }],
+      ]);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("nunca emite durationMs negativo em wizard_step_completed", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    const nowSpy = vi.spyOn(Date, "now").mockReturnValue(2000);
+    try {
+      render(React.createElement(DiagnosticoPage));
+      await waitFor(() => {
+        expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+      });
+      fillValidInfo();
+      nowSpy.mockReturnValue(1500);
+      clickNext();
+      await waitFor(() => {
+        expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+      });
+
+      const completed = vi
+        .mocked(analytics.track)
+        .mock.calls.filter(([name]) => name === "wizard_step_completed");
+      expect(completed).toEqual([
+        ["wizard_step_completed", { step: "info", index: 0, durationMs: 0 }],
+      ]);
+    } finally {
+      nowSpy.mockRestore();
+    }
+  });
+
+  it("não emite wizard_step_completed quando a validação falha", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    await renderReady();
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getAllByText(/selecione uma opção/i).length).toBeGreaterThan(0);
+    });
+
+    fillValidInfo();
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+    });
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getByText(/selecione uma opção/i)).toBeTruthy();
+    });
+
+    const completed = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_step_completed");
+    expect(completed).toHaveLength(1);
+    const data = completed[0][1] as { step: string; index: number; durationMs: number };
+    expect(data.step).toBe("info");
+    expect(data.index).toBe(0);
+    expect(Number.isInteger(data.durationMs)).toBe(true);
+    expect(data.durationMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it("voltar não emite wizard_step_completed e registra a etapa anterior", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    await renderReady();
+    fillValidInfo();
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+    });
+
+    fireEvent.click(screen.getByText(/anterior/i));
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+
+    const calls = vi.mocked(analytics.track).mock.calls;
+    expect(calls.filter(([name]) => name === "wizard_step_completed")).toHaveLength(1);
+    const viewed = calls.filter(([name]) => name === "wizard_step_viewed");
+    expect(viewed[viewed.length - 1]).toEqual([
+      "wizard_step_viewed",
+      { step: "info", index: 0 },
+    ]);
+  });
+
+  it("emite wizard_draft_resumed uma vez por carga com o índice do passo restaurado", async () => {
+    localStorage.setItem(
+      "diagnos_screener_draft",
+      JSON.stringify({
+        savedAt: Date.now(),
+        data: {
+          leadId: "lead-1",
+          name: "João Silva",
+          email: "joao@corp.com",
+          company: "Corp LTDA",
+          businessDescription: DESCRIPTION,
+          companySite: SITE,
+          cnpj: CNPJ,
+          consent: false,
+          profile: {
+            perfil_01: "Indústria",
+            perfil_02: "Até 50",
+            perfil_03: "Até R$ 5 mi",
+          },
+          answers: { d01: 2 },
+          commercialAnswer: "",
+        },
+      }),
+    );
+    const analytics = await import("@/lib/analytics/client");
+    await renderReady();
+
+    const resumedBefore = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_draft_resumed");
+    expect(resumedBefore).toEqual([["wizard_draft_resumed", { index: 0 }]]);
+
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+    });
+    const resumedAfter = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_draft_resumed");
+    expect(resumedAfter).toEqual([["wizard_draft_resumed", { index: 0 }]]);
+  });
+
+  it("não emite wizard_draft_resumed sem rascunho no localStorage", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    await renderReady();
+
+    const resumed = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_draft_resumed");
+    expect(resumed).toEqual([]);
+  });
+
+  it("emite wizard_submit_error com status quando o envio falha com ApiError", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    const { submitScreener, ApiError } = await import("@/lib/api/client");
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+    vi.mocked(submitScreener).mockRejectedValueOnce(new ApiError("Falha ao salvar", 500));
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+    });
+    await waitFor(() => {
+      expect(screen.getByText("Falha ao salvar")).toBeTruthy();
+    });
+
+    const errors = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_submit_error");
+    expect(errors).toEqual([["wizard_submit_error", { status: 500 }]]);
+  });
+
+  it("não emite wizard_submit_error para erro que não é ApiError", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    const { submitScreener } = await import("@/lib/api/client");
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+    vi.mocked(submitScreener).mockRejectedValueOnce(new Error("Falha inesperada"));
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+    });
+    await waitFor(() => {
+      expect(screen.getByText("Erro ao enviar diagnóstico")).toBeTruthy();
+    });
+
+    const errors = vi
+      .mocked(analytics.track)
+      .mock.calls.filter(([name]) => name === "wizard_submit_error");
+    expect(errors).toEqual([]);
+  });
+
+  it("não envia respostas, perfil, frase, nome nem e-mail ao track", async () => {
+    const analytics = await import("@/lib/analytics/client");
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/diagnóstico enviado/i)).toBeTruthy();
+    });
+
+    const calls = vi.mocked(analytics.track).mock.calls;
+    expect(calls.length).toBeGreaterThan(0);
+    const serialized = JSON.stringify(calls);
+    expect(serialized).not.toContain("João Silva");
+    expect(serialized).not.toContain("joao@corp.com");
+    expect(serialized).not.toContain("Corp LTDA");
+    expect(serialized).not.toContain(DESCRIPTION);
+    expect(serialized).not.toContain("Indústria");
+    expect(serialized).not.toContain("Até 50");
+    expect(serialized).not.toContain("Até R$ 5 mi");
+  });
+});
+
+describe("DiagnosticoPage — consentimento e privacidade", () => {
+  const CONSENT_SENTENCE =
+    "Medimos sua navegação sem cookies, identificada apenas por um código aleatório do cadastro. Saiba mais em /privacidade.";
+  const CONSENT_TEXT =
+    "Aviso metodológico de teste.\n\nMedimos sua navegação sem cookies, identificada apenas por um código aleatório do cadastro. Saiba mais em /privacidade.";
+
+  it("não mostra a frase de medição nem o link de privacidade fora do consentimento", async () => {
+    render(React.createElement(DiagnosticoPage));
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+
+    expect(screen.queryByText(CONSENT_SENTENCE)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Política de privacidade" })).toBeNull();
+  });
+
+  it("mostra a frase de medição e o link Política de privacidade na etapa de consentimento", async () => {
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+
+    await waitFor(() => {
+      expect(screen.getByText(CONSENT_SENTENCE)).toBeTruthy();
+    });
+    const sentence = screen.getByText(CONSENT_SENTENCE);
+    expect(sentence.closest("p")?.className).toContain("text-ink/70");
+    const link = screen.getByRole("link", { name: "Política de privacidade" });
+    expect(link.getAttribute("href")).toBe("/privacidade");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(link.className).toContain("text-accent");
+  });
+
+  it("envia consentText com o aviso metodológico seguido da frase de medição", async () => {
+    const { submitScreener } = await import("@/lib/api/client");
+    render(React.createElement(DiagnosticoPage));
+    await advanceThroughAllSteps();
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+    });
+    await waitFor(() => {
+      expect(screen.getByText(/diagnóstico enviado/i)).toBeTruthy();
+    });
+
+    expect(submitScreener).toHaveBeenCalledWith(
+      expect.objectContaining({
+        consent: true,
+        consentText: CONSENT_TEXT,
+      }),
+    );
   });
 });
