@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { PageShell, Toolbar, SiteFooter, Icon } from "./components/PageShell";
 import { HeroBackdrop } from "@/components/motion/HeroBackdrop";
@@ -8,6 +9,9 @@ import { VoiceMark } from "@/components/motion/VoiceMark";
 import { MaturityWave } from "@/components/motion/MaturityWave";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 import { PREVIEW_LEVELS, REPORT_PREVIEW } from "@/lib/report-preview/fixture";
+import { LANDING_FAQ } from "@/lib/seo/faq";
+import { getSiteUrl } from "@/lib/seo/site-url";
+import { buildLandingJsonLd, serializeJsonLd } from "@/lib/seo/structured-data";
 import { submitLead, ApiError, type LeadInput } from "@/lib/api/client";
 import { identifyLead, track } from "@/lib/analytics/client";
 import { getCities, getSubdivisions, type Subdivision } from "@/lib/api/localidades-client";
@@ -293,6 +297,12 @@ export default function HomePage() {
 
   return (
     <PageShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(buildLandingJsonLd(getSiteUrl())),
+        }}
+      />
       <Toolbar links={NAV_LINKS}>
         <button
           type="button"
@@ -314,6 +324,12 @@ export default function HomePage() {
         </div>
         <div className="rd-container relative grid items-start gap-12 pb-20 pt-12 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-16 lg:pt-16">
           <div className="min-w-0">
+            <p
+              style={rise(0)}
+              className="mb-3 font-poppins text-sm font-medium tracking-[-0.032em] text-action"
+            >
+              Diagnóstico de maturidade de dados
+            </p>
             <h1
               style={rise(0)}
               className="hero-rise text-[clamp(2.5rem,5.6vw,4.5rem)] font-semibold leading-[1.04] text-heading"
@@ -324,8 +340,9 @@ export default function HomePage() {
               style={rise(1)}
               className="hero-rise mt-6 max-w-[54ch] font-poppins text-lg leading-snug tracking-[-0.032em] text-ink/80"
             >
-              O Diagnos avalia a maturidade de dados da sua empresa em 10 dimensões do DAMA-DMBOK e entrega um
-              relatório com o que priorizar, quem está à frente no seu setor e por onde começar.
+              O Diagnos é um diagnóstico gratuito de maturidade de dados. Avalia a sua empresa em 10
+              dimensões do DAMA-DMBOK e entrega um relatório com o que priorizar, quem está à frente no seu
+              setor e por onde começar.
             </p>
             <ul style={rise(2)} className="hero-rise mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink/70">
               {([["layers", "10 dimensões DAMA-DMBOK"], ["timer", "Menos de 10 minutos"], ["file", "Relatório executivo"]] as const).map(([icon, text]) => (
@@ -485,7 +502,7 @@ export default function HomePage() {
             ["03", "Receba o relatório", "Nosso time comercial analisa seu diagnóstico e envia um relatório detalhado com scores, recomendações e plano de ação."],
           ].map(([n, title, desc], i) => (
             <li key={n} className={`md:px-9 ${i > 0 ? "md:border-l md:border-ink/15" : "md:pl-0"} ${i === 2 ? "md:pr-0" : ""}`}>
-              <p className="font-poppins text-[72px] font-semibold leading-none tracking-[-0.032em] text-[color:var(--voice-tip)]">
+              <p className="font-poppins text-[72px] font-semibold leading-none tracking-[-0.032em] text-[color:var(--step-number)]">
                 {n}
               </p>
               <h3 className="mt-6 text-[17px] text-heading">{title}</h3>
@@ -496,6 +513,34 @@ export default function HomePage() {
       </section>
 
       <ReportPreview />
+
+      <section aria-labelledby="perguntas-frequentes-titulo" className="rd-container pb-4 pt-16">
+        <h2 id="perguntas-frequentes-titulo" className="rd-h text-2xl">
+          Perguntas frequentes
+        </h2>
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
+          {LANDING_FAQ.map((item) => (
+            <article key={item.id} className="rd-card p-6">
+              <h3 className="rd-h text-[17px]">{item.question}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-ink/80">
+                {item.answer.map((part, index) =>
+                  typeof part === "string" ? (
+                    <span key={index}>{part}</span>
+                  ) : (
+                    <Link
+                      key={index}
+                      href={part.href}
+                      className="text-accent underline underline-offset-2 hover:text-heading"
+                    >
+                      {part.label}
+                    </Link>
+                  ),
+                )}
+              </p>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <SiteFooter />
     </PageShell>

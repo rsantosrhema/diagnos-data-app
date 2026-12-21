@@ -2,8 +2,26 @@
 import React from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { LANDING_FAQ } from "@/lib/seo/faq";
+import { buildLandingJsonLd } from "@/lib/seo/structured-data";
+import { getSiteUrl } from "@/lib/seo/site-url";
 
-const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+const { pushMock, jsonLdCalls } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  jsonLdCalls: [] as object[],
+}));
+
+vi.mock("@/lib/seo/structured-data", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/seo/structured-data")>();
+  return {
+    ...actual,
+    serializeJsonLd: (data: object) => {
+      jsonLdCalls.push(data);
+      return actual.serializeJsonLd(data);
+    },
+  };
+});
 
 vi.mock("@/lib/api/client", () => ({
   submitLead: vi.fn(),
@@ -688,6 +706,24 @@ describe("HomePage - hero Diagnos", () => {
     expect(wave?.textContent).toBe("dados já falam");
   });
 
+  it("exibe o rótulo Diagnóstico de maturidade de dados antes do H1 (CONT-01)", () => {
+    renderPage();
+    const title = screen.getByRole("heading", { level: 1 });
+    const label = screen.getByText("Diagnóstico de maturidade de dados");
+    expect(label.tagName).toBe("P");
+    expect(label.className).not.toContain("sr-only");
+    expect(label.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("abre o parágrafo do hero com a definição do Diagnos (CONT-02)", () => {
+    renderPage();
+    const definition = screen.getByText(/^O Diagnos é um diagnóstico gratuito de maturidade de dados/);
+    expect(definition.tagName).toBe("P");
+    expect(definition.textContent).toMatch(
+      /^O Diagnos é um diagnóstico gratuito de maturidade de dados[.,]/,
+    );
+  });
+
   it("a barra tem o link O relatório para a seção #relatorio (PREV-09)", () => {
     renderPage();
     const link = screen.getByRole("link", { name: "O relatório" });
@@ -726,12 +762,80 @@ describe("HomePage - ordem e menu", () => {
     for (const li of steps) {
       const number = li.querySelector("p")!;
       expect(number.className).toContain("text-[72px]");
-      expect(number.className).toContain("var(--voice-tip)");
+      expect(number.className).toContain("var(--step-number)");
+      expect(number.className).not.toContain("var(--voice-tip)");
     }
     expect(steps[0].className).not.toContain("md:border-l");
     expect(steps[1].className).toContain("md:border-l");
     expect(steps[2].className).toContain("md:border-l");
     expect(how.querySelector("span.h-px")).not.toBeNull();
+  });
+
+  it("inclui JSON-LD com Organization, WebSite e Service na origem pública (CONT-16, CONT-17)", () => {
+    jsonLdCalls.length = 0;
+    renderPage();
+    const script = document.querySelector('script[type="application/ld+json"]');
+    expect(script).not.toBeNull();
+    const expected = buildLandingJsonLd(getSiteUrl());
+    const data = JSON.parse(script!.textContent ?? "") as {
+      "@graph": { "@type": string }[];
+    };
+    expect(data).toEqual(expected);
+    expect(data["@graph"].map((node) => node["@type"])).toEqual([
+      "Organization",
+      "WebSite",
+      "Service",
+    ]);
+    expect(jsonLdCalls.at(-1)).toEqual(expected);
+    expect(script!.textContent).not.toContain("<");
+  });
+
+  it("serve H2, seis H3 e todas as respostas já no HTML do servidor (CONT-03)", () => {
+    const html = renderToStaticMarkup(React.createElement(HomePage));
+    const heading = html.indexOf("Perguntas frequentes");
+    expect(heading).toBeGreaterThan(-1);
+    const start = html.lastIndexOf("<section", heading);
+    expect(start).toBeGreaterThan(-1);
+    const section = html.slice(start, html.indexOf("</section>", start));
+
+    expect(section).toContain("<h2");
+    expect(section.match(/<h3\b/g)).toHaveLength(6);
+    for (const item of LANDING_FAQ) {
+      expect(section).toContain(item.question);
+      for (const part of item.answer) {
+        const expected = typeof part === "string" ? part.trim() : part.label;
+        expect(section).toContain(expected);
+      }
+    }
+    expect(section).toContain('href="/metodologia"');
+    expect(section).toContain('href="/privacidade"');
+  });
+
+  it("mostra Perguntas frequentes com as seis perguntas na ordem e os dois links (CONT-03, CONT-05)", () => {
+    renderPage();
+    const heading = screen.getByRole("heading", { level: 2, name: "Perguntas frequentes" });
+    const section = heading.closest("section")!;
+    expect(section).not.toBeNull();
+
+    const questions = within(section).getAllByRole("heading", { level: 3 });
+    expect(questions.map((question) => question.textContent)).toEqual(
+      LANDING_FAQ.map((item) => item.question),
+    );
+
+    for (const item of LANDING_FAQ) {
+      const article = within(section)
+        .getByRole("heading", { level: 3, name: item.question })
+        .closest("article")!;
+      for (const part of item.answer) {
+        const expected = typeof part === "string" ? part.trim() : part.label;
+        expect(article.textContent).toContain(expected);
+      }
+    }
+
+    const metodologia = within(section).getByRole("link", { name: "Veja a metodologia" });
+    expect(metodologia.getAttribute("href")).toBe("/metodologia");
+    const privacidade = within(section).getByRole("link", { name: "Política de privacidade" });
+    expect(privacidade.getAttribute("href")).toBe("/privacidade");
   });
 
   it("o botão Fazer diagnóstico do menu leva o foco ao primeiro campo (NAV-02)", () => {

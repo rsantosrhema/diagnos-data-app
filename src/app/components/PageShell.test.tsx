@@ -25,6 +25,12 @@ describe("SiteFooter", () => {
     expect(link.getAttribute("href")).toBe("/privacidade");
   });
 
+  it("exibe o link Metodologia apontando para /metodologia (CONT-12)", () => {
+    render(React.createElement(SiteFooter));
+    const link = screen.getByRole("link", { name: "Metodologia" });
+    expect(link.getAttribute("href")).toBe("/metodologia");
+  });
+
   it("mantém o rodapé sem Créditos e sem a atribuição de localidades (AD-036)", () => {
     render(React.createElement(SiteFooter));
     const footer = screen.getByRole("contentinfo");

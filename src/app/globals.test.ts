@@ -158,3 +158,38 @@ describe("contraste das pílulas de status (ADM-02)", () => {
     expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe("entrada do hero sem atrasar o LCP (CONT-21)", () => {
+  it("o keyframe hero-rise não anima opacity", () => {
+    const keyframe = css.match(/@keyframes\s+hero-rise\s*\{([\s\S]*?)\n  \}/);
+    expect(keyframe).not.toBeNull();
+    expect(keyframe![1]).not.toMatch(/opacity/);
+    expect(keyframe![1]).toMatch(/translateY\(20px\)/);
+  });
+});
+
+describe("contraste dos números do Como funciona (CONT-22)", () => {
+  function luminance(hex: string): number {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  }
+  function contrast(a: string, b: string): number {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+
+  const stepNumber = css.match(/--step-number:\s*(#[0-9A-Fa-f]{6});/)?.[1];
+  const cardBackground = css.match(/\.rd-card\s*\{[^}]*background:\s*(#[0-9A-Fa-f]{6});/)?.[1];
+
+  it("define o token dos números e o fundo do cartão", () => {
+    expect(stepNumber).toBeDefined();
+    expect(cardBackground?.toUpperCase()).toBe("#FFFFFF");
+  });
+
+  it("mantém pelo menos 3:1 contra o fundo do cartão e da página", () => {
+    expect(stepNumber).toBeDefined();
+    expect(contrast(stepNumber!, cardBackground!)).toBeGreaterThanOrEqual(3);
+    expect(contrast(stepNumber!, "#F8F7FC")).toBeGreaterThanOrEqual(3);
+  });
+});

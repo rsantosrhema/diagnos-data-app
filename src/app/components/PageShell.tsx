@@ -109,6 +109,12 @@ export function SiteFooter() {
         </div>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Link
+            href="/metodologia"
+            className="rounded-md text-xs text-ink/70 underline-offset-2 hover:text-heading hover:underline"
+          >
+            Metodologia
+          </Link>
+          <Link
             href="/privacidade"
             className="rounded-md text-xs text-ink/70 underline-offset-2 hover:text-heading hover:underline"
           >
