@@ -178,12 +178,12 @@ Phase 3: T8
 **Design ref**: `design.md` → `business-profile.ts`
 
 **Done when**:
-- [ ] Prompt traz `<resultados_web>` com resultados sanitizados ou "indisponível"; system prompt declara o bloco como dado (CNPJ-16)
-- [ ] Tags `</resultados_web>` e `<resultados_web>` injetadas são neutralizadas (CNPJ-16)
-- [ ] Schema de saída aceita `"web"` em `fontes_coerentes` com até 4 itens (CNPJ-17)
-- [ ] `applyIdentityRules` só marca `insuficiente` (confiança ≤ 0,3) sem CNPJ ok, site ok e web ok (CNPJ-18)
-- [ ] Com web ok e site/CNPJ indisponíveis o status segue o LLM, sujeito a ≥ 2 fontes coerentes (CNPJ-19)
-- [ ] Gate quick passa: `npx vitest run src/lib/agents/business-profile.test.ts && npm run typecheck`
+- [x] Prompt traz `<resultados_web>` com resultados sanitizados ou "indisponível"; system prompt declara o bloco como dado (CNPJ-16)
+- [x] Tags `</resultados_web>` e `<resultados_web>` injetadas são neutralizadas (CNPJ-16)
+- [x] Schema de saída aceita `"web"` em `fontes_coerentes` com até 4 itens (CNPJ-17)
+- [x] `applyIdentityRules` só marca `insuficiente` (confiança ≤ 0,3) sem CNPJ ok, site ok e web ok (CNPJ-18)
+- [x] Com web ok e site/CNPJ indisponíveis o status segue o LLM, sujeito a ≥ 2 fontes coerentes (CNPJ-19)
+- [x] Gate quick passa: `npx vitest run src/lib/agents/business-profile.test.ts && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
