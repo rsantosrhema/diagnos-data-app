@@ -3,6 +3,7 @@
 Data: 2026-12-21
 Alvo: http://127.0.0.1:3113/ (next start local, build de produção da branch feat/seo-conteudo)
 Comando: npx lighthouse http://127.0.0.1:3113/ --only-categories=performance --output=json --output-path=lh-N.json --quiet --chrome-flags="--headless=new --no-sandbox --disable-gpu"
+Relatórios JSON completos: evidence/lighthouse-mobile-1.json, evidence/lighthouse-mobile-2.json, evidence/lighthouse-mobile-3.json
 Configuração: padrão do Lighthouse 13.9.1 (formFactor mobile, screenEmulation mobile, throttling simulado padrão)
 
 | Execução | LCP (ms) | LCP (s) | CLS | TBT (ms) | Performance |
