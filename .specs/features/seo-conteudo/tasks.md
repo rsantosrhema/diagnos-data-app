@@ -81,10 +81,10 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura 6 perguntas na ordem da spec
-- [ ] Teste assegura que a resposta de gratuidade afirma questionário e relatório sem custo e sem compromisso
-- [ ] Teste assegura links para `/metodologia` e `/privacidade`
-- [ ] Gate check passes: `npx vitest run src/lib/seo/faq.test.ts`
+- [x] Teste assegura 6 perguntas na ordem da spec
+- [x] Teste assegura que a resposta de gratuidade afirma questionário e relatório sem custo e sem compromisso
+- [x] Teste assegura links para `/metodologia` e `/privacidade`
+- [x] Gate check passes: `npx vitest run src/lib/seo/faq.test.ts`
 
 **Tests**: unit
 **Gate**: quick
