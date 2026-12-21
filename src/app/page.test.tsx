@@ -688,6 +688,24 @@ describe("HomePage - hero Diagnos", () => {
     expect(wave?.textContent).toBe("dados já falam");
   });
 
+  it("exibe o rótulo Diagnóstico de maturidade de dados antes do H1 (CONT-01)", () => {
+    renderPage();
+    const title = screen.getByRole("heading", { level: 1 });
+    const label = screen.getByText("Diagnóstico de maturidade de dados");
+    expect(label.tagName).toBe("P");
+    expect(label.className).not.toContain("sr-only");
+    expect(label.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("abre o parágrafo do hero com a definição do Diagnos (CONT-02)", () => {
+    renderPage();
+    const definition = screen.getByText(/^O Diagnos é um diagnóstico gratuito de maturidade de dados/);
+    expect(definition.tagName).toBe("P");
+    expect(definition.textContent).toMatch(
+      /^O Diagnos é um diagnóstico gratuito de maturidade de dados[.,]/,
+    );
+  });
+
   it("a barra tem o link O relatório para a seção #relatorio (PREV-09)", () => {
     renderPage();
     const link = screen.getByRole("link", { name: "O relatório" });

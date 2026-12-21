@@ -314,6 +314,12 @@ export default function HomePage() {
         </div>
         <div className="rd-container relative grid items-start gap-12 pb-20 pt-12 lg:grid-cols-[minmax(0,1fr)_480px] lg:gap-16 lg:pt-16">
           <div className="min-w-0">
+            <p
+              style={rise(0)}
+              className="mb-3 font-poppins text-sm font-medium tracking-[-0.032em] text-action"
+            >
+              Diagnóstico de maturidade de dados
+            </p>
             <h1
               style={rise(0)}
               className="hero-rise text-[clamp(2.5rem,5.6vw,4.5rem)] font-semibold leading-[1.04] text-heading"
@@ -324,8 +330,9 @@ export default function HomePage() {
               style={rise(1)}
               className="hero-rise mt-6 max-w-[54ch] font-poppins text-lg leading-snug tracking-[-0.032em] text-ink/80"
             >
-              O Diagnos avalia a maturidade de dados da sua empresa em 10 dimensões do DAMA-DMBOK e entrega um
-              relatório com o que priorizar, quem está à frente no seu setor e por onde começar.
+              O Diagnos é um diagnóstico gratuito de maturidade de dados. Avalia a sua empresa em 10
+              dimensões do DAMA-DMBOK e entrega um relatório com o que priorizar, quem está à frente no seu
+              setor e por onde começar.
             </p>
             <ul style={rise(2)} className="hero-rise mt-7 flex flex-wrap gap-x-6 gap-y-3 text-sm text-ink/70">
               {([["layers", "10 dimensões DAMA-DMBOK"], ["timer", "Menos de 10 minutos"], ["file", "Relatório executivo"]] as const).map(([icon, text]) => (

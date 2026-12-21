@@ -178,9 +178,9 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura o rótulo antes do H1 no DOM
-- [ ] Teste assegura o início exato do parágrafo
-- [ ] Gate check passes: `npx vitest run src/app/page.test.tsx`
+- [x] Teste assegura o rótulo antes do H1 no DOM
+- [x] Teste assegura o início exato do parágrafo
+- [x] Gate check passes: `npx vitest run src/app/page.test.tsx`
 
 **Tests**: unit
 **Gate**: quick
