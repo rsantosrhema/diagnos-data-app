@@ -154,11 +154,11 @@ Depois dos itens 1 a 3 da auditoria de SEO (2026-12-21), o site está tecnicamen
 | CONT-10 | P1: Metodologia | Tasks | ✅ Verified |
 | CONT-11 | P1: Metodologia | Tasks | ✅ Verified |
 | CONT-12 | P1: Metodologia | Tasks | ✅ Verified |
-| CONT-13 | P1: Prévia e dados estruturados | Tasks | ❌ Failed |
+| CONT-13 | P1: Prévia e dados estruturados | Tasks | ✅ Verified |
 | CONT-14 | P1: Prévia e dados estruturados | Tasks | ✅ Verified |
 | CONT-15 | P1: Prévia e dados estruturados | Tasks | ✅ Verified |
-| CONT-16 | P1: Prévia e dados estruturados | Tasks | ❌ Failed |
-| CONT-17 | P1: Prévia e dados estruturados | Tasks | ❌ Failed |
+| CONT-16 | P1: Prévia e dados estruturados | Tasks | ✅ Verified |
+| CONT-17 | P1: Prévia e dados estruturados | Tasks | ✅ Verified |
 | CONT-18 | P1: llms.txt | Tasks | ✅ Verified |
 | CONT-19 | P1: llms.txt | Tasks | ✅ Verified |
 | CONT-20 | P1: llms.txt | Tasks | ✅ Verified |
