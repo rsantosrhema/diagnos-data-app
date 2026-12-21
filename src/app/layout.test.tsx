@@ -45,6 +45,19 @@ describe("layout raiz", () => {
     expect(metadata.alternates?.canonical).toBe("/");
   });
 
+  it("declara Open Graph e Twitter card da landing com os valores exatos (CONT-13)", () => {
+    expect(metadata.openGraph).toMatchObject({
+      type: "website",
+      locale: "pt_BR",
+      siteName: "Diagnos by Rhema Data",
+      url: getSiteUrl(),
+      title: "Diagnos by Rhema Data — Diagnóstico de Maturidade de Dados",
+      description:
+        "Descubra em minutos o nível de maturidade de dados da sua empresa em 10 dimensões e veja onde estão seus maiores riscos e oportunidades.",
+    });
+    expect(metadata.twitter).toEqual({ card: "summary_large_image" });
+  });
+
   it("carrega Poppins e Inter via next/font, sem <link> do Google Fonts (DS-02)", () => {
     const source = readFileSync(resolve(__dirname, "layout.tsx"), "utf8");
     expect(source).toMatch(/import \{ Inter, Poppins \} from "next\/font\/google";/);

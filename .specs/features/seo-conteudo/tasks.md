@@ -367,8 +367,8 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura cada campo com o valor exato
-- [ ] Gate check passes: `npx vitest run src/app/layout.test.tsx`
+- [x] Teste assegura cada campo com o valor exato
+- [x] Gate check passes: `npx vitest run src/app/layout.test.tsx`
 
 **Tests**: unit
 **Gate**: quick
