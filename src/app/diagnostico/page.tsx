@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useEffect, useCallback, type FormEvent } from "react";
+import { useState, useEffect, useCallback, useRef, type FormEvent } from "react";
 import { PageShell, Toolbar, Icon } from "../components/PageShell";
 import { VoiceMark } from "@/components/motion/VoiceMark";
 import { submitScreener, ApiError } from "@/lib/api/client";
+import { track } from "@/lib/analytics/client";
 import {
   SCREENER_CONTRACT,
   DIMENSION_IDS,
@@ -73,6 +74,17 @@ type Step =
 const TOTAL_STEPS =
   1 + DIMENSION_IDS.length + 1 + 1; // info + dims + commercial + consent
 
+function describeStep(step: Step): { step: string; index: number } {
+  if (step.kind === "info") return { step: "info", index: 0 };
+  if (step.kind === "dimension") {
+    return { step: DIMENSION_IDS[step.index], index: 1 + step.index };
+  }
+  if (step.kind === "commercial") {
+    return { step: "commercial", index: 1 + DIMENSION_IDS.length };
+  }
+  return { step: "consent", index: 1 + DIMENSION_IDS.length + 1 };
+}
+
 function loadDraft(): FormData {
   if (typeof window === "undefined") return EMPTY_FORM;
   try {
@@ -139,6 +151,8 @@ export default function DiagnosticoPage() {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [serverError, setServerError] = useState("");
   const [pais, setPais] = useState("BR");
+  const stepShownAt = useRef(Date.now());
+  const draftResumed = useRef(false);
 
   useEffect(() => {
     const stored = readStoredLead();
@@ -155,7 +169,16 @@ export default function DiagnosticoPage() {
           }
         : {}),
     });
+    if (draft !== EMPTY_FORM && !draftResumed.current) {
+      draftResumed.current = true;
+      track("wizard_draft_resumed", { index: 0 });
+    }
   }, []);
+
+  useEffect(() => {
+    stepShownAt.current = Date.now();
+    track("wizard_step_viewed", describeStep(step));
+  }, [step]);
 
   useEffect(() => {
     if (form !== EMPTY_FORM) saveDraft(form);
@@ -225,19 +248,28 @@ export default function DiagnosticoPage() {
     return true;
   }
 
+  function emitStepCompleted() {
+    const { step: name, index } = describeStep(step);
+    const durationMs = Math.max(0, Math.round(Date.now() - stepShownAt.current));
+    track("wizard_step_completed", { step: name, index, durationMs });
+  }
+
   function goNext() {
     if (step.kind === "info") {
       if (!validateInfo()) return;
+      emitStepCompleted();
       setStep({ kind: "dimension", index: 0 });
     } else if (step.kind === "dimension") {
       const dimId = DIMENSION_IDS[step.index];
       if (!validateDimension(dimId)) return;
+      emitStepCompleted();
       if (step.index < DIMENSION_IDS.length - 1) {
         setStep({ kind: "dimension", index: step.index + 1 });
       } else {
         setStep({ kind: "commercial" });
       }
     } else if (step.kind === "commercial") {
+      emitStepCompleted();
       setStep({ kind: "consent" });
     }
   }
@@ -290,6 +322,9 @@ export default function DiagnosticoPage() {
         // ignore
       }
     } catch (err) {
+      if (err instanceof ApiError) {
+        track("wizard_submit_error", { status: err.status });
+      }
       setStatus("error");
       setServerError(
         err instanceof ApiError ? err.message : "Erro ao enviar diagnóstico",

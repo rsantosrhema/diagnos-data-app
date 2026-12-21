@@ -480,13 +480,13 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Cada mudança de `step` emite `wizard_step_viewed` com `{ step, index }`, com `step` em `info`, id da dimensão, `commercial` ou `consent` e `index` de 0 a 12
-- [ ] Avançar de uma etapa válida emite `wizard_step_completed` com `{ step, index, durationMs }` inteiro; voltar e validação que falha não emitem
-- [ ] Restaurar rascunho emite `wizard_draft_resumed` com `{ index }` uma única vez por carga
-- [ ] Falha de `submitScreener` com `ApiError` emite `wizard_submit_error` com `{ status }`
-- [ ] Nenhuma resposta, valor de perfil nem frase vai a `track`
-- [ ] Gate check passes: `npx vitest run src/app/diagnostico/page.test.tsx && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 6 novos passam
+- [x] Cada mudança de `step` emite `wizard_step_viewed` com `{ step, index }`, com `step` em `info`, id da dimensão, `commercial` ou `consent` e `index` de 0 a 12
+- [x] Avançar de uma etapa válida emite `wizard_step_completed` com `{ step, index, durationMs }` inteiro; voltar e validação que falha não emitem
+- [x] Restaurar rascunho emite `wizard_draft_resumed` com `{ index }` uma única vez por carga
+- [x] Falha de `submitScreener` com `ApiError` emite `wizard_submit_error` com `{ status }`
+- [x] Nenhuma resposta, valor de perfil nem frase vai a `track`
+- [x] Gate check passes: `npx vitest run src/app/diagnostico/page.test.tsx && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 6 novos passam
 
 **Tests**: unit
 **Gate**: quick
