@@ -76,9 +76,9 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Testes cobrem URL válida, barra final, ausente, vazia, protocolo não http(s)
-- [ ] Gate check passes: `npx vitest run src/lib/seo/site-url.test.ts`
-- [ ] Test count: 5 tests pass
+- [x] Testes cobrem URL válida, barra final, ausente, vazia, protocolo não http(s)
+- [x] Gate check passes: `npx vitest run src/lib/seo/site-url.test.ts`
+- [x] Test count: 5 tests pass
 
 **Tests**: unit
 **Gate**: quick
