@@ -47,8 +47,8 @@ describe("/privacidade", () => {
 
     expect(screen.getByRole("heading", { name: "Seus direitos" })).toBeTruthy();
     expect(screen.getByText(/acesso, correção, exclusão ou oposição/)).toBeTruthy();
-    const email = screen.getByRole("link", { name: "privacidade@rhemadata.com" });
-    expect(email.getAttribute("href")).toBe("mailto:privacidade@rhemadata.com");
+    const email = screen.getByRole("link", { name: "contato@rhemadata.com" });
+    expect(email.getAttribute("href")).toBe("mailto:contato@rhemadata.com");
   });
 
   it("não exibe aviso de rascunho nem de revisão jurídica", () => {
