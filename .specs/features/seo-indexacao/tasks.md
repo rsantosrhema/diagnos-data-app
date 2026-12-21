@@ -263,8 +263,8 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Teste assegura `alternates.canonical` igual a `"/creditos"`
-- [ ] Gate check passes: `npx vitest run src/app/creditos/page.test.tsx`
+- [x] Teste assegura `alternates.canonical` igual a `"/creditos"`
+- [x] Gate check passes: `npx vitest run src/app/creditos/page.test.tsx`
 
 **Tests**: unit
 **Gate**: quick
