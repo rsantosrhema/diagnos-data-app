@@ -240,8 +240,8 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Teste assegura a lista exata de URLs com a origem do env
-- [ ] Gate check passes: `npx vitest run src/app/sitemap.test.ts`
+- [x] Teste assegura a lista exata de URLs com a origem do env
+- [x] Gate check passes: `npx vitest run src/app/sitemap.test.ts`
 
 **Tests**: unit
 **Gate**: quick
