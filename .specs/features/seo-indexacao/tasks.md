@@ -87,8 +87,8 @@ T7 → T8 → T9 → T10 → T11
 
 ### T2: Adicionar metadataBase e canonical da landing no layout raiz
 
-**What**: `metadata` do layout raiz ganha `metadataBase: new URL(getSiteUrl())` e `alternates: { canonical: "/" }`.
-**Where**: `src/app/layout.tsx` (modify)
+**What**: `metadata` do layout raiz ganha `metadataBase: new URL(getSiteUrl())` e `alternates: { canonical: "/" }`; `src/app/r/layout.tsx` passa a anular o canonical herdado (`canonical: null`).
+**Where**: `src/app/layout.tsx` (modify); `src/app/r/layout.tsx` (modify, consequência direta da herança)
 **Depends on**: T1
 **Reuses**: `src/app/layout.test.tsx`
 **Requirement**: IDX-11
@@ -100,8 +100,9 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Teste assegura `metadataBase.href` igual à origem e `alternates.canonical` igual a `"/"`
-- [ ] Gate check passes: `npx vitest run src/app/layout.test.tsx`
+- [x] Teste assegura `metadataBase.href` igual à origem e `alternates.canonical` igual a `"/"`
+- [x] Teste assegura que `/r` declara `alternates: { canonical: null }`
+- [x] Gate check passes: `npx vitest run src/app/layout.test.tsx`
 
 **Tests**: unit
 **Gate**: quick

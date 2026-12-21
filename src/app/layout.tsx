@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
+import { getSiteUrl } from "@/lib/seo/site-url";
 import { AnalyticsScript } from "@/components/analytics/AnalyticsScript";
 import { LeadIdentity } from "@/components/analytics/LeadIdentity";
 
@@ -19,6 +20,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
+  alternates: { canonical: "/" },
   title: "Diagnos by Rhema Data — Diagnóstico de Maturidade de Dados",
   description:
     "Descubra em minutos o nível de maturidade de dados da sua empresa em 10 dimensões e veja onde estão seus maiores riscos e oportunidades.",
