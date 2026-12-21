@@ -19,19 +19,8 @@ import { normalizeInsights } from "@/lib/agents/normalize-insights";
 import { getStageByFaixa } from "@/lib/cmmi/stages";
 import { describeDimension } from "@/lib/maturity/methodology";
 import { analyticsEmitter } from "@/lib/analytics/server";
-import type { AnalyticsEmitter, ServerEventName } from "@/lib/analytics/server";
-
-function fireAnalytics(
-  analytics: AnalyticsEmitter,
-  name: ServerEventName,
-  input: { leadId: string; data?: object },
-): void {
-  try {
-    void Promise.resolve(analytics.emit(name, input)).catch(() => {});
-  } catch {
-    // Falha do analytics nunca pode alterar o fluxo chamador.
-  }
-}
+import type { AnalyticsEmitter } from "@/lib/analytics/server";
+import { fireAnalytics } from "@/lib/analytics/fire";
 
 export class PortalServiceError extends Error {
   constructor(

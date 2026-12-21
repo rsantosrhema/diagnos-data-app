@@ -349,6 +349,28 @@ describe("Página portal do gerente", () => {
     await screen.findByText("ID do lead copiado");
   });
 
+  it("DTO sem analytics ainda renderiza a ficha e Copiar ID usa o leadId da rota", async () => {
+    const withoutAnalytics: Record<string, unknown> = { ...portalFixture() };
+    delete withoutAnalytics.analytics;
+    mockPortal({
+      ...withoutAnalytics,
+      lead: { id: "lead-outro", name: "João Silva", company: "Corp LTDA" },
+    });
+    const { default: PortalPage } = await import("./page");
+    render(<PortalPage />);
+
+    await screen.findByText("Estruturado");
+    expect(screen.getByText("João Silva")).toBeTruthy();
+    expect(screen.getByText("lead-1")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Abrir no Umami" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Copiar ID" }));
+
+    await waitFor(() => {
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith("lead-1");
+    });
+    await screen.findByText("ID do lead copiado");
+  });
+
   it("falha ao copiar o ID mostra toast de erro sem lançar", async () => {
     Object.assign(navigator, {
       clipboard: { writeText: vi.fn().mockRejectedValue(new Error("negado")) },

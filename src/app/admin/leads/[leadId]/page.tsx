@@ -179,7 +179,7 @@ export default function LeadPortalPage() {
   async function handleCopyLeadId() {
     if (!data) return;
     try {
-      await navigator.clipboard.writeText(data.analytics.leadId);
+      await navigator.clipboard.writeText(data.analytics?.leadId ?? leadId);
       pushToast("success", "ID do lead copiado");
     } catch {
       pushToast("error", "Não foi possível copiar o ID");
@@ -270,7 +270,9 @@ export default function LeadPortalPage() {
               <div className="flex flex-wrap items-center justify-end gap-3 text-xs text-ink/70">
                 <span className="font-inter">
                   ID do lead:{" "}
-                  <span className="font-mono text-ink">{data.analytics.leadId}</span>
+                  <span className="font-mono text-ink">
+                    {data.analytics?.leadId ?? leadId}
+                  </span>
                 </span>
                 <button
                   type="button"
@@ -279,7 +281,7 @@ export default function LeadPortalPage() {
                 >
                   Copiar ID
                 </button>
-                {data.analytics.dashboardUrl && (
+                {data.analytics?.dashboardUrl && (
                   <a
                     href={data.analytics.dashboardUrl}
                     target="_blank"
