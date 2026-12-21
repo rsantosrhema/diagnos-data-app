@@ -765,12 +765,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Cobre as variáveis do Umami (`APP_SECRET`, `DATABASE_URL`, `TRACKER_SCRIPT_NAME`, `COLLECT_API_ENDPOINT`, `TRUSTED_PROXIES`), limite de 400 MB, domínio, backup do Postgres, troca da senha `admin`/`umami` e criação das contas dos gerentes
-- [ ] Descreve as variáveis do app (as seis do `.env.example`) como variáveis de build e de runtime no Coolify e a necessidade de redeploy
-- [ ] Traz o job de retenção de dois estágios com o aviso de conferir os nomes das tabelas contra o schema da versão instalada e rodar um `SELECT` de contagem antes do `DELETE`/`UPDATE`
-- [ ] Traz o procedimento de exclusão por `leadId` e o opt-out do time interno (`localStorage.setItem("diagnos.analytics.optout", "1")`)
-- [ ] Declara que toda ação em produção é do dono e registra a versão do Umami usada
-- [ ] Gate check passes: `npm run lint`
+- [x] Cobre as variáveis do Umami (`APP_SECRET`, `DATABASE_URL`, `TRACKER_SCRIPT_NAME`, `COLLECT_API_ENDPOINT`, `TRUSTED_PROXIES`), limite de 400 MB, domínio, backup do Postgres, troca da senha `admin`/`umami` e criação das contas dos gerentes
+- [x] Descreve as variáveis do app (as seis do `.env.example`) como variáveis de build e de runtime no Coolify e a necessidade de redeploy
+- [x] Traz o job de retenção de dois estágios com o aviso de conferir os nomes das tabelas contra o schema da versão instalada e rodar um `SELECT` de contagem antes do `DELETE`/`UPDATE`
+- [x] Traz o procedimento de exclusão por `leadId` e o opt-out do time interno (`localStorage.setItem("diagnos.analytics.optout", "1")`)
+- [x] Declara que toda ação em produção é do dono e registra a versão do Umami usada
+- [x] Gate check passes: `npm run lint`
 
 **Tests**: none
 **Gate**: build
