@@ -4,8 +4,24 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { act, render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { LANDING_FAQ } from "@/lib/seo/faq";
+import { buildLandingJsonLd } from "@/lib/seo/structured-data";
+import { getSiteUrl } from "@/lib/seo/site-url";
 
-const { pushMock } = vi.hoisted(() => ({ pushMock: vi.fn() }));
+const { pushMock, jsonLdCalls } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  jsonLdCalls: [] as object[],
+}));
+
+vi.mock("@/lib/seo/structured-data", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/seo/structured-data")>();
+  return {
+    ...actual,
+    serializeJsonLd: (data: object) => {
+      jsonLdCalls.push(data);
+      return actual.serializeJsonLd(data);
+    },
+  };
+});
 
 vi.mock("@/lib/api/client", () => ({
   submitLead: vi.fn(),
@@ -755,18 +771,23 @@ describe("HomePage - ordem e menu", () => {
     expect(how.querySelector("span.h-px")).not.toBeNull();
   });
 
-  it("inclui JSON-LD com Organization, WebSite e Service (CONT-16)", () => {
+  it("inclui JSON-LD com Organization, WebSite e Service na origem pública (CONT-16, CONT-17)", () => {
+    jsonLdCalls.length = 0;
     renderPage();
     const script = document.querySelector('script[type="application/ld+json"]');
     expect(script).not.toBeNull();
+    const expected = buildLandingJsonLd(getSiteUrl());
     const data = JSON.parse(script!.textContent ?? "") as {
       "@graph": { "@type": string }[];
     };
+    expect(data).toEqual(expected);
     expect(data["@graph"].map((node) => node["@type"])).toEqual([
       "Organization",
       "WebSite",
       "Service",
     ]);
+    expect(jsonLdCalls.at(-1)).toEqual(expected);
+    expect(script!.textContent).not.toContain("<");
   });
 
   it("serve H2, seis H3 e todas as respostas já no HTML do servidor (CONT-03)", () => {
