@@ -26,6 +26,20 @@ import type { GeneratePdfInput } from "@/lib/service/screen-service";
 import { stripControlChars } from "@/lib/agents/sanitize";
 import { buildPdfInput } from "@/lib/report/build-pdf-input";
 import { toPdfLocation } from "@/lib/geo/location-label";
+import { analyticsEmitter } from "@/lib/analytics/server";
+import type { AnalyticsEmitter, ServerEventName } from "@/lib/analytics/server";
+
+function fireAnalytics(
+  analytics: AnalyticsEmitter,
+  name: ServerEventName,
+  input: { leadId: string; data?: object },
+): void {
+  try {
+    void Promise.resolve(analytics.emit(name, input)).catch(() => {});
+  } catch {
+    // Falha do analytics nunca pode alterar o fluxo chamador.
+  }
+}
 
 export class AnalysisServiceError extends Error {
   constructor(message: string) {
@@ -96,6 +110,7 @@ export interface AnalysisServiceDeps {
   sendEmail: (params: SendReportEmailParams) => Promise<void>;
   /** Relógio injetável para medir o orçamento de tempo do job. */
   now?: () => number;
+  analytics?: AnalyticsEmitter;
 }
 
 type PdfLocation = NonNullable<GeneratePdfInput["location"]>;
@@ -120,6 +135,7 @@ function escapeHtml(value: string): string {
 export function createAnalysisService(deps: AnalysisServiceDeps) {
   const { queueRepo, insightsRepo, orchestrator, payloadLoader, leadRepo, generatePdf, sendEmail } = deps;
   const now = deps.now ?? (() => Date.now());
+  const analytics = deps.analytics ?? analyticsEmitter;
 
   async function requeueWithLock(msgId: string, leadId: string): Promise<boolean> {
     // Lock de in-flight + retry atômico (transação SQL + lock_row):
@@ -225,6 +241,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
       pdfMs = Date.now() - pdfStart;
       pdfOk = true;
       await insightsRepo.logEvent(opts.leadId, "pdf", undefined, pdfMs);
+      fireAnalytics(analytics, "report_generated", { leadId: opts.leadId });
 
       const to = process.env.MANAGER_NOTIFICATION_EMAIL ?? "comercial@rhemadata.com";
       const solicitanteNome = stripControlChars(opts.payload!.solicitante.nome);
@@ -238,6 +255,7 @@ export function createAnalysisService(deps: AnalysisServiceDeps) {
       emailMs = Date.now() - emailStart;
       emailOk = true;
       await insightsRepo.logEvent(opts.leadId, "email", undefined, emailMs);
+      fireAnalytics(analytics, "report_email_sent", { leadId: opts.leadId });
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "erro desconhecido";

@@ -9,6 +9,7 @@ import type { ScoringCalibration } from "@/lib/screener/scoring-calibration";
 import { computeAdjustedWeights } from "@/lib/screener/weight-calculator";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import type { ScreenerSubmission } from "@/lib/schemas/screener";
+import type { AnalyticsEmitter } from "@/lib/analytics/server";
 
 const DIMS = SCREENER_CONTRACT.dimensoes;
 
@@ -78,6 +79,7 @@ function createService(deps: {
   leadRepo?: LeadRepository;
   assessmentRepo?: AssessmentRepository;
   loadActiveCalibration?: () => Promise<ScoringCalibration>;
+  analytics?: AnalyticsEmitter;
 } = {}) {
   return createScreenService({
     leadRepo: deps.leadRepo ?? mockLeadRepo({
@@ -88,6 +90,7 @@ function createService(deps: {
     contract: SCREENER_CONTRACT,
     loadActiveCalibration:
       deps.loadActiveCalibration ?? vi.fn().mockRejectedValue(new Error("no db")),
+    ...(deps.analytics ? { analytics: deps.analytics } : {}),
   });
 }
 
@@ -881,5 +884,131 @@ describe("ScreenService — campos do negócio", () => {
       "lead-9",
       expect.objectContaining({ cnpj: null }),
     );
+  });
+});
+
+describe("ScreenService — analytics (ANL-13, ANL-14)", () => {
+  function fakeAnalytics(overrides: Partial<AnalyticsEmitter> = {}): AnalyticsEmitter {
+    return {
+      emit: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    };
+  }
+
+  it("envio válido emite screener_submitted com leadId e rótulo da faixa depois de concluir o lead", async () => {
+    const analytics = fakeAnalytics();
+    const updateStatus = vi.fn().mockResolvedValue(undefined);
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(leadRow()),
+        updateStatus,
+      }),
+      analytics,
+    });
+
+    const result = await service.submitScreener(validSubmission({ leadId: "lead-1" }));
+
+    expect(result).toEqual({ ok: true });
+    expect(analytics.emit).toHaveBeenCalledTimes(1);
+    expect(analytics.emit).toHaveBeenCalledWith("screener_submitted", {
+      leadId: "lead-1",
+      data: { faixa: "Estruturado" },
+    });
+    expect(updateStatus).toHaveBeenCalledWith("lead-1", "concluido");
+    expect(updateStatus.mock.invocationCallOrder[0]).toBeLessThan(
+      (analytics.emit as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0],
+    );
+  });
+
+  it("honeypot não emite evento", async () => {
+    const analytics = fakeAnalytics();
+    const service = createService({ analytics });
+
+    const result = await service.submitScreener(
+      validSubmission({ website: "http://spam.com" }),
+    );
+
+    expect(result).toEqual({ ok: true });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("reenvio (409) não emite evento", async () => {
+    const analytics = fakeAnalytics();
+    const service = createService({
+      assessmentRepo: mockAssessmentRepo({
+        existsForLead: vi.fn().mockResolvedValue(true),
+      }),
+      analytics,
+    });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: "lead-1" })),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("falha de validação (CNPJ ausente, 400) não emite evento", async () => {
+    const analytics = fakeAnalytics();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findById: vi.fn().mockResolvedValue(leadRow({ pais: "BR" })),
+      }),
+      analytics,
+    });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: "lead-1", cnpj: undefined })),
+    ).rejects.toMatchObject({ status: 400 });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("lead inválido (401) não emite evento", async () => {
+    const analytics = fakeAnalytics();
+    const service = createService({
+      leadRepo: mockLeadRepo({ findById: vi.fn().mockResolvedValue(null) }),
+      analytics,
+    });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: "lead-x" })),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("não aguarda a promessa do emissor para retornar", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn(() => new Promise<void>(() => {})),
+    });
+    const service = createService({ analytics });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: "lead-1" })),
+    ).resolves.toEqual({ ok: true });
+    expect(analytics.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it("emissor que lança de forma síncrona não altera o retorno", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn(() => {
+        throw new Error("emissor quebrado");
+      }),
+    });
+    const service = createService({ analytics });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: "lead-1" })),
+    ).resolves.toEqual({ ok: true });
+  });
+
+  it("emissor que rejeita não altera o retorno", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn().mockRejectedValue(new Error("emissor fora do ar")),
+    });
+    const service = createService({ analytics });
+
+    await expect(
+      service.submitScreener(validSubmission({ leadId: "lead-1" })),
+    ).resolves.toEqual({ ok: true });
+    await Promise.resolve();
   });
 });

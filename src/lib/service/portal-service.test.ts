@@ -8,6 +8,8 @@ import { SCREENER_CONTRACT } from "@/lib/screener/contract";
 import { createHash } from "node:crypto";
 import { makeArsenal } from "@/lib/agents/commercial-fixture";
 import { managerPortalDTOSchema } from "@/lib/dto/portal";
+import type { AnalyticsEmitter } from "@/lib/analytics/server";
+import type { AnalyticsConfig } from "@/lib/analytics/config";
 
 const LEAD_1_EMAIL = "joao@corp.com";
 const LEAD_1_PHONE = "11999999999";
@@ -195,6 +197,8 @@ interface PortalTestDeps {
   assessmentRepo?: Partial<AssessmentRepository>;
   insightsRepo?: Partial<MarketInsightsRepository>;
   shareTokenRepo?: Partial<ShareTokenRepository>;
+  analytics?: AnalyticsEmitter;
+  analyticsConfig?: () => AnalyticsConfig;
 }
 
 function buildService(overrides: PortalTestDeps = {}) {
@@ -216,6 +220,10 @@ function buildService(overrides: PortalTestDeps = {}) {
       ...overrides.shareTokenRepo,
     }),
     contract: SCREENER_CONTRACT,
+    ...(overrides.analytics ? { analytics: overrides.analytics } : {}),
+    ...(overrides.analyticsConfig
+      ? { analyticsConfig: overrides.analyticsConfig }
+      : {}),
   });
 }
 
@@ -794,5 +802,233 @@ describe("PortalService - Arsenal confidencial (ARS-41)", () => {
 
     expectNoArsenal(await service.getForManager("lead-1"));
     expectNoArsenal(await service.getByToken(RAW_TEST_TOKEN));
+  });
+});
+
+describe("PortalService — analytics (ANL-16)", () => {
+  function fakeAnalytics(overrides: Partial<AnalyticsEmitter> = {}): AnalyticsEmitter {
+    return {
+      emit: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    };
+  }
+
+  beforeEach(() => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("token válido emite report_opened com o leadId da linha do token", async () => {
+    const analytics = fakeAnalytics();
+    const findById = vi.fn().mockResolvedValue(LEAD_ROW);
+    const service = buildService({
+      leadRepo: { findById },
+      shareTokenRepo: {
+        findByHash: vi
+          .fn()
+          .mockResolvedValue({ ...ACTIVE_TOKEN_ROW, lead_id: "lead-token" }),
+      },
+      analytics,
+    });
+
+    await service.getByToken(RAW_TEST_TOKEN);
+
+    expect(analytics.emit).toHaveBeenCalledTimes(1);
+    expect(analytics.emit).toHaveBeenCalledWith("report_opened", {
+      leadId: "lead-token",
+    });
+    expect(findById).toHaveBeenCalledWith("lead-token");
+    const emit = analytics.emit as ReturnType<typeof vi.fn>;
+    expect(emit.mock.invocationCallOrder[0]).toBeLessThan(
+      findById.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("token inexistente não emite e mantém o 404 genérico", async () => {
+    const analytics = fakeAnalytics();
+    const service = buildService({
+      shareTokenRepo: { findByHash: vi.fn().mockResolvedValue(null) },
+      analytics,
+    });
+
+    await expect(service.getByToken(RAW_TEST_TOKEN)).rejects.toMatchObject({
+      status: 404,
+      message: "Link inválido ou expirado",
+    });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("token com hash divergente não emite e mantém o 404 genérico", async () => {
+    const analytics = fakeAnalytics();
+    const service = buildService({
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue({
+          ...ACTIVE_TOKEN_ROW,
+          token_hash: expectedTokenHash("outro-token"),
+        }),
+      },
+      analytics,
+    });
+
+    await expect(service.getByToken(RAW_TEST_TOKEN)).rejects.toMatchObject({
+      status: 404,
+      message: "Link inválido ou expirado",
+    });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("token expirado não emite", async () => {
+    const analytics = fakeAnalytics();
+    const service = buildService({
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue({
+          ...ACTIVE_TOKEN_ROW,
+          expires_at: "2020-01-01T00:00:00Z",
+        }),
+      },
+      analytics,
+    });
+
+    await expect(service.getByToken(RAW_TEST_TOKEN)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("token revogado não emite", async () => {
+    const analytics = fakeAnalytics();
+    const service = buildService({
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue({
+          ...ACTIVE_TOKEN_ROW,
+          revoked_at: "2026-10-01T00:00:00Z",
+        }),
+      },
+      analytics,
+    });
+
+    await expect(service.getByToken(RAW_TEST_TOKEN)).rejects.toMatchObject({
+      status: 404,
+    });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("getForManager não emite evento", async () => {
+    const analytics = fakeAnalytics();
+    const service = buildService({ analytics });
+
+    await service.getForManager("lead-1");
+
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("emissor que lança de forma síncrona não altera o DTO público", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn(() => {
+        throw new Error("emissor quebrado");
+      }),
+    });
+    const service = buildService({
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue(ACTIVE_TOKEN_ROW),
+      },
+      analytics,
+    });
+
+    const dto = await service.getByToken(RAW_TEST_TOKEN);
+
+    expect(dto.lead.name).toBe("João");
+    expect(dto.score.valor).toBe(2.9);
+    expect(dto.sources).toEqual([]);
+  });
+
+  it("emissor que rejeita não altera o DTO público", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn().mockRejectedValue(new Error("emissor fora do ar")),
+    });
+    const service = buildService({
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue(ACTIVE_TOKEN_ROW),
+      },
+      analytics,
+    });
+
+    const dto = await service.getByToken(RAW_TEST_TOKEN);
+
+    expect(dto.lead.name).toBe("João");
+    expect(dto.score.valor).toBe(2.9);
+    await Promise.resolve();
+  });
+});
+
+describe("PortalService — campo analytics do gerente (ANL-24, ANL-25)", () => {
+  function configWith(dashboardUrl: string | null): AnalyticsConfig {
+    return { tracker: null, server: null, dashboardUrl };
+  }
+
+  it("getForManager devolve analytics.leadId igual ao leadId pedido e dashboardUrl configurada", async () => {
+    const service = buildService({
+      analyticsConfig: () =>
+        configWith("https://analytics.rhemadata.com/dashboard"),
+    });
+
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.analytics).toEqual({
+      leadId: "lead-1",
+      dashboardUrl: "https://analytics.rhemadata.com/dashboard",
+    });
+    expect(managerPortalDTOSchema.safeParse(dto).success).toBe(true);
+  });
+
+  it("analytics.leadId usa o leadId pedido a getForManager", async () => {
+    const service = buildService({
+      analyticsConfig: () => configWith(null),
+    });
+
+    const dto = await service.getForManager("lead-42");
+
+    expect(dto.analytics).toEqual({ leadId: "lead-42", dashboardUrl: null });
+  });
+
+  it("dashboardUrl é null quando a config não tem dashboard", async () => {
+    const service = buildService({
+      analyticsConfig: () => configWith(null),
+    });
+
+    const dto = await service.getForManager("lead-1");
+
+    expect(dto.analytics.dashboardUrl).toBeNull();
+  });
+
+  it("lê UMAMI_DASHBOARD_URL pela config padrão quando analyticsConfig não é injetada", async () => {
+    vi.stubEnv(
+      "UMAMI_DASHBOARD_URL",
+      "https://analytics.rhemadata.com/dashboard",
+    );
+    try {
+      const service = buildService();
+      const dto = await service.getForManager("lead-1");
+      expect(dto.analytics.dashboardUrl).toBe(
+        "https://analytics.rhemadata.com/dashboard",
+      );
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("o DTO público (getByToken) não contém o campo analytics", async () => {
+    const service = buildService({
+      shareTokenRepo: {
+        findByHash: vi.fn().mockResolvedValue(ACTIVE_TOKEN_ROW),
+      },
+      analyticsConfig: () =>
+        configWith("https://analytics.rhemadata.com/dashboard"),
+    });
+
+    const publicDto = await service.getByToken(RAW_TEST_TOKEN);
+    const managerDto = await service.getForManager("lead-1");
+
+    expect(publicDto).not.toHaveProperty("analytics");
+    expect(managerDto).toHaveProperty("analytics");
   });
 });

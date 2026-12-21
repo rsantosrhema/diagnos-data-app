@@ -2,6 +2,20 @@ import type { LeadRepository } from "@/lib/repository/lead-repo";
 import type { LeadResponseDTO } from "@/lib/dto/lead";
 import type { PaisCode } from "@/lib/geo/countries";
 import type { Subdivision } from "@/lib/service/localidades-service";
+import { analyticsEmitter } from "@/lib/analytics/server";
+import type { AnalyticsEmitter, ServerEventName } from "@/lib/analytics/server";
+
+function fireAnalytics(
+  analytics: AnalyticsEmitter,
+  name: ServerEventName,
+  input: { leadId: string; data?: object },
+): void {
+  try {
+    void Promise.resolve(analytics.emit(name, input)).catch(() => {});
+  } catch {
+    // Falha do analytics nunca pode alterar o fluxo chamador.
+  }
+}
 
 export class LeadServiceError extends Error {
   constructor(
@@ -63,8 +77,10 @@ function sanitizeStateName(value: string | null | undefined): string | null {
 export function createLeadService(deps: {
   leadRepo: LeadRepository;
   localidades: LeadLocalidadesSource;
+  analytics?: AnalyticsEmitter;
 }) {
   const { leadRepo, localidades } = deps;
+  const analytics = deps.analytics ?? analyticsEmitter;
 
   async function resolveLocation(params: CreateLeadParams): Promise<ResolvedLocation> {
     const pais = params.pais ?? "BR";
@@ -164,6 +180,7 @@ export function createLeadService(deps: {
           stateName: location.stateName,
           pais,
         });
+        fireAnalytics(analytics, "lead_created", { leadId, data: { pais } });
         return { ok: true, leadId };
       } catch (err: unknown) {
         const pgError = err as { code?: string };

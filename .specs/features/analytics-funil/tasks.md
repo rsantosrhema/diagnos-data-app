@@ -539,11 +539,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Lead novo emite `lead_created` com `leadId` e `{ pais }` e a chamada não é `await`ada
-- [ ] Lead pendente reutilizado e e-mail concluído (409) não emitem
-- [ ] Emissor que lança de forma síncrona ou rejeita não altera o retorno de `createLead`
-- [ ] Gate check passes: `npx vitest run src/lib/service/lead-service.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
+- [x] Lead novo emite `lead_created` com `leadId` e `{ pais }` e a chamada não é `await`ada
+- [x] Lead pendente reutilizado e e-mail concluído (409) não emitem
+- [x] Emissor que lança de forma síncrona ou rejeita não altera o retorno de `createLead`
+- [x] Gate check passes: `npx vitest run src/lib/service/lead-service.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
 
 **Tests**: unit
 **Gate**: quick
@@ -567,11 +567,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Envio válido emite `screener_submitted` com `leadId` e `{ faixa }` igual ao rótulo da faixa de score
-- [ ] Honeypot, reenvio (409) e falha de validação não emitem
-- [ ] Emissor com falha não altera o `{ ok: true }` retornado
-- [ ] Gate check passes: `npx vitest run src/lib/service/screen-service.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
+- [x] Envio válido emite `screener_submitted` com `leadId` e `{ faixa }` igual ao rótulo da faixa de score
+- [x] Honeypot, reenvio (409) e falha de validação não emitem
+- [x] Emissor com falha não altera o `{ ok: true }` retornado
+- [x] Gate check passes: `npx vitest run src/lib/service/screen-service.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
 
 **Tests**: unit
 **Gate**: quick
@@ -595,11 +595,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] PDF gerado emite `report_generated` com o `leadId` do job; e-mail enviado emite `report_email_sent`
-- [ ] Falha de PDF (`pdf_failed`) ou de e-mail (`email_failed`) não emite o evento correspondente
-- [ ] Emissor com falha não altera `{ pdf, email }` nem o status do job
-- [ ] Gate check passes: `npx vitest run src/lib/service/analysis-service.test.ts src/lib/service/analysis-service.review.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
+- [x] PDF gerado emite `report_generated` com o `leadId` do job; e-mail enviado emite `report_email_sent`
+- [x] Falha de PDF (`pdf_failed`) ou de e-mail (`email_failed`) não emite o evento correspondente
+- [x] Emissor com falha não altera `{ pdf, email }` nem o status do job
+- [x] Gate check passes: `npx vitest run src/lib/service/analysis-service.test.ts src/lib/service/analysis-service.review.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
 
 **Tests**: unit
 **Gate**: quick
@@ -623,12 +623,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Token válido emite `report_opened` com o `leadId` da linha do token
-- [ ] Token inválido, expirado ou revogado emite nada e o 404 genérico não muda
-- [ ] `getForManager` não emite
-- [ ] Emissor com falha não altera o DTO público
-- [ ] Gate check passes: `npx vitest run src/lib/service/portal-service.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
+- [x] Token válido emite `report_opened` com o `leadId` da linha do token
+- [x] Token inválido, expirado ou revogado emite nada e o 404 genérico não muda
+- [x] `getForManager` não emite
+- [x] Emissor com falha não altera o DTO público
+- [x] Gate check passes: `npx vitest run src/lib/service/portal-service.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
 
 **Tests**: unit
 **Gate**: quick
@@ -652,11 +652,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] `getForManager(leadId)` devolve `analytics.leadId` igual ao `leadId` pedido
-- [ ] `dashboardUrl` é a URL configurada (`UMAMI_DASHBOARD_URL`) ou `null` quando ausente
-- [ ] O DTO público (`getByToken`) não contém o campo `analytics`
-- [ ] Gate check passes: `npx vitest run src/lib/service/portal-service.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
+- [x] `getForManager(leadId)` devolve `analytics.leadId` igual ao `leadId` pedido
+- [x] `dashboardUrl` é a URL configurada (`UMAMI_DASHBOARD_URL`) ou `null` quando ausente
+- [x] O DTO público (`getByToken`) não contém o campo `analytics`
+- [x] Gate check passes: `npx vitest run src/lib/service/portal-service.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
 
 **Tests**: unit
 **Gate**: quick
@@ -680,11 +680,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Com `dashboardUrl`, a ficha mostra o `leadId`, o botão "Copiar ID" e o link "Abrir no Umami" apontando para `dashboardUrl`, com `target="_blank"` e `rel="noopener noreferrer"`
-- [ ] Sem `dashboardUrl`, o link não aparece e o `leadId` com o botão de copiar continuam visíveis
-- [ ] Nenhuma outra seção da ficha muda
-- [ ] Gate check passes: `npx vitest run src/app/admin/leads && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
+- [x] Com `dashboardUrl`, a ficha mostra o `leadId`, o botão "Copiar ID" e o link "Abrir no Umami" apontando para `dashboardUrl`, com `target="_blank"` e `rel="noopener noreferrer"`
+- [x] Sem `dashboardUrl`, o link não aparece e o `leadId` com o botão de copiar continuam visíveis
+- [x] Nenhuma outra seção da ficha muda
+- [x] Gate check passes: `npx vitest run src/app/admin/leads && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 3 novos passam
 
 **Tests**: unit
 **Gate**: quick

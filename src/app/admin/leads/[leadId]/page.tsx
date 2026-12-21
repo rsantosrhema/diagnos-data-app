@@ -176,6 +176,16 @@ export default function LeadPortalPage() {
     if (tick > 0) load();
   }, [tick, load]);
 
+  async function handleCopyLeadId() {
+    if (!data) return;
+    try {
+      await navigator.clipboard.writeText(data.analytics.leadId);
+      pushToast("success", "ID do lead copiado");
+    } catch {
+      pushToast("error", "Não foi possível copiar o ID");
+    }
+  }
+
   async function handleCopyLink() {
     if (!data) return;
     setShareBusy(true);
@@ -256,36 +266,61 @@ export default function LeadPortalPage() {
         }
         actions={
           data ? (
-            <div className="flex shrink-0 items-center gap-3">
-              <button
-                onClick={handleReprocess}
-                className="rd-btn-ghost"
-              >
-                Gerar relatório
-              </button>
-              <button
-                onClick={handleDownloadPdf}
-                disabled={pdfBusy}
-                className="rd-btn-ghost"
-              >
-                {pdfBusy ? "Gerando PDF..." : "Exportar PDF"}
-              </button>
-              {data.share.active && (
+            <div className="flex flex-col items-end gap-3">
+              <div className="flex flex-wrap items-center justify-end gap-3 text-xs text-ink/70">
+                <span className="font-inter">
+                  ID do lead:{" "}
+                  <span className="font-mono text-ink">{data.analytics.leadId}</span>
+                </span>
                 <button
-                  onClick={handleRevoke}
-                  disabled={shareBusy}
-                  className="rd-btn-ghost hover:border-error hover:text-error"
+                  type="button"
+                  onClick={handleCopyLeadId}
+                  className="rd-btn-ghost h-8 px-3 text-xs"
                 >
-                  Revogar link
+                  Copiar ID
                 </button>
-              )}
-              <button
-                onClick={handleCopyLink}
-                disabled={shareBusy}
-                className="rd-btn"
-              >
-                {shareBusy ? "Copiando..." : "Copiar link cliente"}
-              </button>
+                {data.analytics.dashboardUrl && (
+                  <a
+                    href={data.analytics.dashboardUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rd-link text-xs"
+                  >
+                    Abrir no Umami
+                  </a>
+                )}
+              </div>
+              <div className="flex shrink-0 items-center gap-3">
+                <button
+                  onClick={handleReprocess}
+                  className="rd-btn-ghost"
+                >
+                  Gerar relatório
+                </button>
+                <button
+                  onClick={handleDownloadPdf}
+                  disabled={pdfBusy}
+                  className="rd-btn-ghost"
+                >
+                  {pdfBusy ? "Gerando PDF..." : "Exportar PDF"}
+                </button>
+                {data.share.active && (
+                  <button
+                    onClick={handleRevoke}
+                    disabled={shareBusy}
+                    className="rd-btn-ghost hover:border-error hover:text-error"
+                  >
+                    Revogar link
+                  </button>
+                )}
+                <button
+                  onClick={handleCopyLink}
+                  disabled={shareBusy}
+                  className="rd-btn"
+                >
+                  {shareBusy ? "Copiando..." : "Copiar link cliente"}
+                </button>
+              </div>
             </div>
           ) : null
         }

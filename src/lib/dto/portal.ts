@@ -58,6 +58,13 @@ export const portalDTOSchema = z
   })
   .strict();
 
+export const managerAnalyticsInfoSchema = z
+  .object({
+    leadId: z.string(),
+    dashboardUrl: z.string().nullable(),
+  })
+  .strict();
+
 export const managerPortalDTOSchema = portalDTOSchema.extend({
   email: z.string(),
   phone: z.string(),
@@ -69,9 +76,11 @@ export const managerPortalDTOSchema = portalDTOSchema.extend({
       expiresAt: z.string().nullable(),
     })
     .strict(),
+  analytics: managerAnalyticsInfoSchema,
 });
 
 export type PortalDTO = z.infer<typeof portalDTOSchema>;
+export type ManagerAnalyticsInfo = z.infer<typeof managerAnalyticsInfoSchema>;
 export type ManagerPortalDTO = z.infer<typeof managerPortalDTOSchema>;
 export type PublicPortalDTO = PortalDTO;
 

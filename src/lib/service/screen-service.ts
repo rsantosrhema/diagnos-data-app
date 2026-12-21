@@ -8,6 +8,20 @@ import type { CommercialArsenal } from "@/lib/agents/commercial-types";
 import { computeScores, computeContextualScores } from "@/lib/screener/scoring";
 import { buildAgentPayload } from "@/lib/screener/agent-payload";
 import { corporateEmailDomain } from "@/lib/agents/email-domain";
+import { analyticsEmitter } from "@/lib/analytics/server";
+import type { AnalyticsEmitter, ServerEventName } from "@/lib/analytics/server";
+
+function fireAnalytics(
+  analytics: AnalyticsEmitter,
+  name: ServerEventName,
+  input: { leadId: string; data?: object },
+): void {
+  try {
+    void Promise.resolve(analytics.emit(name, input)).catch(() => {});
+  } catch {
+    // Falha do analytics nunca pode alterar o fluxo chamador.
+  }
+}
 
 export class ScreenServiceError extends Error {
   constructor(
@@ -43,8 +57,10 @@ export function createScreenService(deps: {
   assessmentRepo: AssessmentRepository;
   contract: ScreenerContract;
   loadActiveCalibration: () => Promise<ScoringCalibration>;
+  analytics?: AnalyticsEmitter;
 }) {
   const { leadRepo, assessmentRepo, contract, loadActiveCalibration } = deps;
+  const analytics = deps.analytics ?? analyticsEmitter;
 
   return {
     async submitScreener(submission: ScreenerSubmission): Promise<{ ok: true }> {
@@ -212,6 +228,11 @@ export function createScreenService(deps: {
       } catch {
         throw new ScreenServiceError("Erro ao salvar diagnóstico", 500);
       }
+
+      fireAnalytics(analytics, "screener_submitted", {
+        leadId,
+        data: { faixa: result.band.rotulo },
+      });
 
       // 8. A geração de relatório agora é disparada sob demanda pelo gerente
       // comercial (painel admin). O submit apenas persiste os dados.
