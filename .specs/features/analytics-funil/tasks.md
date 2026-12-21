@@ -880,10 +880,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] As três decisões estão em `## Decisions` com data, rationale e status `active`
-- [ ] O Handoff registra a feature, a branch, o que o dono precisa fazer (provisionar o Umami, definir variáveis, revisar a política e o contato, rodar a retenção) e que nenhuma migration existe
+- [x] As três decisões estão em `## Decisions` com data, rationale e status `active`
+- [x] O Handoff registra a feature, a branch, o que o dono precisa fazer (provisionar o Umami, definir variáveis, revisar a política e o contato, rodar a retenção) e que nenhuma migration existe
 - [ ] `validate_state.py` da skill passa depois do Verifier
-- [ ] Gate check passes: `npm run lint`
+- [x] Gate check passes: `npm run lint`
 
 **Tests**: none
 **Gate**: build
