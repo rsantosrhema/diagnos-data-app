@@ -957,17 +957,17 @@ describe("ScreenService — analytics (ANL-13, ANL-14)", () => {
     expect(analytics.emit).not.toHaveBeenCalled();
   });
 
-  it("falha de validação (CNPJ ausente, 400) não emite evento", async () => {
+  it("falha de validação (lead não BR com CNPJ, 400) não emite evento", async () => {
     const analytics = fakeAnalytics();
     const service = createService({
       leadRepo: mockLeadRepo({
-        findById: vi.fn().mockResolvedValue(leadRow({ pais: "BR" })),
+        findById: vi.fn().mockResolvedValue(leadRow({ pais: "US" })),
       }),
       analytics,
     });
 
     await expect(
-      service.submitScreener(validSubmission({ leadId: "lead-1", cnpj: undefined })),
+      service.submitScreener(validSubmission({ leadId: "lead-1", cnpj: "11222333000181" })),
     ).rejects.toMatchObject({ status: 400 });
     expect(analytics.emit).not.toHaveBeenCalled();
   });
