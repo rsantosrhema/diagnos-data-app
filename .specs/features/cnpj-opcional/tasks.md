@@ -224,9 +224,9 @@ Phase 3: T8
 **Design ref**: `design.md` → página de revisão do perfil
 
 **Done when**:
-- [ ] Linha "Busca web" mostra status, resultados e caracteres para `fontes.web` presente (CNPJ-22)
-- [ ] Sem `fontes.web`, mostra "Não realizada" sem quebrar a página (CNPJ-22)
-- [ ] Gate quick passa: `npx vitest run "src/app/admin/leads/[leadId]/perfil/page.test.tsx" && npm run typecheck`
+- [x] Linha "Busca web" mostra status, resultados e caracteres para `fontes.web` presente (CNPJ-22)
+- [x] Sem `fontes.web`, mostra "Não realizada" sem quebrar a página (CNPJ-22)
+- [x] Gate quick passa: `npx vitest run "src/app/admin/leads/[leadId]/perfil/page.test.tsx" && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick

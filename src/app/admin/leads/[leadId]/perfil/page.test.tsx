@@ -156,6 +156,45 @@ describe("Página de revisão do perfil", () => {
     expect(screen.getByText(/Distribuidora Exemplo LTDA/)).toBeTruthy();
     expect(screen.getByText(/Comércio atacadista de alimentos/)).toBeTruthy();
     expect(screen.getByText("Site lido")).toBeTruthy();
+    expect(screen.getByText("Não realizada")).toBeTruthy();
+  });
+
+  it("mostra a fonte Busca web com status, resultados e caracteres (CNPJ-22)", async () => {
+    const base = dto();
+    vi.mocked(getBusinessProfile).mockResolvedValue({
+      profile: {
+        ...base,
+        fontes: {
+          ...base.fontes!,
+          cnpj: { status: "ausente" },
+          web: { status: "ok", resultados: 2, caracteres: 2400 },
+        },
+      },
+    });
+
+    const { default: ReviewPage } = await import("./page");
+    render(<ReviewPage />);
+
+    await screen.findByText("Busca web usada");
+    expect(screen.getByText("2 resultados · 2400 caracteres lidos")).toBeTruthy();
+  });
+
+  it("mostra Busca web não se aplica quando o CNPJ foi consultado (CNPJ-22)", async () => {
+    const base = dto();
+    vi.mocked(getBusinessProfile).mockResolvedValue({
+      profile: {
+        ...base,
+        fontes: {
+          ...base.fontes!,
+          web: { status: "nao_aplicavel", resultados: 0, caracteres: 0 },
+        },
+      },
+    });
+
+    const { default: ReviewPage } = await import("./page");
+    render(<ReviewPage />);
+
+    await screen.findByText("Não se aplica (CNPJ consultado)");
   });
 
   it("Regerar perfil avisa que as edições serão descartadas e chama generate com regenerate", async () => {
