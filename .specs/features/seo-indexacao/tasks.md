@@ -286,8 +286,8 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Teste assegura `alternates.canonical` igual a `"/privacidade"`
-- [ ] Gate check passes: `npx vitest run src/app/privacidade/page.test.tsx`
+- [x] Teste assegura `alternates.canonical` igual a `"/privacidade"`
+- [x] Gate check passes: `npx vitest run src/app/privacidade/page.test.tsx`
 
 **Tests**: unit
 **Gate**: quick

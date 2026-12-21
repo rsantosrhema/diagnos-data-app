@@ -2,7 +2,7 @@
 import React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import PrivacidadePage from "./page";
+import PrivacidadePage, { metadata } from "./page";
 
 vi.mock("next/link", () => ({
   default: ({ href, children }: { href: string; children: React.ReactNode }) =>
@@ -10,6 +10,10 @@ vi.mock("next/link", () => ({
 }));
 
 describe("/privacidade", () => {
+  it("declara /privacidade como URL canônica (IDX-13)", () => {
+    expect(metadata.alternates?.canonical).toBe("/privacidade");
+  });
+
   it("explica o que é medido, a finalidade e a ferramenta própria sem cookies", () => {
     render(React.createElement(PrivacidadePage));
 

@@ -7,6 +7,7 @@ import {
 } from "@/lib/privacy/copy";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/privacidade" },
   title: "Privacidade e uso de dados",
   description: "O que o Diagnos Data mede, para quê, por quanto tempo e como exercer seus direitos.",
 };
