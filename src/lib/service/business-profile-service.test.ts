@@ -19,6 +19,10 @@ import type {
 } from "@/lib/business-profile/schema";
 import type { CnpjLookup } from "@/lib/integrations/brasilapi";
 import type { SiteContent } from "@/lib/integrations/site-content";
+import type {
+  CompanyWebSearch,
+  CompanyWebSearchInput,
+} from "@/lib/integrations/company-web-search";
 
 const LEAD_ID = "c0b1f2e3-4a5b-6c7d-8e9f-0a1b2c3d4e5f";
 const NOW_MS = Date.parse("2026-12-08T12:00:00.000Z");
@@ -206,6 +210,16 @@ function makeDeps() {
       texto: "conteúdo",
       caracteres: 8,
     });
+  const fetchWeb = vi
+    .fn<
+      (input: CompanyWebSearchInput, signal: AbortSignal) => Promise<CompanyWebSearch>
+    >()
+    .mockResolvedValue({
+      status: "ok",
+      resultados: 2,
+      texto: "Título: Acme\nURL: https://acme.com.br\nTexto: Fabricante de embalagens",
+      caracteres: 70,
+    });
   const agent = {
     run: vi
       .fn()
@@ -219,6 +233,7 @@ function makeDeps() {
     logEvent,
     fetchCnpj,
     fetchSite,
+    fetchWeb,
     agent,
     modelId: MODEL_ID,
     now: () => NOW_MS,
@@ -232,6 +247,7 @@ function makeDeps() {
     logEvent,
     fetchCnpj,
     fetchSite,
+    fetchWeb,
     agent,
   };
 }
@@ -326,6 +342,7 @@ describe("BusinessProfileService.generate", () => {
     );
     expect(deps.fetchCnpj).not.toHaveBeenCalled();
     expect(deps.fetchSite).not.toHaveBeenCalled();
+    expect(deps.fetchWeb).not.toHaveBeenCalled();
     expect(deps.agent.run).not.toHaveBeenCalled();
   });
 
@@ -341,11 +358,13 @@ describe("BusinessProfileService.generate", () => {
     await deps.service.generate(LEAD_ID);
 
     expect(deps.fetchCnpj).not.toHaveBeenCalled();
+    expect(deps.fetchWeb).toHaveBeenCalledTimes(1);
     expect(deps.profileRepo.saveGenerated).toHaveBeenCalledWith(
       LEAD_ID,
       expect.objectContaining({
         fontes: expect.objectContaining({
           cnpj: { status: "nao_aplicavel" },
+          web: { status: "ok", resultados: 2, caracteres: 70 },
         }),
       }),
     );
@@ -367,10 +386,19 @@ describe("BusinessProfileService.generate", () => {
         fontes: expect.objectContaining({ frase: { status: "ok" } }),
       }),
     );
+    expect(deps.fetchWeb).not.toHaveBeenCalled();
+    expect(deps.profileRepo.saveGenerated).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        fontes: expect.objectContaining({
+          web: { status: "nao_aplicavel", resultados: 0, caracteres: 0 },
+        }),
+      }),
+    );
     expect(deps.logEvent).toHaveBeenCalledWith(
       LEAD_ID,
       "perfil",
-      "identidade confirmada (0.9); cnpj ok; site ok",
+      "identidade confirmada (0.9); cnpj ok; site ok; web nao_aplicavel",
       expect.any(Number),
     );
   });
@@ -487,6 +515,218 @@ describe("BusinessProfileService.generate", () => {
 
     expect(deps.fetchCnpj).toHaveBeenCalledWith("11222333000181", expect.any(AbortSignal));
     expect(deps.fetchSite).toHaveBeenCalledWith("https://acme.com.br", expect.any(AbortSignal));
+    expect(deps.fetchWeb).not.toHaveBeenCalled();
+  });
+
+  it("lead BR sem CNPJ: chama busca web uma vez e persiste fonte ok (CNPJ-09, CNPJ-11)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(leadRow({ cnpj: null }));
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(payload({ empresa: { cnpj: null } })),
+    );
+
+    const dto = await deps.service.generate(LEAD_ID);
+
+    expect(dto.status).toBe("gerado");
+    expect(deps.fetchCnpj).not.toHaveBeenCalled();
+    expect(deps.fetchWeb).toHaveBeenCalledTimes(1);
+    expect(deps.fetchWeb).toHaveBeenCalledWith(
+      {
+        nome: "Acme",
+        site: "https://acme.com.br",
+        cidade: "Votorantim",
+        estado: "SP",
+        pais: "BR",
+      },
+      expect.any(AbortSignal),
+    );
+    const agentInput = deps.agent.run.mock.calls[0][0] as {
+      web: { texto: string } | null;
+    };
+    expect(agentInput.web?.texto).toContain("Fabricante de embalagens");
+    expect(deps.agent.run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        web: {
+          status: "ok",
+          resultados: 2,
+          texto: "Título: Acme\nURL: https://acme.com.br\nTexto: Fabricante de embalagens",
+          caracteres: 70,
+        },
+        fontes: expect.objectContaining({
+          cnpj: { status: "ausente" },
+          web: { status: "ok", resultados: 2, caracteres: 70 },
+        }),
+      }),
+    );
+    expect(deps.profileRepo.saveGenerated).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        fontes: expect.objectContaining({
+          web: { status: "ok", resultados: 2, caracteres: 70 },
+        }),
+      }),
+    );
+    expect(deps.logEvent).toHaveBeenCalledWith(
+      LEAD_ID,
+      "perfil",
+      "identidade confirmada (0.9); cnpj ausente; site ok; web ok",
+      expect.any(Number),
+    );
+  });
+
+  it("prefere a UF (estado) ao nome do estado na busca web (CNPJ-09)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(
+      leadRow({ cnpj: null, city: "Votorantim", state: "SP", state_name: "São Paulo" }),
+    );
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(
+        payload({
+          empresa: { cnpj: null, estado: "SP", estado_nome: "São Paulo" },
+        }),
+      ),
+    );
+
+    await deps.service.generate(LEAD_ID);
+
+    expect(deps.fetchWeb).toHaveBeenCalledWith(
+      expect.objectContaining({ cidade: "Votorantim", estado: "SP", pais: "BR" }),
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("payload legado sem localização usa colunas do lead na busca web (CNPJ-09)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(
+      leadRow({ cnpj: null, city: "Votorantim", state: "SP", state_name: "São Paulo", pais: "BR" }),
+    );
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(
+        payload({
+          empresa: {
+            nome: null,
+            cidade: null,
+            estado: null,
+            estado_nome: null,
+            pais: null,
+            cnpj: null,
+          },
+        }),
+      ),
+    );
+
+    await deps.service.generate(LEAD_ID);
+
+    expect(deps.fetchWeb).toHaveBeenCalledWith(
+      {
+        nome: "Acme",
+        site: "https://acme.com.br",
+        cidade: "Votorantim",
+        estado: "SP",
+        pais: "BR",
+      },
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("fetchWeb rejeita: gera perfil com site e frase e persiste indisponivel (CNPJ-12)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(leadRow({ cnpj: null }));
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(payload({ empresa: { cnpj: null } })),
+    );
+    deps.fetchWeb.mockRejectedValue(new Error("falha ao iniciar Exa"));
+
+    const dto = await deps.service.generate(LEAD_ID);
+
+    expect(dto.status).toBe("gerado");
+    expect(deps.profileRepo.saveGenerated).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        origem: "llm",
+        fontes: expect.objectContaining({
+          web: { status: "indisponivel", resultados: 0, caracteres: 0 },
+        }),
+      }),
+    );
+  });
+
+  it("CNPJ fornecido mas BrasilAPI indisponível: roda busca web como fallback (CNPJ-09)", async () => {
+    const deps = makeDeps();
+    deps.fetchCnpj.mockResolvedValue({ status: "indisponivel" });
+
+    const dto = await deps.service.generate(LEAD_ID);
+
+    expect(dto.status).toBe("gerado");
+    expect(deps.fetchCnpj).toHaveBeenCalledTimes(1);
+    expect(deps.fetchWeb).toHaveBeenCalledTimes(1);
+    expect(deps.profileRepo.saveGenerated).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        fontes: expect.objectContaining({
+          cnpj: { status: "indisponivel" },
+          web: { status: "ok", resultados: 2, caracteres: 70 },
+        }),
+      }),
+    );
+  });
+
+  it("busca web indisponível: gera perfil com site e frase e persiste indisponivel (CNPJ-12)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(leadRow({ cnpj: null }));
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(payload({ empresa: { cnpj: null } })),
+    );
+    deps.fetchWeb.mockResolvedValue({
+      status: "indisponivel",
+      resultados: 0,
+      texto: "",
+      caracteres: 0,
+    });
+
+    const dto = await deps.service.generate(LEAD_ID);
+
+    expect(dto.status).toBe("gerado");
+    expect(deps.profileRepo.saveGenerated).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        origem: "llm",
+        fontes: expect.objectContaining({
+          web: { status: "indisponivel", resultados: 0, caracteres: 0 },
+        }),
+      }),
+    );
+    expect(deps.agent.run).toHaveBeenCalledWith(
+      expect.objectContaining({
+        web: { status: "indisponivel", resultados: 0, texto: "", caracteres: 0 },
+      }),
+    );
+  });
+
+  it("busca web vazia: gera perfil e persiste vazio (CNPJ-13)", async () => {
+    const deps = makeDeps();
+    deps.leadRepo.findById.mockResolvedValue(leadRow({ cnpj: null }));
+    deps.assessmentRepo.findByLeadId.mockResolvedValue(
+      assessmentRow(payload({ empresa: { cnpj: null } })),
+    );
+    deps.fetchWeb.mockResolvedValue({
+      status: "vazio",
+      resultados: 0,
+      texto: "",
+      caracteres: 0,
+    });
+
+    const dto = await deps.service.generate(LEAD_ID);
+
+    expect(dto.status).toBe("gerado");
+    expect(deps.profileRepo.saveGenerated).toHaveBeenCalledWith(
+      LEAD_ID,
+      expect.objectContaining({
+        fontes: expect.objectContaining({
+          web: { status: "vazio", resultados: 0, caracteres: 0 },
+        }),
+      }),
+    );
   });
 });
 

@@ -619,10 +619,10 @@ describe("ScreenService — nome do estado no payload (LOC/T15)", () => {
 });
 
 describe("ScreenService — campos do negócio", () => {
-  it("lead BR sem cnpj: 400 antes de gravar qualquer coisa (FORM-11)", async () => {
-    const updateBusinessInfo = vi.fn();
-    const createAssessmentResponse = vi.fn();
-    const createDiagnostic = vi.fn();
+  it("lead BR sem cnpj: conclui e grava cnpj null (CNPJ-06)", async () => {
+    const updateBusinessInfo = vi.fn().mockResolvedValue(undefined);
+    const createAssessmentResponse = vi.fn().mockResolvedValue(undefined);
+    const createDiagnostic = vi.fn().mockResolvedValue(undefined);
     const service = createService({
       leadRepo: mockLeadRepo({
         findById: vi.fn().mockResolvedValue(leadRow({ pais: "BR" })),
@@ -638,29 +638,35 @@ describe("ScreenService — campos do negócio", () => {
       service.submitScreener(
         validSubmission({ leadId: "lead-1", cnpj: undefined }),
       ),
-    ).rejects.toMatchObject({
-      name: "ScreenServiceError",
-      status: 400,
-      message: "Informe um CNPJ válido",
-    });
-    expect(updateBusinessInfo).not.toHaveBeenCalled();
-    expect(createAssessmentResponse).not.toHaveBeenCalled();
-    expect(createDiagnostic).not.toHaveBeenCalled();
+    ).resolves.toEqual({ ok: true });
+    expect(updateBusinessInfo).toHaveBeenCalledWith(
+      "lead-1",
+      expect.objectContaining({ cnpj: null }),
+    );
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.cnpj).toBeNull();
   });
 
-  it("lead BR com cnpj vazio é tratado como ausente (FORM-11)", async () => {
-    const updateBusinessInfo = vi.fn();
+  it("lead BR com cnpj vazio é tratado como ausente e grava null (CNPJ-06)", async () => {
+    const updateBusinessInfo = vi.fn().mockResolvedValue(undefined);
+    const createAssessmentResponse = vi.fn().mockResolvedValue(undefined);
     const service = createService({
       leadRepo: mockLeadRepo({
         findById: vi.fn().mockResolvedValue(leadRow({ pais: "BR" })),
         updateBusinessInfo,
       }),
+      assessmentRepo: mockAssessmentRepo({ createAssessmentResponse }),
     });
 
     await expect(
       service.submitScreener(validSubmission({ leadId: "lead-1", cnpj: "" })),
-    ).rejects.toMatchObject({ status: 400 });
-    expect(updateBusinessInfo).not.toHaveBeenCalled();
+    ).resolves.toEqual({ ok: true });
+    expect(updateBusinessInfo).toHaveBeenCalledWith(
+      "lead-1",
+      expect.objectContaining({ cnpj: null }),
+    );
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.cnpj).toBeNull();
   });
 
   it("lead não BR com cnpj: 400 e nada gravado (FORM-12)", async () => {
@@ -804,14 +810,14 @@ describe("ScreenService — campos do negócio", () => {
     expect(createAssessmentResponse).not.toHaveBeenCalled();
   });
 
-  it("fallback sem leadId que cria lead: tratado como BR e exige cnpj (FORM-11)", async () => {
-    const updateBusinessInfo = vi.fn();
+  it("fallback sem leadId que cria lead: tratado como BR e aceita sem cnpj (CNPJ-06)", async () => {
+    const updateBusinessInfo = vi.fn().mockResolvedValue(undefined);
     const create = vi.fn().mockResolvedValue("lead-new");
     const findByEmail = vi
       .fn()
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(leadRow({ id: "lead-new", status: "pendente" }));
-    const createAssessmentResponse = vi.fn();
+    const createAssessmentResponse = vi.fn().mockResolvedValue(undefined);
     const service = createService({
       leadRepo: mockLeadRepo({
         findById: vi.fn(),
@@ -826,10 +832,14 @@ describe("ScreenService — campos do negócio", () => {
       service.submitScreener(
         validSubmission({ leadId: undefined, cnpj: undefined }),
       ),
-    ).rejects.toMatchObject({ status: 400 });
+    ).resolves.toEqual({ ok: true });
     expect(create).toHaveBeenCalledTimes(1);
-    expect(updateBusinessInfo).not.toHaveBeenCalled();
-    expect(createAssessmentResponse).not.toHaveBeenCalled();
+    expect(updateBusinessInfo).toHaveBeenCalledWith(
+      "lead-new",
+      expect.objectContaining({ cnpj: null }),
+    );
+    const payload = agentPayloadFrom(createAssessmentResponse);
+    expect(payload.empresa.cnpj).toBeNull();
   });
 
   it("fallback sem leadId que cria lead com cnpj: grava e envia ao payload", async () => {

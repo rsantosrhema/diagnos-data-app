@@ -161,9 +161,21 @@ describe("profileIdentitySchema", () => {
     ).toBe(false);
   });
 
-  it("recusa fonte coerente fora de site/cnpj/frase", () => {
+  it("aceita web como fonte coerente e recusa fonte fora do conjunto", () => {
+    expect(
+      profileIdentitySchema.safeParse({
+        ...IDENTIDADE,
+        fontes_coerentes: ["site", "frase", "web", "cnpj"],
+      }).success,
+    ).toBe(true);
     expect(
       profileIdentitySchema.safeParse({ ...IDENTIDADE, fontes_coerentes: ["busca"] }).success,
+    ).toBe(false);
+    expect(
+      profileIdentitySchema.safeParse({
+        ...IDENTIDADE,
+        fontes_coerentes: ["site", "cnpj", "frase", "web", "site"],
+      }).success,
     ).toBe(false);
   });
 
@@ -212,6 +224,38 @@ describe("profileSourcesSchema", () => {
         frase: { status: "ausente" },
       }).success,
     ).toBe(true);
+  });
+
+  it("aceita web com status, resultados e caracteres e mantém objeto antigo sem web", () => {
+    const comWeb = profileSourcesSchema.safeParse({
+      cnpj: { status: "ausente" },
+      site: { status: "ok", url: "https://empresa.com.br", caracteres: 1200 },
+      frase: { status: "ok" },
+      web: { status: "ok", resultados: 3, caracteres: 2400 },
+    });
+    expect(comWeb.success).toBe(true);
+    if (comWeb.success) {
+      expect(comWeb.data.web).toEqual({ status: "ok", resultados: 3, caracteres: 2400 });
+    }
+
+    const antigo = profileSourcesSchema.safeParse({
+      cnpj: { status: "ok", dados: CNPJ_DADOS },
+      site: { status: "ok", caracteres: 1200 },
+      frase: { status: "ok" },
+    });
+    expect(antigo.success).toBe(true);
+    if (antigo.success) expect(antigo.data.web).toBeUndefined();
+
+    for (const status of ["ok", "vazio", "indisponivel", "ausente", "nao_aplicavel"] as const) {
+      expect(
+        profileSourcesSchema.safeParse({
+          cnpj: { status: "ausente" },
+          site: { status: "ausente", caracteres: 0 },
+          frase: { status: "ok" },
+          web: { status, resultados: 0, caracteres: 0 },
+        }).success,
+      ).toBe(true);
+    }
   });
 });
 
