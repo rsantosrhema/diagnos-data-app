@@ -171,12 +171,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Payload com `url` iniciada em `/admin`, `/api` ou `/r/` retorna `false`; `/`, `/diagnostico` e `/privacidade` retornam o payload
-- [ ] `getItem("diagnos.analytics.optout")` não vazio cancela qualquer envio
-- [ ] Exceção em `getItem` ou payload sem `url` não lança: retorna `false` em exceção e o payload sem `url`
-- [ ] `BEFORE_SEND_SOURCE` define `window.diagnosAnalyticsBeforeSend` e não referencia nenhum identificador do bundle
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/before-send.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 9 testes passam
+- [x] Payload com `url` iniciada em `/admin`, `/api` ou `/r/` retorna `false`; `/`, `/diagnostico` e `/privacidade` retornam o payload
+- [x] `getItem("diagnos.analytics.optout")` não vazio cancela qualquer envio
+- [x] Exceção em `getItem` ou payload sem `url` não lança: retorna `false` em exceção e o payload sem `url`
+- [x] `BEFORE_SEND_SOURCE` define `window.diagnosAnalyticsBeforeSend` e não referencia nenhum identificador do bundle
+- [x] Gate check passes: `npx vitest run src/lib/analytics/before-send.test.ts && npm run typecheck`
+- [x] Test count: ≥ 9 testes passam
 
 **Tests**: unit
 **Gate**: quick
