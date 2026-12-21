@@ -710,11 +710,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] A página mostra finalidade, ferramenta própria sem cookies, identificador opaco, retenção de 12 e 24 meses (lidos das constantes), direitos do titular e o e-mail de contato
-- [ ] Marca visível de que o texto aguarda revisão jurídica **não** vai para a página; a pendência fica em `design.md` e no PR
-- [ ] Segue o design system (AD-035): Poppins e Inter, papéis de cor, texto de apoio ≥ `ink/70`
-- [ ] Gate check passes: `npx vitest run src/app/privacidade/page.test.tsx && npm run typecheck`
-- [ ] Test count: ≥ 3 testes passam
+- [x] A página mostra finalidade, ferramenta própria sem cookies, identificador opaco, retenção de 12 e 24 meses (lidos das constantes), direitos do titular e o e-mail de contato
+- [x] Marca visível de que o texto aguarda revisão jurídica **não** vai para a página; a pendência fica em `design.md` e no PR
+- [x] Segue o design system (AD-035): Poppins e Inter, papéis de cor, texto de apoio ≥ `ink/70`
+- [x] Gate check passes: `npx vitest run src/app/privacidade/page.test.tsx && npm run typecheck`
+- [x] Test count: ≥ 3 testes passam
 
 **Tests**: unit
 **Gate**: quick
