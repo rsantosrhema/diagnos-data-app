@@ -157,11 +157,11 @@ Phase 3: T8
 **Design ref**: `design.md` → `company-web-search.ts`
 
 **Done when**:
-- [ ] Query contém nome entre aspas, host do site, cidade e estado, cortada em 200 caracteres; `null` sem nome nem host (CNPJ-14)
-- [ ] `exa.search` chamado com `type: "auto"`, `category: "company"`, `numResults: 5`, texto máx. 1200 por resultado, `userLocation` só para país de 2 letras (CNPJ-14)
-- [ ] Resultados sem URL descartados; caracteres de controle removidos; cada texto limitado a 1200 e total a 6000 (CNPJ-15)
-- [ ] Erro e timeout de 10000 ms retornam `indisponivel`; lista vazia retorna `vazio` (CNPJ-12, CNPJ-13)
-- [ ] Gate quick passa: `npx vitest run src/lib/integrations/company-web-search.test.ts && npm run typecheck`
+- [x] Query contém nome entre aspas, host do site, cidade e estado, cortada em 200 caracteres; `null` sem nome nem host (CNPJ-14)
+- [x] `exa.search` chamado com `type: "auto"`, `category: "company"`, `numResults: 5`, texto máx. 1200 por resultado, `userLocation` só para país de 2 letras (CNPJ-14)
+- [x] Resultados sem URL descartados; caracteres de controle removidos; cada texto limitado a 1200 e total a 6000 (CNPJ-15)
+- [x] Erro e timeout de 10000 ms retornam `indisponivel`; lista vazia retorna `vazio` (CNPJ-12, CNPJ-13)
+- [x] Gate quick passa: `npx vitest run src/lib/integrations/company-web-search.test.ts && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
