@@ -340,10 +340,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] O layout monta os dois componentes sem alterar fontes, metadados nem classes do `<body>`
-- [ ] O teste do layout existente continua verde e ganha uma asserção de que, sem variáveis, nenhum `<script>` do Umami é renderizado
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
-- [ ] Test count: a suíte inteira passa e `layout.test.tsx` mantém os 2 testes atuais mais ≥ 1
+- [x] O layout monta os dois componentes sem alterar fontes, metadados nem classes do `<body>`
+- [x] O teste do layout existente continua verde e ganha uma asserção de que, sem variáveis, nenhum `<script>` do Umami é renderizado
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Test count: a suíte inteira passa e `layout.test.tsx` mantém os 2 testes atuais mais ≥ 1
 
 **Tests**: unit
 **Gate**: full

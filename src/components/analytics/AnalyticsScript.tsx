@@ -9,6 +9,8 @@ export function AnalyticsScript(): ReactElement | null {
 
   return (
     <>
+      {/* App Router injeta o script beforeInteractive a partir do layout raiz; a regra do Next mira pages/_document. */}
+      {/* eslint-disable-next-line @next/next/no-before-interactive-script-outside-document */}
       <Script
         id="diagnos-analytics-guard"
         strategy="beforeInteractive"
