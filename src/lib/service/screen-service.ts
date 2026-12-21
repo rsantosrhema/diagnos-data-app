@@ -111,10 +111,7 @@ export function createScreenService(deps: {
 
       // 3. Regra do CNPJ por país (antes de gravar qualquer coisa)
       const isBrazil = (location.pais ?? "BR") === "BR";
-      const cnpj = submission.cnpj ?? null;
-      if (isBrazil && !cnpj) {
-        throw new ScreenServiceError("Informe um CNPJ válido", 400);
-      }
+      const cnpj = submission.cnpj && submission.cnpj.trim() !== "" ? submission.cnpj : null;
       if (!isBrazil && cnpj) {
         throw new ScreenServiceError("CNPJ só se aplica a empresas no Brasil", 400);
       }

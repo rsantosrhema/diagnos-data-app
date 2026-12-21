@@ -132,7 +132,7 @@ function fillBusinessFields(overrides: {
   fireEvent.change(screen.getByLabelText(/site da empresa/i), {
     target: { value: overrides.site ?? SITE },
   });
-  const cnpjField = screen.queryByLabelText(/^cnpj$/i);
+  const cnpjField = screen.queryByLabelText(/cnpj \(opcional\)/i);
   if (cnpjField) {
     fireEvent.change(cnpjField, { target: { value: overrides.cnpj ?? CNPJ } });
   }
@@ -350,13 +350,13 @@ describe("DiagnosticoPage — campos do negócio", () => {
     });
   }
 
-  it("mostra frase, site e CNPJ com os rótulos do spec para lead BR (FORM-01)", async () => {
+  it("mostra frase, site e CNPJ opcional para lead BR (CNPJ-01)", async () => {
     await renderReady();
     expect(
       screen.getByLabelText(/em uma frase: o que sua empresa vende e para quem\?/i),
     ).toBeTruthy();
     expect(screen.getByLabelText(/site da empresa/i)).toBeTruthy();
-    expect(screen.getByLabelText(/^cnpj$/i)).toBeTruthy();
+    expect(screen.getByLabelText(/cnpj \(opcional\)/i)).toBeTruthy();
   });
 
   it("limita a frase a 1500 caracteres no textarea (FORM-03)", async () => {
@@ -421,11 +421,11 @@ describe("DiagnosticoPage — campos do negócio", () => {
     });
   });
 
-  it("bloqueia o avanço com CNPJ inválido (FORM-05)", async () => {
+  it("bloqueia o avanço com CNPJ inválido quando preenchido (CNPJ-03)", async () => {
     await renderReady();
     fillProfile();
     fillBusinessFields();
-    fireEvent.change(screen.getByLabelText(/^cnpj$/i), {
+    fireEvent.change(screen.getByLabelText(/cnpj \(opcional\)/i), {
       target: { value: "11222333000182" },
     });
     clickNext();
@@ -435,19 +435,20 @@ describe("DiagnosticoPage — campos do negócio", () => {
     });
   });
 
-  it("bloqueia o avanço com CNPJ vazio para lead BR (FORM-05)", async () => {
+  it("permite avançar com CNPJ vazio para lead BR (CNPJ-02)", async () => {
     await renderReady();
     fillProfile();
     fillBusinessFields({ cnpj: "" });
     clickNext();
     await waitFor(() => {
-      expect(screen.getByText(/informe um cnpj válido/i)).toBeTruthy();
+      expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+      expect(screen.queryByText(/informe um cnpj válido/i)).toBeNull();
     });
   });
 
   it("aplica a máscara 00.000.000/0000-00 e aceita letras (FORM-07)", async () => {
     await renderReady();
-    const cnpjField = screen.getByLabelText(/^cnpj$/i) as HTMLInputElement;
+    const cnpjField = screen.getByLabelText(/cnpj \(opcional\)/i) as HTMLInputElement;
 
     fireEvent.change(cnpjField, { target: { value: "11222333000181" } });
     expect(cnpjField.value).toBe("11.222.333/0001-81");
@@ -471,7 +472,7 @@ describe("DiagnosticoPage — campos do negócio", () => {
     );
 
     await renderReady();
-    expect(screen.queryByLabelText(/^cnpj$/i)).toBeNull();
+    expect(screen.queryByLabelText(/cnpj \(opcional\)/i)).toBeNull();
 
     await advanceThroughAllSteps();
 
@@ -512,6 +513,43 @@ describe("DiagnosticoPage — campos do negócio", () => {
     });
   });
 
+  it("omite a chave cnpj no submit quando o lead BR deixa o campo vazio (CNPJ-05)", async () => {
+    const { submitScreener } = await import("@/lib/api/client");
+    await renderReady();
+    await waitFor(() => {
+      expect(screen.getByText(/olá, joão silva/i)).toBeTruthy();
+    });
+    selectDropdownOption("segmento", 0);
+    selectDropdownOption("pessoas", 0);
+    selectDropdownOption("faturamento", 0);
+    fillBusinessFields({ cnpj: "" });
+    clickNext();
+    await waitFor(() => {
+      expect(screen.getAllByText(/dimensão 1/i).length).toBeGreaterThan(0);
+    });
+    for (let i = 0; i < 10; i += 1) {
+      await waitFor(() => selectSecondOption());
+      clickNext();
+    }
+    await waitFor(() => selectSecondOption());
+    clickNext();
+    await waitFor(() => {
+      fireEvent.click(screen.getByRole("checkbox"));
+    });
+    fireEvent.click(screen.getByText(/enviar diagnóstico/i));
+
+    await waitFor(() => {
+      expect(screen.getByText(/diagnóstico enviado/i)).toBeTruthy();
+      const calls = (submitScreener as unknown as { mock: { calls: unknown[][] } })
+        .mock.calls;
+      expect(calls).toHaveLength(1);
+      const input = calls[0][0] as Record<string, unknown>;
+      expect(input.businessDescription).toBe(DESCRIPTION);
+      expect(input.companySite).toBe("https://empresa.com.br");
+      expect("cnpj" in input).toBe(false);
+    });
+  });
+
   it("restaura frase, site e CNPJ do rascunho (FORM-08)", async () => {
     const first = render(React.createElement(DiagnosticoPage));
     await waitFor(() => {
@@ -538,7 +576,7 @@ describe("DiagnosticoPage — campos do negócio", () => {
       expect((screen.getByLabelText(/site da empresa/i) as HTMLInputElement).value).toBe(
         "https://www.insumos.com.br",
       );
-      expect((screen.getByLabelText(/^cnpj$/i) as HTMLInputElement).value).toBe(
+      expect((screen.getByLabelText(/cnpj \(opcional\)/i) as HTMLInputElement).value).toBe(
         "11.222.333/0001-81",
       );
     });
@@ -558,14 +596,14 @@ describe("DiagnosticoPage — campos do negócio", () => {
       (screen.getByLabelText(/o que sua empresa vende/i) as HTMLTextAreaElement).value,
     ).toBe("");
     expect((screen.getByLabelText(/site da empresa/i) as HTMLInputElement).value).toBe("");
-    expect((screen.getByLabelText(/^cnpj$/i) as HTMLInputElement).value).toBe("");
+    expect((screen.getByLabelText(/cnpj \(opcional\)/i) as HTMLInputElement).value).toBe("");
 
     fillProfile();
     clickNext();
     await waitFor(() => {
       expect(screen.getByText(/descreva em pelo menos 30 caracteres/i)).toBeTruthy();
       expect(screen.getByText(/informe um site válido/i)).toBeTruthy();
-      expect(screen.getByText(/informe um cnpj válido/i)).toBeTruthy();
+      expect(screen.queryByText(/informe um cnpj válido/i)).toBeNull();
     });
   });
 });

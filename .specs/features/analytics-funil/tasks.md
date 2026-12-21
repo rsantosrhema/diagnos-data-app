@@ -867,7 +867,7 @@ T27 → T28
 
 #### T28: Fechar a feature no STATE.md
 
-**What**: Registrar AD-037, AD-038 e AD-039 e atualizar o Handoff.
+**What**: Registrar AD-038, AD-039 e AD-040 e atualizar o Handoff.
 **Where**: `.specs/STATE.md`
 **Depends on**: T27
 **Reuses**: Formato de `## Decisions` e `## Handoff`

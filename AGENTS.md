@@ -15,10 +15,10 @@ This file is the **system prompt** for any code agent (OpenCode, Claude Code, Cu
 The product flow is:
 
 1. **Landing page** - the visitor fills the lead form (name, company, phone, email, role, país com bandeira, estado/província e cidade pesquisáveis para ~250 países) and is redirected straight to the screener. Duplicate emails reuse the existing pending lead; a completed email is rejected (409). O rodapé exibe a atribuição das localidades (ODbL) e `/creditos` lista as fontes (IBGE, dr5hn/ODbL, flag-icons).
-2. **Multi-step form** - the lead answers a contract-driven questionnaire (company profile + 10 DAMA-DMBOK2 dimensions + 1 commercial question + consent). Na etapa de perfil o lead também descreve em uma frase o que vende e para quem (30–1500 caracteres), informa o site e, se a empresa for do Brasil, o CNPJ (numérico ou alfanumérico). Each dimension has 5 levels (1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado).
+2. **Multi-step form** - the lead answers a contract-driven questionnaire (company profile + 10 DAMA-DMBOK2 dimensions + 1 commercial question + consent). Na etapa de perfil o lead também descreve em uma frase o que vende e para quem (30–1500 caracteres), informa o site e, se a empresa for do Brasil, o CNPJ (opcional, numérico ou alfanumérico). Each dimension has 5 levels (1 Inicial · 2 Repetível · 3 Definido · 4 Gerenciado · 5 Otimizado).
 3. **Deterministic scoring** - the answers are scored with a fixed formula (weighted aggregate), producing a score band and per-dimension levels. No LLM is involved in the screener.
 4. **Persistence** - the lead (incluindo frase, site, CNPJ e estado/subdivisão), the raw answers, and the computed diagnostic are stored in **Supabase**. No PDF is generated at this point.
-5. **Business profile (enrichment)** - before any report, the manager reviews a structured profile of the business (`/admin/leads/{leadId}/perfil`). It is generated from the lead's frase/site/CNPJ (BrasilAPI for CNPJ, Exa `getContents` for the site, one LLM call via `getStageLlmModel("profile")`) with a verified `identidade` (status, confiança, justificativa, alertas). O gerente edita, corrige site/CNPJ do lead, regera e confirma; lead legado (sem frase, site e CNPJ) fica `origem: legado`/`insuficiente` e pode ser preenchido à mão ou gerado sem perfil. O perfil confirmado é congelado em `business_profiles.perfil_confirmado` e anexado ao `AgentPayload` em memória pelo worker — nunca em `assessment_responses`.
+5. **Business profile (enrichment)** - before any report, the manager reviews a structured profile of the business (`/admin/leads/{leadId}/perfil`). It is generated from the lead's frase/site/CNPJ (BrasilAPI for CNPJ when present; without successful CNPJ data, Exa `search` fallback by company name + site + city/UF; Exa `getContents` for the site; one LLM call via `getStageLlmModel("profile")`) with a verified `identidade` (status, confiança, justificativa, alertas). O gerente edita, corrige site/CNPJ do lead, regera e confirma; lead legado (sem frase, site e CNPJ) fica `origem: legado`/`insuficiente` e pode ser preenchido à mão ou gerado sem perfil. O perfil confirmado é congelado em `business_profiles.perfil_confirmado` e anexado ao `AgentPayload` em memória pelo worker — nunca em `assessment_responses`.
 6. **On-demand report** - the **commercial manager**, via the admin panel (`/admin`), clicks "Gerar relatório", which opens the profile review; only a confirmed profile (or an explicit "Gerar sem perfil") lets `generateReport` enqueue the job. The analysis pipeline (researcher + judge + analyst + writer + Arsenal comercial + PDF + email via Resend) runs in the background worker.
 
 The questionnaire content is data-driven: it lives in `docs/snapshot-maturidade-dados.json` and is typed/loaded via a Zod-validated contract in `src/lib/screener/contract.ts`. Changing questions, weights, or score bands is a data change, not a redeploy.
@@ -94,7 +94,7 @@ diagnos-data-app/
 │   │   ├── email/                # Resend email sending (report)
 │   │   ├── geo/                  # lista de ~250 países (dados gerados + bandeiras)
 │   │   ├── http/                 # client IP helpers, dispatch do worker
-│   │   ├── integrations/         # BrasilAPI (CNPJ) e conteúdo do site via Exa
+│   │   ├── integrations/         # BrasilAPI (CNPJ), conteúdo do site e busca web via Exa
 │   │   ├── localidades/          # UFs brasileiras (IBGE é consultado pelo service)
 │   │   ├── privacy/              # textos de medição, retenção e contato da privacidade
 │   │   ├── report/               # concrete PDF generator (@react-pdf/renderer)
@@ -125,7 +125,7 @@ The screener is the heart of the system. It is fully deterministic and lives und
 
 ### 4.2 Public entry (`src/app/diagnostico/page.tsx`)
 
-- Multi-step wizard: info (company profile + frase do negócio, site e CNPJ) → dimensions (10) → commercial (1) → consent.
+- Multi-step wizard: info (company profile + frase do negócio, site e CNPJ opcional) → dimensions (10) → commercial (1) → consent.
 - Lead identity (name/email/company/leadId/país) is hydrated from `sessionStorage` (`diagnos_lead`, written by the landing form via `src/lib/lead-storage.ts`); answers — including frase, site e CNPJ — are persisted to `localStorage` as draft (anti-abandonment).
 - On submit it calls `submitScreener` (`src/lib/api/client.ts`) which POSTs to `/api/public-proxy/screener`.
 
@@ -138,7 +138,7 @@ client → /api/public-proxy/screener → (injects x-internal-api-key) → /api/
       1. honeypot check   (website filled → silently ok)
       2. resolve lead (by leadId from sessionStorage, fallback by email)
       3. block resubmission (existing assessment → 409)
-      4. enforce CNPJ: obrigatório para lead BR; 400 se lead não-BR enviar CNPJ
+      4. CNPJ opcional no BR (400 se lead não-BR enviar CNPJ)
       5. compute scores (src/lib/screener/scoring.ts)
       6. build agent payload (src/lib/screener/agent-payload.ts)   [consumed later by analysis agents]
          empresa ganha descricao_negocio, site, cnpj e estado_nome (código em `estado`)
@@ -151,8 +151,8 @@ client → /api/public-proxy/screener → (injects x-internal-api-key) → /api/
 
 - Manager logs into `/admin` (Supabase Auth). "Gerar relatório" (na lista ou no detalhe do lead) navega para `/admin/leads/{leadId}/perfil` e **não** enfileira o pipeline.
 - **Passo 1 — perfil do negócio** (`src/lib/service/business-profile-service.ts`; rotas internas `/api/admin/business-profile/*`, proxies `/api/admin-proxy/business-profile/*`):
-  - Abrir a página sem perfil dispara uma geração síncrona com orçamento de 60 s: BrasilAPI para o CNPJ (6 s; `qsa` é descartado), Exa `getContents` do site (15 s; persiste só título e contagem) e exatamente uma chamada de LLM `getStageLlmModel("profile")`.
-  - Regras determinísticas limitam o que o LLM sugere: `identidade.status` (`confirmada`/`provavel`/`divergente`/`insuficiente`), `confirmada` exige ≥ 2 fontes coerentes, UF/município divergentes ou situação cadastral ≠ ATIVA viram alerta e teto `provavel`; lead sem frase, site e CNPJ fica `origem: legado` com identidade `insuficiente` (sem chamadas externas).
+  - Abrir a página sem perfil dispara uma geração síncrona com orçamento de 60 s: BrasilAPI para o CNPJ quando presente (6 s; `qsa` é descartado), Exa `getContents` do site (15 s; persiste só título e contagem) e, quando não há dados de CNPJ (`ok`), busca web Exa por nome + site + cidade/UF (10 s; persiste `fontes.web` com status/resultados/caracteres), mais exatamente uma chamada de LLM `getStageLlmModel("profile")`.
+  - Regras determinísticas limitam o que o LLM sugere: `identidade.status` (`confirmada`/`provavel`/`divergente`/`insuficiente`), `confirmada` exige ≥ 2 fontes coerentes (`site`, `cnpj`, `frase`, `web`), UF/município divergentes ou situação cadastral ≠ ATIVA viram alerta e teto `provavel`; o status só vira `insuficiente` (confiança ≤ 0,3) sem CNPJ `ok`, site `ok` e web `ok`; lead sem frase, site e CNPJ fica `origem: legado` com identidade `insuficiente` (sem chamadas externas).
   - O gerente edita todos os campos (`PUT .../[leadId]`), corrige site/CNPJ do lead (`PUT .../[leadId]/inputs`, inclusive em lead legado) e regera (`generate` com `regenerate: true`, que descarta edições). Geração concorrente responde 409.
   - `POST .../confirm` grava `perfil_confirmado` (editado ?? gerado), autoria, `modelo_negocio`/`pais`/`uf`/`municipio`, registra o log `perfil_confirmado` e chama `adminService.generateReport`.
 - `adminService.generateReport` recusa com 409 ("Confirme o perfil do negócio antes de gerar o relatório") qualquer lead sem perfil `confirmado` — inclusive quando chamado por `/api/admin/analysis/reprocess`. `sem_perfil = true` só existe quando o gerente escolhe "Gerar sem perfil". Com o perfil confirmado, valida status/diagnóstico e enfileira o job na pgmq `analysis_jobs`.

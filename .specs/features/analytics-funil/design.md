@@ -218,7 +218,7 @@ interface ManagerAnalyticsInfo {
 | Retenção | Dois estágios (12 e 24 meses) por job SQL do dono | O Umami não tem retenção nativa |
 
 > **Project-level decisions** a registrar em `.specs/STATE.md` no fechamento (orquestrador, com `tlc-spec-driven`):
-> - **AD-037** — Umami self-hosted é a ferramenta de analytics; Distinct ID é só o `leadId`; allowlist de dados por evento; nenhuma PII na ferramenta.
-> - **AD-038** — Eventos de conversão saem do servidor, depois do commit, em fire-and-forget com teto de 2000 ms; falha do analytics nunca altera o fluxo.
-> - **AD-039** — Analytics é opcional e desligado por padrão; sem variáveis, nenhum script e nenhuma chamada de rede.
+> - **AD-038** — Umami self-hosted é a ferramenta de analytics; Distinct ID é só o `leadId`; allowlist de dados por evento; nenhuma PII na ferramenta.
+> - **AD-039** — Eventos de conversão saem do servidor, depois do commit, em fire-and-forget com teto de 2000 ms; falha do analytics nunca altera o fluxo.
+> - **AD-040** — Analytics é opcional e desligado por padrão; sem variáveis, nenhum script e nenhuma chamada de rede.
 > - ADR `docs/decisions/013-analytics-umami.md` registra o contexto e as alternativas (Plausible, Matomo, Rybbit, OpenPanel, PostHog).

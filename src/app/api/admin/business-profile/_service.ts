@@ -9,6 +9,7 @@ import { createMarketInsightsRepository } from "@/lib/repository/market-insights
 import { createBusinessProfileService } from "@/lib/service/business-profile-service";
 import { fetchCnpjData } from "@/lib/integrations/brasilapi";
 import { fetchSiteContent } from "@/lib/integrations/site-content";
+import { fetchCompanyWebSearch } from "@/lib/integrations/company-web-search";
 import { createBusinessProfileAgent } from "@/lib/agents/business-profile";
 import { getStageLlmModel, getStageModelId } from "@/lib/agents/llm";
 
@@ -33,6 +34,10 @@ export function createRouteService(options: { withGeneration?: boolean } = {}) {
     fetchSite: generate
       ? (url, signal) =>
           fetchSiteContent(url, { exa: new Exa(getEnv().EXA_API_KEY), signal })
+      : () => notUsed(),
+    fetchWeb: generate
+      ? (input, signal) =>
+          fetchCompanyWebSearch(input, { exa: new Exa(getEnv().EXA_API_KEY), signal })
       : () => notUsed(),
     agent: generate
       ? createBusinessProfileAgent({ llm: getStageLlmModel("profile") })
