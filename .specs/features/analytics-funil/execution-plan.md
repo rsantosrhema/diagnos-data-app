@@ -43,7 +43,9 @@ Eventos: navegador — `landing_cta_click`, `lead_form_started`, `lead_form_erro
 
 Ondas: **1** lane A (T1–T12) → merge em `feat/analytics-funil` → **2** lanes B, C e D em paralelo → merges → **3** testador (T27) → fechamento (T28) → PR para `dev`.
 
-Modelos (pelo `development-workflow.md`): lanes de execução em opencode2 + DeepSeek v4.1 flash; revisão e teste em Claude Sonnet 5.5; planejamento e fechamento em Claude Opus 5.5 com `tlc-spec-driven`. A lane A é a que mais precisa de revisão cuidadosa, porque os contratos dela travam as outras três.
+Modelos desta feature (decisão do dono em 2026-12-21; substitui os modelos de revisão e teste do `development-workflow.md` só aqui): execução e testes em opencode2 + `opencode-go/deepseek-v4.1-flash`; code review em opencode2 + `commandcode/z-ai/glm-5.3-flash`; planejamento e orquestração (Orca `/orchestration`) pelo agente Claude do dono, com `tlc-spec-driven`. Nenhum worker Claude. A lane A é a que mais precisa de revisão cuidadosa, porque os contratos dela travam as outras três.
+
+Lotes da lane A (um worker por lote, em sequência, mesma worktree e branch): **A-1** = T1–T6 (biblioteca e texto), **A-2** = T7–T12 (componentes, layout, CSP, env, compose).
 
 ## 3. Aprovações do dono antes de `main`
 
