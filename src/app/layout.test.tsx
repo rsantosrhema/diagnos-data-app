@@ -1,13 +1,35 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/font/google", () => ({
   Poppins: () => ({ variable: "nf-poppins" }),
   Inter: () => ({ variable: "nf-inter" }),
 }));
 
-import { metadata } from "./layout";
+vi.mock("next/script", () => ({
+  default: (props: Record<string, unknown>) =>
+    React.createElement(
+      "script",
+      props as React.ScriptHTMLAttributes<HTMLScriptElement>,
+    ),
+}));
+
+import RootLayout, { metadata } from "./layout";
+
+function renderLayout(): string {
+  return renderToStaticMarkup(
+    <RootLayout>
+      <main>conteudo</main>
+    </RootLayout>,
+  );
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 describe("layout raiz", () => {
   it("define o título do documento com o nome do produto (BRAND-03)", () => {
@@ -19,5 +41,46 @@ describe("layout raiz", () => {
     expect(source).toMatch(/import \{ Inter, Poppins \} from "next\/font\/google";/);
     expect(source).not.toMatch(/fonts\.googleapis\.com/);
     expect(source).not.toMatch(/Plus Jakarta|Instrument Serif|JetBrains Mono/);
+  });
+
+  it("sem variáveis de analytics, não renderiza nada do Umami e preserva o body (ANL-02, ANL-36)", () => {
+    vi.stubEnv("NEXT_PUBLIC_UMAMI_SCRIPT_URL", "");
+    vi.stubEnv("NEXT_PUBLIC_UMAMI_WEBSITE_ID", "");
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
+
+    const html = renderLayout();
+
+    expect(html).toContain("<main>conteudo</main>");
+    expect(html).toContain(
+      '<body class="min-h-screen bg-bg font-inter text-ink">',
+    );
+    expect(html).not.toMatch(/umami/i);
+    expect(html).not.toContain("data-website-id");
+    expect(html).not.toContain("diagnosAnalyticsBeforeSend");
+  });
+
+  it("com variáveis válidas, monta guarda e tracker depois do conteúdo no body (ANL-01)", () => {
+    vi.stubEnv(
+      "NEXT_PUBLIC_UMAMI_SCRIPT_URL",
+      "https://analytics.rhemadata.com/script.js",
+    );
+    vi.stubEnv(
+      "NEXT_PUBLIC_UMAMI_WEBSITE_ID",
+      "11111111-2222-4333-8444-555555555555",
+    );
+    vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://diagnosdata.rhemadata.com");
+
+    const html = renderLayout();
+
+    expect(html).toContain('id="diagnos-analytics-guard"');
+    expect(html).toContain('src="https://analytics.rhemadata.com/script.js"');
+    expect(html).toContain(
+      'data-website-id="11111111-2222-4333-8444-555555555555"',
+    );
+    expect(html).toContain('data-domains="diagnosdata.rhemadata.com"');
+    expect(html).toContain('data-before-send="diagnosAnalyticsBeforeSend"');
+    expect(html.indexOf("<main>conteudo</main>")).toBeLessThan(
+      html.indexOf('id="diagnos-analytics-guard"'),
+    );
   });
 });

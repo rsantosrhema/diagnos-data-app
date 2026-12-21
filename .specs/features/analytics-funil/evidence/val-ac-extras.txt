@@ -1,0 +1,25 @@
+# Verificações extras de smoke (2026-12-21)
+$ curl -s -w 'HTTP %{http_code}' http://localhost:3000/privacidade
+HTTP 200
+Conteúdo de /privacidade (texto sem tags):
+OK   Privacidade e uso de dados
+OK   Não usamos cookies
+OK   código aleatório
+OK   12 meses
+OK   24 meses
+OK   privacidade@rhemadata.com
+OK   Lei Geral de Proteção de Dados
+
+$ curl -s http://localhost:3000/ | grep -o '<a[^>]*href="/privacidade"[^>]*>[^<]*</a>'
+<a class="rounded-md text-xs text-ink/70 underline-offset-2 hover:text-heading hover:underline" href="/privacidade">Privacidade</a>
+
+$ curl -sI http://localhost:3000/ | grep -i content-security-policy (seis variáveis presentes)
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' http://localhost:3010; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://*.supabase.in http://localhost:3010; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+ocorrências de http://localhost:3010 na CSP: 2 (script-src e connect-src)
+
+CSP sem as variáveis: ver val-02-html.txt (nenhuma ocorrência de localhost:3010).
+
+## Consentimento persistido no Supabase local (lead 1c640420…)
+Instrumento de triagem baseado em autoavaliação. Não substitui diagnóstico com evidência documental. Resultado deve ser reportado como faixa, não como número exato.
+
+Medimos sua navegação sem cookies, identificada apenas por um código aleatório do cadastro. Saiba mais em /privacidade.

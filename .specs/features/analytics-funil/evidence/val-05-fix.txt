@@ -1,0 +1,144 @@
+# VAL-05 / ANL-03 — reverificação pós-fix fcdf95a no navegador real — 2026-12-21
+# Banco do Umami local truncado antes desta rodada (website_event=0, session=0); os eventos antigos com /admin e /r/*
+# da rodada T27 continuam registrados nas evidências antigas (val-05-before-send-guard.txt).
+
+## Guarda before-send no navegador real (URLs absolutas e relativas) — cdp-guard-abs.json
+{
+  "browser": "Chrome/159.0.8154.108",
+  "result": {
+    "absolute": {
+      "admin": false,
+      "adminSub": false,
+      "api": false,
+      "rValid": false,
+      "rProd": false,
+      "home": "payload",
+      "diagnostico": "payload",
+      "privacidade": "payload"
+    },
+    "relative": {
+      "admin": false,
+      "api": false,
+      "r": false,
+      "home": "payload"
+    },
+    "cookie": "",
+    "guardSourceHasURLParse": true,
+    "umamiLoaded": true
+  },
+  "umamiPosts": [
+    {
+      "type": "event",
+      "name": null,
+      "url": "http://localhost:3000/",
+      "status": 200
+    }
+  ],
+  "exceptions": []
+}
+
+## Navegação real: /admin, /r/<token válido>, /r/<token inválido>, /api/public-proxy/localidades
+Chamada direta (relativas): {"admin":false,"adminSub":false,"api":false,"r":false,"home":"payload","diagnostico":"payload","privacidade":"payload","empty":false}
+Opt-out: guard retorna false; clique no CTA com opt-out: {"postsBeforeOptoutClick":1,"postsAfterOptoutClick":1,"blocked":true}
+GET /admin: path=/admin, hasGuard=true, hasUmami=true, cookie=""
+GET /r/<token válido>: path=/r/smoke-fix-portal-0aff2b140b2a8ee0, hasGuard=true, hasUmami=true, cookie=""
+GET /r/<token inválido>: path=/r/smoke-invalid-token-000, hasUmami=true, cookie=""
+GET /api/public-proxy/localidades: path=/api/public-proxy/localidades, hasUmami=false, cookie=""
+POSTs do navegador ao Umami nesta execução (só o pageview de controle de /):
+[
+  {
+    "type": "event",
+    "name": null,
+    "url": "http://localhost:3000/",
+    "id": null,
+    "status": 200
+  }
+]
+POSTs com URL interna (/admin, /api, /r/): []
+Exceções no navegador: []
+
+## Banco do Umami depois da correção
+$ SELECT event_type, url_path, count(*) FROM website_event WHERE url_path LIKE '/admin%' OR url_path LIKE '/api%' OR url_path LIKE '/r/%' GROUP BY 1,2 ORDER BY 1,2;
+ event_type | url_path | count 
+------------+----------+-------
+(0 rows)
+
+$ SELECT event_type, url_path, event_name, count(*) FROM website_event GROUP BY 1,2,3 ORDER BY 1,2,3;
+ event_type |          url_path           |      event_name       | count 
+------------+-----------------------------+-----------------------+-------
+          1 | /                           |                       |     3
+          1 | /diagnostico                |                       |     1
+          2 | /                           | landing_cta_click     |     1
+          2 | /                           | lead_form_started     |     1
+          2 | /_server/lead_created       | lead_created          |     1
+          2 | /_server/report_email_sent  | report_email_sent     |     1
+          2 | /_server/report_generated   | report_generated      |     1
+          2 | /_server/report_opened      | report_opened         |     2
+          2 | /_server/screener_submitted | screener_submitted    |     1
+          2 | /diagnostico                | wizard_step_completed |    12
+          2 | /diagnostico                | wizard_step_viewed    |    13
+(11 rows)
+
+$ SELECT data_key, count(*) FROM event_data GROUP BY 1 ORDER BY 1;
+  data_key  | count 
+------------+-------
+ durationMs |    12
+ faixa      |     1
+ index      |    25
+ pais       |     1
+ step       |    25
+(5 rows)
+
+$ SELECT data_key, count(*) FROM session_data GROUP BY 1 ORDER BY 1;
+ data_key | count 
+----------+-------
+(0 rows)
+Nenhuma linha com url_path /admin, /api ou /r/* (query acima devolve 0 rows). O report_opened=2 é evento legítimo do servidor (url /_server/report_opened) da visita ao portal válido; o StrictMode do next dev dispara o efeito duas vezes. O token inválido devolveu 404 e não gerou evento.
+
+## PII no banco do Umami (pg_dump --data-only)
+=== PII grep no pg_dump do Umami (data-only) — pós-fix ===
+OK   count=0 needle="Smoke Analytics Teste"
+OK   count=0 needle="smoke.analytics.1797861130848@diagnos.test"
+OK   count=0 needle="(11) 99999-0001"
+OK   count=0 needle="99999-0001"
+OK   count=0 needle="Empresa Smoke Analytics Ltda"
+OK   count=0 needle="C-level (CEO, CTO, CFO, CIO)"
+OK   count=0 needle="C-level"
+OK   count=0 needle="empresa-smoke-analytics.com.br"
+OK   count=0 needle="11222333000181"
+OK   count=0 needle="11.222.333/0001-81"
+OK   count=0 needle="Fabricamos embalagens plasticas"
+OK   count=0 needle="Indústria"
+OK   count=0 needle="51 a 200"
+OK   count=0 needle="R$ 5 a 50 milhões"
+OK   count=0 needle="Até R$ 50 mil"
+OK   count=0 needle="Difícil estimar"
+OK   count=0 needle="São Paulo"
+OK   count=0 needle="Smoke Analytics"
+emails_no_dump=0
+total_hits=0
+
+## Cookies
+document.cookie vazio em todas as páginas do flow-fix e da guarda-fix (ver seções acima e val-04-fix.txt).
+
+## Log do dev server (linhas relevantes)
+  - Environments: .env.local
+ ✓ Ready in 1064ms
+ POST /api/leads 201 in 177ms
+ POST /api/public-proxy/leads 201 in 227ms
+ POST /api/screener 201 in 103ms
+ POST /api/public-proxy/screener 201 in 157ms
+ GET /admin 200 in 166ms
+ GET /api/admin/session 401 in 104ms
+ GET /api/admin/session 401 in 105ms
+ GET /r/smoke-fix-portal-0aff2b140b2a8ee0 200 in 427ms
+ GET /api/public-proxy/portal/smoke-fix-portal-0aff2b140b2a8ee0 200 in 496ms
+ GET /api/public-proxy/portal/smoke-fix-portal-0aff2b140b2a8ee0 200 in 498ms
+ GET /r/smoke-invalid-token-000 200 in 32ms
+ GET /api/public-proxy/portal/smoke-invalid-token-000 404 in 13ms
+ GET /api/public-proxy/portal/smoke-invalid-token-000 404 in 13ms
+
+## Conclusão
+- VAL-05/ANL-03 passam pós-fix: nenhuma requisição de pageview/evento do tracker para /admin, /api ou /r/* chega ao Umami; nenhuma linha com url_path interno é gravada.
+- A guarda em src/lib/analytics/before-send.ts normaliza o pathname com new URL(url, base).pathname e cobre URL absoluta e relativa (unit tests 14, incluindo 2 novos em before-send.test.ts).
+- document.cookie permanece vazio; 0 PII no dump; event_data só com chaves da allowlist; session_data vazio.

@@ -1,0 +1,95 @@
+# VAL-05 — guarda before-send: rotas /admin, /api, /r/ — 2026-12-21
+
+## Chamada direta da função no navegador (URLs relativas)
+{
+  "admin": false,
+  "adminSub": false,
+  "api": false,
+  "r": false,
+  "home": "payload",
+  "diagnostico": "payload",
+  "privacidade": "payload",
+  "empty": false
+}
+opt-out localStorage: guard retorna false
+clique no CTA com opt-out ativo: {"postsBeforeOptoutClick":1,"postsAfterOptoutClick":1,"blocked":true}
+
+## Navegação real no navegador (flow da guarda)
+GET /admin: hasGuard=true, hasUmami=true, cookie=""
+GET /r/<token válido>: hasGuard=true, hasUmami=true, cookie=""
+GET /r/<token inválido>: hasUmami=true, cookie=""
+
+POSTs do navegador ao Umami observados nessa execução:
+[
+  {
+    "type": "event",
+    "name": null,
+    "url": "http://localhost:3000/",
+    "id": null,
+    "status": 200
+  },
+  {
+    "type": "event",
+    "name": null,
+    "url": "http://localhost:3000/admin",
+    "id": null,
+    "status": 200
+  },
+  {
+    "type": "event",
+    "name": null,
+    "url": "http://localhost:3000/r/smoke-portal-23a21c1cc609e86ff82c5dc3",
+    "id": null,
+    "status": 200
+  },
+  {
+    "type": "event",
+    "name": null,
+    "url": "http://localhost:3000/r/smoke-invalid-token-000",
+    "id": null,
+    "status": 200
+  }
+]
+
+POSTs com URL interna (/admin, /api, /r/) que chegaram ao Umami:
+[
+  {
+    "type": "event",
+    "name": null,
+    "url": "http://localhost:3000/admin",
+    "id": null,
+    "status": 200
+  },
+  {
+    "type": "event",
+    "name": null,
+    "url": "http://localhost:3000/r/smoke-portal-23a21c1cc609e86ff82c5dc3",
+    "id": null,
+    "status": 200
+  },
+  {
+    "type": "event",
+    "name": null,
+    "url": "http://localhost:3000/r/smoke-invalid-token-000",
+    "id": null,
+    "status": 200
+  }
+]
+
+Linhas gravadas no banco do Umami (event_type=1 = pageview):
+ event_type |                 url_path                 | count
+------------+------------------------------------------+-------
+          1 | /admin                                   |     1
+          1 | /r/smoke-invalid-token-000               |     1
+          1 | /r/smoke-portal-23a21c1cc609e86ff82c5dc3 |     1
+
+## Diagnóstico
+O tracker do Umami 3.5.1 envia payload.url como URL absoluta (`location.href`, ex.: http://localhost:3000/admin).
+A guarda em src/lib/analytics/before-send.ts testa `url.indexOf("/admin") === 0`, `"/api"` e `"/r/"`, que só
+casam com URL relativa (como nos testes unitários). Resultado real: pageviews de /admin e /r/<token> NÃO
+são canceladas e chegam ao Umami; /api não carrega o layout (resposta JSON) então não há tracker lá.
+O opt-out funciona (retorna false e bloqueia o clique do CTA) porque não depende do formato da URL.
+
+Isso viola o critério do VAL-05 'nenhuma requisição do navegador para /admin, /api ou /r/ chega ao Umami' e
+o objetivo da ANL-03. Correção provável: normalizar o caminho da URL (ex.: new URL(url, location.origin).pathname)
+na guarda e ajustar testes/spec. O T27 não alterou código.

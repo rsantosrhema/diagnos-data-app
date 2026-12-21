@@ -2,6 +2,9 @@ import type { LeadRepository } from "@/lib/repository/lead-repo";
 import type { LeadResponseDTO } from "@/lib/dto/lead";
 import type { PaisCode } from "@/lib/geo/countries";
 import type { Subdivision } from "@/lib/service/localidades-service";
+import { analyticsEmitter } from "@/lib/analytics/server";
+import type { AnalyticsEmitter } from "@/lib/analytics/server";
+import { fireAnalytics } from "@/lib/analytics/fire";
 
 export class LeadServiceError extends Error {
   constructor(
@@ -63,8 +66,10 @@ function sanitizeStateName(value: string | null | undefined): string | null {
 export function createLeadService(deps: {
   leadRepo: LeadRepository;
   localidades: LeadLocalidadesSource;
+  analytics?: AnalyticsEmitter;
 }) {
   const { leadRepo, localidades } = deps;
+  const analytics = deps.analytics ?? analyticsEmitter;
 
   async function resolveLocation(params: CreateLeadParams): Promise<ResolvedLocation> {
     const pais = params.pais ?? "BR";
@@ -164,6 +169,7 @@ export function createLeadService(deps: {
           stateName: location.stateName,
           pais,
         });
+        fireAnalytics(analytics, "lead_created", { leadId, data: { pais } });
         return { ok: true, leadId };
       } catch (err: unknown) {
         const pgError = err as { code?: string };

@@ -8,7 +8,8 @@ import { VoiceMark } from "@/components/motion/VoiceMark";
 import { MaturityWave } from "@/components/motion/MaturityWave";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 import { PREVIEW_LEVELS, REPORT_PREVIEW } from "@/lib/report-preview/fixture";
-import { submitLead, type LeadInput } from "@/lib/api/client";
+import { submitLead, ApiError, type LeadInput } from "@/lib/api/client";
+import { identifyLead, track } from "@/lib/analytics/client";
 import { getCities, getSubdivisions, type Subdivision } from "@/lib/api/localidades-client";
 import { CARGOS, SCREENER_CONTRACT } from "@/lib/screener/contract";
 import { ESTADOS } from "@/lib/localidades/estados";
@@ -68,6 +69,7 @@ export default function HomePage() {
   const [cityManual, setCityManual] = useState(false);
   const latestStateRequest = useRef(0);
   const latestCityRequest = useRef(0);
+  const leadFormStarted = useRef(false);
 
   useEffect(() => {
     const requestId = latestStateRequest.current + 1;
@@ -232,13 +234,30 @@ export default function HomePage() {
       } catch {
         // storage indisponível: wizard segue com fallback por email
       }
+      if (typeof result.leadId === "string" && result.leadId.length > 0) {
+        identifyLead(result.leadId);
+      }
       router.push("/diagnostico");
     } catch (err) {
+      if (err instanceof ApiError && (err.status === 400 || err.status === 409)) {
+        track("lead_form_error", { status: err.status });
+      }
       setStatus("error");
       setServerError(
         err instanceof Error ? err.message : "Erro ao enviar cadastro",
       );
     }
+  }
+
+  function handleCtaClick() {
+    track("landing_cta_click");
+    focusLeadForm();
+  }
+
+  function handleFormFocus() {
+    if (leadFormStarted.current) return;
+    leadFormStarted.current = true;
+    track("lead_form_started");
   }
 
   function update(field: keyof LeadForm, value: string) {
@@ -277,7 +296,7 @@ export default function HomePage() {
       <Toolbar links={NAV_LINKS}>
         <button
           type="button"
-          onClick={focusLeadForm}
+          onClick={handleCtaClick}
           aria-label="Fazer diagnóstico"
           className="inline-flex h-10 w-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-action font-poppins text-sm font-semibold tracking-[-0.032em] text-on-action transition-colors hover:bg-action-hover sm:w-auto sm:px-4 lg:h-11 lg:px-5"
         >
@@ -331,7 +350,7 @@ export default function HomePage() {
             <p className="mb-6 mt-1 text-sm text-ink/70">
               Preencha os dados abaixo para iniciar agora.
             </p>
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+            <form onSubmit={handleSubmit} onFocus={handleFormFocus} className="space-y-4" noValidate>
               <input
                 type="text"
                 name="website"

@@ -13,10 +13,14 @@ import type { AgentPayload } from "@/lib/schemas/agent-payload";
 import { agentPayloadSchema } from "@/lib/schemas/agent-payload";
 import type { PortalDTO, ManagerPortalDTO } from "@/lib/dto/portal";
 import { stripPii } from "@/lib/dto/portal";
+import { getAnalyticsConfig, type AnalyticsConfig } from "@/lib/analytics/config";
 import { marketAnalysisSchema, insightsBriefSchema } from "@/lib/agents/types";
 import { normalizeInsights } from "@/lib/agents/normalize-insights";
 import { getStageByFaixa } from "@/lib/cmmi/stages";
 import { describeDimension } from "@/lib/maturity/methodology";
+import { analyticsEmitter } from "@/lib/analytics/server";
+import type { AnalyticsEmitter } from "@/lib/analytics/server";
+import { fireAnalytics } from "@/lib/analytics/fire";
 
 export class PortalServiceError extends Error {
   constructor(
@@ -71,8 +75,12 @@ export function createPortalService(deps: {
   marketInsightsRepo: MarketInsightsRepository;
   shareTokenRepo: ShareTokenRepository;
   contract: ScreenerContract;
+  analytics?: AnalyticsEmitter;
+  analyticsConfig?: () => AnalyticsConfig;
 }) {
   const { leadRepo, assessmentRepo, marketInsightsRepo, shareTokenRepo } = deps;
+  const analytics = deps.analytics ?? analyticsEmitter;
+  const readAnalyticsConfig = deps.analyticsConfig ?? (() => getAnalyticsConfig());
 
   function sha256Hex(value: string): string {
     return createHash("sha256").update(value).digest("hex");
@@ -112,6 +120,10 @@ export function createPortalService(deps: {
           url: null,
           expiresAt: shareRow?.expires_at ?? null,
         },
+        analytics: {
+          leadId,
+          dashboardUrl: readAnalyticsConfig().dashboardUrl,
+        },
       };
     },
 
@@ -122,6 +134,7 @@ export function createPortalService(deps: {
         throw new PortalServiceError(GENERIC_NOT_FOUND, 404);
       }
       assertTokenValid(row);
+      fireAnalytics(analytics, "report_opened", { leadId: row.lead_id });
       const { segmento: _segmento, ...full } = await assembleFull(row.lead_id);
       return { ...stripPii(full), insights: stripNextSteps(full.insights), sources: [] };
     },

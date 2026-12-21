@@ -3,6 +3,7 @@ import { createLeadService, LeadServiceError } from "./lead-service";
 import type { PaisCode } from "@/lib/geo/countries";
 import type { Subdivision } from "./localidades-service";
 import type { LeadRepository } from "@/lib/repository/lead-repo";
+import type { AnalyticsEmitter } from "@/lib/analytics/server";
 
 function mockLeadRepo(overrides: Partial<LeadRepository> = {}): LeadRepository {
   return {
@@ -34,10 +35,15 @@ function unavailableLocalidades(): LocalidadesSource {
   };
 }
 
-function createService(deps: { leadRepo: LeadRepository; localidades?: LocalidadesSource }) {
+function createService(deps: {
+  leadRepo: LeadRepository;
+  localidades?: LocalidadesSource;
+  analytics?: AnalyticsEmitter;
+}) {
   return createLeadService({
     leadRepo: deps.leadRepo,
     localidades: deps.localidades ?? unavailableLocalidades(),
+    ...(deps.analytics ? { analytics: deps.analytics } : {}),
   });
 }
 
@@ -496,6 +502,183 @@ describe("LeadService", () => {
       ).rejects.toMatchObject({ status: 409 });
       expect(updateLocation).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("LeadService — analytics (ANL-11, ANL-12)", () => {
+  function fakeAnalytics(overrides: Partial<AnalyticsEmitter> = {}): AnalyticsEmitter {
+    return {
+      emit: vi.fn().mockResolvedValue(undefined),
+      ...overrides,
+    };
+  }
+
+  function baseParams(overrides: Record<string, unknown> = {}) {
+    return {
+      name: "João",
+      company: "Corp",
+      phone: "12345678",
+      email: "joao@corp.com",
+      role: "CTO",
+      city: "São Paulo",
+      state: "SP",
+      ...overrides,
+    };
+  }
+
+  it("lead novo emite lead_created com leadId e pais do lead", async () => {
+    const analytics = fakeAnalytics();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findByEmail: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue("lead-new"),
+      }),
+      analytics,
+    });
+
+    const result = await service.createLead(baseParams());
+
+    expect(result).toEqual({ ok: true, leadId: "lead-new" });
+    expect(analytics.emit).toHaveBeenCalledTimes(1);
+    expect(analytics.emit).toHaveBeenCalledWith("lead_created", {
+      leadId: "lead-new",
+      data: { pais: "BR" },
+    });
+  });
+
+  it("lead novo estrangeiro emite lead_created com o código ISO do país", async () => {
+    const analytics = fakeAnalytics();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findByEmail: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue("lead-ca"),
+      }),
+      analytics,
+    });
+
+    await service.createLead(
+      baseParams({ email: "ana@acme.com", city: "Toronto", state: null, pais: "CA" }),
+    );
+
+    expect(analytics.emit).toHaveBeenCalledWith("lead_created", {
+      leadId: "lead-ca",
+      data: { pais: "CA" },
+    });
+  });
+
+  it("lead pendente reutilizado não emite evento", async () => {
+    const analytics = fakeAnalytics();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findByEmail: vi.fn().mockResolvedValue({
+          id: "lead-existing",
+          status: "pendente",
+        }),
+        updateLocation: vi.fn().mockResolvedValue(undefined),
+      }),
+      analytics,
+    });
+
+    const result = await service.createLead(baseParams());
+
+    expect(result).toEqual({ ok: true, leadId: "lead-existing" });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("e-mail concluído (409) não emite evento", async () => {
+    const analytics = fakeAnalytics();
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findByEmail: vi.fn().mockResolvedValue({
+          id: "lead-done",
+          status: "concluido",
+        }),
+      }),
+      analytics,
+    });
+
+    await expect(service.createLead(baseParams())).rejects.toMatchObject({
+      status: 409,
+    });
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("corrida 23505 reutilizando lead pendente não emite evento", async () => {
+    const analytics = fakeAnalytics();
+    const error = Object.assign(new Error("duplicate"), { code: "23505" });
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findByEmail: vi
+          .fn()
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ id: "lead-race", status: "pendente" }),
+        create: vi.fn().mockRejectedValue(error),
+        updateLocation: vi.fn().mockResolvedValue(undefined),
+      }),
+      analytics,
+    });
+
+    await service.createLead(baseParams());
+
+    expect(analytics.emit).not.toHaveBeenCalled();
+  });
+
+  it("não aguarda a promessa do emissor para retornar", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn(() => new Promise<void>(() => {})),
+    });
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findByEmail: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue("lead-new"),
+      }),
+      analytics,
+    });
+
+    await expect(service.createLead(baseParams())).resolves.toEqual({
+      ok: true,
+      leadId: "lead-new",
+    });
+    expect(analytics.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it("emissor que lança de forma síncrona não altera o retorno", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn(() => {
+        throw new Error("emissor quebrado");
+      }),
+    });
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findByEmail: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue("lead-new"),
+      }),
+      analytics,
+    });
+
+    await expect(service.createLead(baseParams())).resolves.toEqual({
+      ok: true,
+      leadId: "lead-new",
+    });
+  });
+
+  it("emissor que rejeita não altera o retorno", async () => {
+    const analytics = fakeAnalytics({
+      emit: vi.fn().mockRejectedValue(new Error("emissor fora do ar")),
+    });
+    const service = createService({
+      leadRepo: mockLeadRepo({
+        findByEmail: vi.fn().mockResolvedValue(null),
+        create: vi.fn().mockResolvedValue("lead-new"),
+      }),
+      analytics,
+    });
+
+    await expect(service.createLead(baseParams())).resolves.toEqual({
+      ok: true,
+      leadId: "lead-new",
+    });
+    await Promise.resolve();
   });
 });
 

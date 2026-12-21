@@ -1,0 +1,23 @@
+# VAL-02 — HTML de / e headers com as seis variáveis do Umami ausentes (2026-12-21)
+# .env.local: NEXT_PUBLIC_UMAMI_SCRIPT_URL= / NEXT_PUBLIC_UMAMI_WEBSITE_ID= / UMAMI_HOST_URL= / UMAMI_WEBSITE_ID= / UMAMI_DASHBOARD_URL= / ANALYTICS_SERVER_ENABLED=
+
+$ curl -s http://localhost:3000/ | grep -Eic 'umami|3010|diagnosAnalyticsBeforeSend|data-website-id'
+0
+
+$ grep -o '<script[^>]*>' landing-off.html | wc -l
+      11
+$ grep -o '<script[^>]*>' landing-off.html | grep -Ei 'umami|3010|script\.js' || echo '(nenhum script do Umami)'
+(nenhum script do Umami)
+
+$ grep -o '<link[^>]*preload[^>]*>' landing-off.html || echo '(nenhum preload)'
+<link rel="preload" as="image" href="/rhemadata-logo.png"/>
+<link rel="preload" as="script" fetchPriority="low" href="/_next/static/chunks/webpack.js?v=1797860165037"/>
+
+$ curl -sI http://localhost:3000/ | grep -i content-security-policy
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob:; connect-src 'self' https://*.supabase.co https://*.supabase.in; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+
+$ grep -c 'localhost:3010' headers-off.txt
+0
+
+$ wc -c landing-off.html
+   83828 /private/var/folders/1z/znp3ftnd7xvcxpgf2gxmpsh40000gn/T/opencode/landing-off.html

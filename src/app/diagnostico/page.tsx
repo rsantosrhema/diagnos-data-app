@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback, type FormEvent } from "react";
+import { useState, useEffect, useCallback, useRef, type FormEvent } from "react";
+import Link from "next/link";
 import { PageShell, Toolbar, Icon } from "../components/PageShell";
 import { VoiceMark } from "@/components/motion/VoiceMark";
 import { submitScreener, ApiError } from "@/lib/api/client";
+import { track } from "@/lib/analytics/client";
+import { ANALYTICS_CONSENT_SENTENCE } from "@/lib/privacy/copy";
 import {
   SCREENER_CONTRACT,
   DIMENSION_IDS,
@@ -73,6 +76,21 @@ type Step =
 const TOTAL_STEPS =
   1 + DIMENSION_IDS.length + 1 + 1; // info + dims + commercial + consent
 
+function describeStep(step: Step): { step: string; index: number } {
+  if (step.kind === "info") return { step: "info", index: 0 };
+  if (step.kind === "dimension") {
+    return { step: DIMENSION_IDS[step.index], index: 1 + step.index };
+  }
+  if (step.kind === "commercial") {
+    return { step: "commercial", index: 1 + DIMENSION_IDS.length };
+  }
+  return { step: "consent", index: 1 + DIMENSION_IDS.length + 1 };
+}
+
+function stepKey(step: Step): string {
+  return `${step.kind}-${step.kind === "dimension" ? step.index : 0}`;
+}
+
 function loadDraft(): FormData {
   if (typeof window === "undefined") return EMPTY_FORM;
   try {
@@ -139,6 +157,9 @@ export default function DiagnosticoPage() {
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [serverError, setServerError] = useState("");
   const [pais, setPais] = useState("BR");
+  const stepShownAt = useRef(Date.now());
+  const draftResumed = useRef(false);
+  const lastStepKey = useRef<string | null>(null);
 
   useEffect(() => {
     const stored = readStoredLead();
@@ -155,7 +176,22 @@ export default function DiagnosticoPage() {
           }
         : {}),
     });
+    if (
+      JSON.stringify(draft) !== JSON.stringify(EMPTY_FORM) &&
+      !draftResumed.current
+    ) {
+      draftResumed.current = true;
+      track("wizard_draft_resumed", { index: 0 });
+    }
   }, []);
+
+  useEffect(() => {
+    stepShownAt.current = Date.now();
+    const key = stepKey(step);
+    if (lastStepKey.current === key) return;
+    lastStepKey.current = key;
+    track("wizard_step_viewed", describeStep(step));
+  }, [step]);
 
   useEffect(() => {
     if (form !== EMPTY_FORM) saveDraft(form);
@@ -225,19 +261,28 @@ export default function DiagnosticoPage() {
     return true;
   }
 
+  function emitStepCompleted() {
+    const { step: name, index } = describeStep(step);
+    const durationMs = Math.max(0, Math.round(Date.now() - stepShownAt.current));
+    track("wizard_step_completed", { step: name, index, durationMs });
+  }
+
   function goNext() {
     if (step.kind === "info") {
       if (!validateInfo()) return;
+      emitStepCompleted();
       setStep({ kind: "dimension", index: 0 });
     } else if (step.kind === "dimension") {
       const dimId = DIMENSION_IDS[step.index];
       if (!validateDimension(dimId)) return;
+      emitStepCompleted();
       if (step.index < DIMENSION_IDS.length - 1) {
         setStep({ kind: "dimension", index: step.index + 1 });
       } else {
         setStep({ kind: "commercial" });
       }
     } else if (step.kind === "commercial") {
+      emitStepCompleted();
       setStep({ kind: "consent" });
     }
   }
@@ -266,7 +311,7 @@ export default function DiagnosticoPage() {
         name: form.name.trim(),
         email: form.email.trim(),
         consent: form.consent,
-        consentText: SCREENER_CONTRACT.meta.aviso_metodologico,
+        consentText: SCREENER_CONTRACT.meta.aviso_metodologico + "\n\n" + ANALYTICS_CONSENT_SENTENCE,
         context: {},
         profile: form.profile,
         answers: DIMENSION_IDS.map((id) => ({
@@ -292,6 +337,9 @@ export default function DiagnosticoPage() {
         // ignore
       }
     } catch (err) {
+      if (err instanceof ApiError) {
+        track("wizard_submit_error", { status: err.status });
+      }
       setStatus("error");
       setServerError(
         err instanceof ApiError ? err.message : "Erro ao enviar diagnóstico",
@@ -476,6 +524,17 @@ export default function DiagnosticoPage() {
           <Icon name="info" size={14} className="mt-0.5 shrink-0" />
           {SCREENER_CONTRACT.meta.aviso_metodologico}
         </p>
+        <p className="rounded-xl bg-bg-surface p-4 text-[13px] leading-relaxed text-ink/70">
+          <span>{ANALYTICS_CONSENT_SENTENCE}</span>{" "}
+          <Link
+            href="/privacidade"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-accent underline"
+          >
+            Política de privacidade
+          </Link>
+        </p>
         <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-ink/15 p-4">
           <input type="checkbox" checked={form.consent} onChange={(e) => update("consent", e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-action" />
           <span className="text-sm leading-relaxed text-ink/70">
@@ -512,7 +571,7 @@ export default function DiagnosticoPage() {
       </Toolbar>
 
       <section className="flex flex-1 items-start justify-center px-6 pb-32 pt-12 md:pt-16">
-        <div className="rd-card w-full max-w-[760px] px-6 py-8 md:px-11 md:py-10 animate-fade-in" key={`${step.kind}-${step.kind === "dimension" ? step.index : 0}`}>
+        <div className="rd-card w-full max-w-[760px] px-6 py-8 md:px-11 md:py-10 animate-fade-in" key={stepKey(step)}>
           <div className="flex flex-col gap-3.5 pb-7">
             <span className="rd-badge">{dimBadge}</span>
             <h2 className="rd-h text-2xl leading-tight md:text-[32px]">{questionTitle}</h2>

@@ -1,0 +1,95 @@
+# VAL-04 — sessões do lead 1c640420-d8d8-42b1-8e4a-53a8479f2c8a no Umami (2026-12-21)
+# Observação: Umami local rodando com DISABLE_BOT_CHECK=true (override local, ver val-04-bot-filter.txt).
+
+$ SELECT we.event_type, we.url_path, we.event_name, we.session_id, s.distinct_id, s.browser, s.os FROM website_event we JOIN session s ON s.session_id = we.session_id ORDER BY we.created_at;
+ event_type |                 url_path                 |      event_name       |              session_id              |             distinct_id              | browser |   os   
+------------+------------------------------------------+-----------------------+--------------------------------------+--------------------------------------+---------+--------
+          1 | /                                        |                       | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /                                        | landing_cta_click     | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /                                        | lead_form_started     | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /_server/lead_created                    | lead_created          | dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         | 
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          1 | /diagnostico                             |                       | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_completed | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /diagnostico                             | wizard_step_viewed    | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /_server/screener_submitted              | screener_submitted    | dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         | 
+          2 | /_server/report_opened                   | report_opened         | dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         | 
+          2 | /_server/report_generated                | report_generated      | dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         | 
+          2 | /_server/report_email_sent               | report_email_sent     | dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         | 
+          1 | /                                        |                       | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          1 | /admin                                   |                       | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          1 | /r/smoke-portal-23a21c1cc609e86ff82c5dc3 |                       | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+          2 | /_server/report_opened                   | report_opened         | dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         | 
+          2 | /_server/report_opened                   | report_opened         | dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         | 
+          1 | /r/smoke-invalid-token-000               |                       | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+(40 rows)
+
+$ SELECT session_id, distinct_id, browser, os, created_at FROM session ORDER BY created_at;
+              session_id              |             distinct_id              | browser |   os   |        created_at         
+--------------------------------------+--------------------------------------+---------+--------+---------------------------
+ 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS | 2026-12-21 13:30:58.21+00
+ dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         |        | 2026-12-21 13:31:01.74+00
+(2 rows)
+
+$ SELECT * FROM session_link;
+              website_id              |              session_id              |             distinct_id              |         created_at         
+--------------------------------------+--------------------------------------+--------------------------------------+----------------------------
+ 06c75322-67c0-4c25-9760-cf2453266cf1 | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | 2026-12-21 13:31:01.725+00
+(1 row)
+
+$ SELECT data_key, string_value, number_value, data_type, distinct_id FROM session_data ORDER BY data_key;
+ data_key | string_value | number_value | data_type | distinct_id 
+----------+--------------+--------------+-----------+-------------
+(0 rows)
+
+$ SELECT event_type, url_path, event_name, count(*) FROM website_event GROUP BY 1,2,3 ORDER BY 1,2,3;
+ event_type |                 url_path                 |      event_name       | count 
+------------+------------------------------------------+-----------------------+-------
+          1 | /                                        |                       |     2
+          1 | /admin                                   |                       |     1
+          1 | /diagnostico                             |                       |     1
+          1 | /r/smoke-invalid-token-000               |                       |     1
+          1 | /r/smoke-portal-23a21c1cc609e86ff82c5dc3 |                       |     1
+          2 | /                                        | landing_cta_click     |     1
+          2 | /                                        | lead_form_started     |     1
+          2 | /_server/lead_created                    | lead_created          |     1
+          2 | /_server/report_email_sent               | report_email_sent     |     1
+          2 | /_server/report_generated                | report_generated      |     1
+          2 | /_server/report_opened                   | report_opened         |     3
+          2 | /_server/screener_submitted              | screener_submitted    |     1
+          2 | /diagnostico                             | wizard_step_completed |    12
+          2 | /diagnostico                             | wizard_step_viewed    |    13
+(14 rows)
+
+## Conclusão VAL-04
+- O leadId 1c640420-d8d8-42b1-8e4a-53a8479f2c8a aparece como Distinct ID nas duas sessões.
+- Sessão do navegador 359dee31-5068-5784-9bc5-4c9f743c98bc: chrome/Mac OS, contém pageviews e eventos do navegador.
+- Sessão do servidor dcb9c983-7308-57b3-b920-8abe404a8197: sem browser/os, contém os eventos do servidor
+  (lead_created, screener_submitted, report_generated, report_email_sent, report_opened).
+- Os eventos do navegador e do servidor NÃO ficaram na mesma sessão: o Umami separa por IP+User-Agent e o
+  evento do servidor chega antes do identify do navegador. Aplica-se o fallback previsto na spec:
+  eventos separados por leadId, consultáveis pelo Distinct ID na lista de sessões (VAL-07).
+- Observação: o report_opened aparece 3x porque a página /r/<token> em dev (StrictMode) dispara o efeito
+  duas vezes; a chamada curl anterior somou 1.

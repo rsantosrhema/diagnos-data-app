@@ -1,0 +1,55 @@
+# VAL-07 — busca do leadId pós-fix — 2026-12-21
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions?search=be90d78b-ffca-49e2-9179-39a04f163b43
+{
+  "count": 2,
+  "sessions": [
+    {
+      "id": "15f5eb25-9b54-552b-88ee-622dce65c55c",
+      "views": 0,
+      "events": 6,
+      "browser": null,
+      "os": null
+    },
+    {
+      "id": "359dee31-5068-5784-9bc5-4c9f743c98bc",
+      "views": 3,
+      "events": 27,
+      "browser": "chrome",
+      "os": "Mac OS"
+    }
+  ]
+}
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions?search=zzzznotfound
+{"data":[],"count":0,"page":1,"pageSize":20,"isCapped":false}
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions/15f5eb25-9b54-552b-88ee-622dce65c55c (sessão do servidor)
+{
+  "id": "15f5eb25-9b54-552b-88ee-622dce65c55c",
+  "distinctId": "be90d78b-ffca-49e2-9179-39a04f163b43",
+  "distinctIds": [
+    "be90d78b-ffca-49e2-9179-39a04f163b43"
+  ],
+  "browser": null,
+  "os": null,
+  "views": "0",
+  "events": "6"
+}
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions/359dee31-5068-5784-9bc5-4c9f743c98bc (sessão do navegador)
+{
+  "id": "359dee31-5068-5784-9bc5-4c9f743c98bc",
+  "distinctId": "be90d78b-ffca-49e2-9179-39a04f163b43",
+  "distinctIds": [
+    "be90d78b-ffca-49e2-9179-39a04f163b43"
+  ],
+  "browser": "chrome",
+  "os": "Mac OS",
+  "views": "3",
+  "events": "27"
+}
+
+## UI do Umami (pós-fix, Chrome headless autenticado)
+- /websites/<id>/sessions: 3 records (sessão do navegador do lead, sessão do servidor do lead e sessão anônima do probe).
+- Busca com o leadId be90d78b-ffca-49e2-9179-39a04f163b43: 2 records (as duas sessões do lead; a anônima sai).
+- Campo Search presente (input type=search aria-label=Search).
+- Screenshots: val-01-fix-umami-sessions.png e val-01-fix-umami-sessions-search.png.
+
+Conclusão: a busca pelo Distinct ID funciona na API e na UI; o link continua abrindo a lista de sessões e o leadId é copiado/colado manualmente; o lead tem 2 sessões (navegador + servidor) — fallback da spec.
