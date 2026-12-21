@@ -309,8 +309,8 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Build gera `<link rel="icon">` e o `href` responde 200 `image/svg+xml` (evidência curl)
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] Build gera `<link rel="icon">` e o `href` responde 200 `image/svg+xml` (evidência curl)
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: none
 **Gate**: build

@@ -104,20 +104,20 @@ A auditoria de SEO de 2026-12-21 achou `/admin`, `/brandkit` e `/diagnostico` in
 
 | Requirement ID | Story | Phase | Status |
 | -------------- | ----- | ----- | ------ |
-| IDX-01 | P1: Internas fora do índice | Tasks | Pending |
-| IDX-02 | P1: Internas fora do índice | Tasks | Pending |
-| IDX-03 | P1: Internas fora do índice | Tasks | Pending |
-| IDX-04 | P1: Internas fora do índice | Tasks | Pending |
-| IDX-05 | P1: Internas fora do índice | Tasks | Pending |
-| IDX-06 | P1: robots e sitemap | Tasks | Pending |
-| IDX-07 | P1: robots e sitemap | Tasks | Pending |
-| IDX-08 | P1: robots e sitemap | Tasks | Pending |
-| IDX-09 | P1: robots e sitemap | Tasks | Pending |
-| IDX-10 | P1: robots e sitemap | Tasks | Pending |
-| IDX-11 | P1: Canonical e favicon | Tasks | Pending |
-| IDX-12 | P1: Canonical e favicon | Tasks | Pending |
-| IDX-13 | P1: Canonical e favicon | Tasks | Pending |
-| IDX-14 | P1: Canonical e favicon | Tasks | Pending |
+| IDX-01 | P1: Internas fora do índice | Execute | Implementing |
+| IDX-02 | P1: Internas fora do índice | Execute | Implementing |
+| IDX-03 | P1: Internas fora do índice | Execute | Implementing |
+| IDX-04 | P1: Internas fora do índice | Execute | Implementing |
+| IDX-05 | P1: Internas fora do índice | Execute | Implementing |
+| IDX-06 | P1: robots e sitemap | Execute | Implementing |
+| IDX-07 | P1: robots e sitemap | Execute | Implementing |
+| IDX-08 | P1: robots e sitemap | Execute | Implementing |
+| IDX-09 | P1: robots e sitemap | Execute | Implementing |
+| IDX-10 | P1: robots e sitemap | Execute | Implementing |
+| IDX-11 | P1: Canonical e favicon | Execute | Implementing |
+| IDX-12 | P1: Canonical e favicon | Execute | Implementing |
+| IDX-13 | P1: Canonical e favicon | Execute | Implementing |
+| IDX-14 | P1: Canonical e favicon | Execute | Implementing |
 
 **Coverage:** 14 total, 14 mapped to tasks, 0 unmapped
 
