@@ -89,6 +89,14 @@ const FRASE_STATUS_LABEL: Record<string, string> = {
   ausente: "Sem frase",
 };
 
+const WEB_STATUS_LABEL: Record<string, string> = {
+  ok: "Busca web usada",
+  vazio: "Sem resultados",
+  indisponivel: "Busca web indisponível",
+  ausente: "Não realizada",
+  nao_aplicavel: "Não se aplica (CNPJ consultado)",
+};
+
 function mapError(err: unknown): PageError {
   if (err instanceof ApiError) {
     if (err.status === 401 || err.status === 403) return "unauthorized";
@@ -661,6 +669,19 @@ export default function BusinessProfileReviewPage() {
                   </DataRow>
                   <DataRow label="Frase">
                     {FRASE_STATUS_LABEL[data.fontes.frase.status] ?? data.fontes.frase.status}
+                  </DataRow>
+                  <DataRow label="Busca web">
+                    <span className="block font-medium">
+                      {WEB_STATUS_LABEL[data.fontes.web?.status ?? "ausente"] ??
+                        data.fontes.web?.status}
+                    </span>
+                    {data.fontes.web?.status === "ok" && (
+                      <span className="mt-1 block text-ink/70">
+                        {data.fontes.web.resultados}{" "}
+                        {data.fontes.web.resultados === 1 ? "resultado" : "resultados"} ·{" "}
+                        {data.fontes.web.caracteres} caracteres lidos
+                      </span>
+                    )}
                   </DataRow>
                 </dl>
               </section>

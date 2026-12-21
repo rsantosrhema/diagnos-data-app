@@ -1,0 +1,15 @@
+node_modules/
+whisper.cpp/
+.tools/
+out/report/
+out/*.mp4
+!out/diagnos60-vertical.mp4
+!out/diagnos60-linkedin.mp4
+# HyperFrames: projetos gerados por hf-src/build.mjs e artefatos
+hf-vertical/
+hf-linkedin/
+out/hf/
+out/sfx-work/
+out/sfx-result/
+!out/diagnos60-*.mp4
+!out/diagnos60-*.wav

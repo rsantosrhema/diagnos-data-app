@@ -1,0 +1,36 @@
+      /* Tokens da marca (src/app/globals.css do app). O formato e a faixa segura são injetados pelo build. */
+      @font-face { font-family: "Poppins Brand"; src: url("assets/fonts/Poppins-SemiBold.ttf"); font-weight: 600; }
+      @font-face { font-family: "Inter Brand"; src: url("assets/fonts/Inter-Regular.ttf"); font-weight: 400; }
+      @font-face { font-family: "Inter Brand"; src: url("assets/fonts/Inter-Medium.ttf"); font-weight: 500; }
+      @font-face { font-family: "Inter Brand"; src: url("assets/fonts/Inter-SemiBold.ttf"); font-weight: 600; }
+      :root {
+        --paper: #F8F7FC; --surface: #F0ECF7; --elevated: #E7DEF2; --lavender: #DCD5E6;
+        --ink: #333333; --heading: #3B1F6B; --primary: #4A2C7D; --primary-light: #5B3B93; --glow: #9682BD;
+        --teal: #0F766E; --red: #B91C1C; --white: #FFFFFF;
+        --display: "Poppins Brand", "Poppins", sans-serif; --body: "Inter Brand", "Inter", sans-serif;
+        --track: -0.032em;
+        --shadow: 0 24px 60px rgba(59, 31, 107, 0.14), 0 2px 6px rgba(59, 31, 107, 0.08);
+        --FORMAT--: 0;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      /* Título da peça: Poppins 600, tracking da marca, quebra balanceada */
+      .t-title { position: absolute; left: var(--band-left); width: var(--band-w); font-family: var(--display); font-weight: 600;
+        letter-spacing: var(--track); line-height: 1.04; color: var(--heading); font-size: var(--title); text-wrap: balance; }
+      .t-title .w { display: inline-block; }
+      .t-body { font-family: var(--body); font-weight: 500; color: var(--ink); font-size: var(--fs-body); }
+      /* As listras de onda do logo "rhema" (o .wave-text do app) */
+      .wave { color: var(--primary); background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 160 22%22 preserveAspectRatio=%22none%22%3E%3Crect width=%22160%22 height=%2222%22 fill=%22%233b1f6b%22/%3E%3ClinearGradient id=%22g0%22 gradientUnits=%22userSpaceOnUse%22 x1=%220%22 y1=%22-25.6%22 x2=%220%22 y2=%223.6%22%3E%3Cstop offset=%220%22 stop-color=%22%239682bd%22/%3E%3Cstop offset=%221%22 stop-color=%22%233b1f6b%22/%3E%3C/linearGradient%3E%3Cpath fill=%22url%28%23g0%29%22 d=%22M0 5.6 L0 -22.00 L8 -20.89 L16 -19.88 L24 -19.09 L32 -18.58 L40 -18.40 L48 -18.58 L56 -19.09 L64 -19.88 L72 -20.89 L80 -22.00 L88 -23.11 L96 -24.12 L104 -24.91 L112 -25.42 L120 -25.60 L128 -25.42 L136 -24.91 L144 -24.12 L152 -23.11 L160 -22.00 L160 5.6Z%22/%3E%3ClinearGradient id=%22g1%22 gradientUnits=%22userSpaceOnUse%22 x1=%220%22 y1=%22-3.6%22 x2=%220%22 y2=%2225.6%22%3E%3Cstop offset=%220%22 stop-color=%22%239682bd%22/%3E%3Cstop offset=%221%22 stop-color=%22%233b1f6b%22/%3E%3C/linearGradient%3E%3Cpath fill=%22url%28%23g1%29%22 d=%22M0 27.6 L0 0.00 L8 1.11 L16 2.12 L24 2.91 L32 3.42 L40 3.60 L48 3.42 L56 2.91 L64 2.12 L72 1.11 L80 0.00 L88 -1.11 L96 -2.12 L104 -2.91 L112 -3.42 L120 -3.60 L128 -3.42 L136 -2.91 L144 -2.12 L152 -1.11 L160 -0.00 L160 27.6Z%22/%3E%3ClinearGradient id=%22g2%22 gradientUnits=%22userSpaceOnUse%22 x1=%220%22 y1=%2218.4%22 x2=%220%22 y2=%2247.6%22%3E%3Cstop offset=%220%22 stop-color=%22%239682bd%22/%3E%3Cstop offset=%221%22 stop-color=%22%233b1f6b%22/%3E%3C/linearGradient%3E%3Cpath fill=%22url%28%23g2%29%22 d=%22M0 49.6 L0 22.00 L8 23.11 L16 24.12 L24 24.91 L32 25.42 L40 25.60 L48 25.42 L56 24.91 L64 24.12 L72 23.11 L80 22.00 L88 20.89 L96 19.88 L104 19.09 L112 18.58 L120 18.40 L128 18.58 L136 19.09 L144 19.88 L152 20.89 L160 22.00 L160 49.6Z%22/%3E%3C/svg%3E");
+        background-size: 1.4em 0.22em; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+      .wave-fill { background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 160 22%22 preserveAspectRatio=%22none%22%3E%3Crect width=%22160%22 height=%2222%22 fill=%22%233b1f6b%22/%3E%3ClinearGradient id=%22g0%22 gradientUnits=%22userSpaceOnUse%22 x1=%220%22 y1=%22-25.6%22 x2=%220%22 y2=%223.6%22%3E%3Cstop offset=%220%22 stop-color=%22%239682bd%22/%3E%3Cstop offset=%221%22 stop-color=%22%233b1f6b%22/%3E%3C/linearGradient%3E%3Cpath fill=%22url%28%23g0%29%22 d=%22M0 5.6 L0 -22.00 L8 -20.89 L16 -19.88 L24 -19.09 L32 -18.58 L40 -18.40 L48 -18.58 L56 -19.09 L64 -19.88 L72 -20.89 L80 -22.00 L88 -23.11 L96 -24.12 L104 -24.91 L112 -25.42 L120 -25.60 L128 -25.42 L136 -24.91 L144 -24.12 L152 -23.11 L160 -22.00 L160 5.6Z%22/%3E%3ClinearGradient id=%22g1%22 gradientUnits=%22userSpaceOnUse%22 x1=%220%22 y1=%22-3.6%22 x2=%220%22 y2=%2225.6%22%3E%3Cstop offset=%220%22 stop-color=%22%239682bd%22/%3E%3Cstop offset=%221%22 stop-color=%22%233b1f6b%22/%3E%3C/linearGradient%3E%3Cpath fill=%22url%28%23g1%29%22 d=%22M0 27.6 L0 0.00 L8 1.11 L16 2.12 L24 2.91 L32 3.42 L40 3.60 L48 3.42 L56 2.91 L64 2.12 L72 1.11 L80 0.00 L88 -1.11 L96 -2.12 L104 -2.91 L112 -3.42 L120 -3.60 L128 -3.42 L136 -2.91 L144 -2.12 L152 -1.11 L160 -0.00 L160 27.6Z%22/%3E%3ClinearGradient id=%22g2%22 gradientUnits=%22userSpaceOnUse%22 x1=%220%22 y1=%2218.4%22 x2=%220%22 y2=%2247.6%22%3E%3Cstop offset=%220%22 stop-color=%22%239682bd%22/%3E%3Cstop offset=%221%22 stop-color=%22%233b1f6b%22/%3E%3C/linearGradient%3E%3Cpath fill=%22url%28%23g2%29%22 d=%22M0 49.6 L0 22.00 L8 23.11 L16 24.12 L24 24.91 L32 25.42 L40 25.60 L48 25.42 L56 24.91 L64 24.12 L72 23.11 L80 22.00 L88 20.89 L96 19.88 L104 19.09 L112 18.58 L120 18.40 L128 18.58 L136 19.09 L144 19.88 L152 20.89 L160 22.00 L160 49.6Z%22/%3E%3C/svg%3E"); background-size: 1.4em 0.22em; }
+      .card { position: absolute; background: var(--white); border: 2px solid var(--lavender); border-radius: 28px; box-shadow: var(--shadow); }
+      .red { color: var(--red); } .teal { color: var(--teal); } .accent { color: var(--primary); }
+      /* Fundos de cena: cada cena pinta o próprio fundo (as transições sobrepõem duas cenas). Claro = papel do app
+         com as ondas lavanda do manual; escuro = noite roxa da marca, com uma luz suave no centro (sem neon). */
+      :root { --night: #0B0814; --night-2: #1B1233; --on-dark: #F4F1FA; --muted-dark: #A99FC6; }
+      .bg-light { position: absolute; inset: 0; background-color: var(--paper);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 1000' preserveAspectRatio='none'%3E%3Cpath d='M0,860 C300,830 620,900 1000,855 L1000,1000 L0,1000 Z' fill='%23DCD5E6' fill-opacity='0.35'/%3E%3Cpath d='M0,910 C350,940 700,880 1000,920 L1000,1000 L0,1000 Z' fill='%23E7DEF2' fill-opacity='0.55'/%3E%3C/svg%3E");
+        background-size: 100% 100%; }
+      .bg-dark { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 45% at 50% 46%, #2A1A4D 0%, #150E26 55%, var(--night) 100%); }
+      .on-dark .t-title { color: var(--on-dark); }
+      .on-dark .accent { color: #C9BFE0; }
+      .on-dark .red { color: #F87171; }

@@ -1,0 +1,86 @@
+{
+  "provider": "freesound",
+  "query": "soft click tap",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:878237",
+      "title": "UI Click Soft Tap",
+      "author": "Qvantor",
+      "duration_seconds": 0.201958,
+      "preview_url": "https://cdn.freesound.org/previews/878/878237_19512113-hq.mp3",
+      "downloads": 82,
+      "page_url": "https://freesound.org/people/Qvantor/sounds/878237/",
+      "license_label": "Creative Commons 0",
+      "description": "Soft, rounded tap with a little body, for buttons, list items and taps in apps and games. Open its preset in Chisper, a free browser synth, and tweak it to your needs: https://chisper.qvantor.org/?preset=c416cebf-2614-490d-a61a-c1cf50f3ce07",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:54407",
+      "title": "Metronome Tap.wav",
+      "author": "KorgMS2000B",
+      "duration_seconds": 0.0611791,
+      "preview_url": "https://cdn.freesound.org/previews/54/54407_497386-hq.mp3",
+      "downloads": 1666,
+      "page_url": "https://freesound.org/people/KorgMS2000B/sounds/54407/",
+      "license_label": "Creative Commons 0",
+      "description": "I took this sample from a phone message. I did use a live feed,(from the headset output on my phone, through a cable into my digital recorder.) but it is very soft. When I tried recording with out the live feed, I couldn&#x27;t even find the noise again. It could definitely use to be amped up a bit.",
+      "rating": 4.7,
+      "rating_count": 18
+    },
+    {
+      "id": "fs:91794",
+      "title": "soft snare.wav",
+      "author": "zinzan_101",
+      "duration_seconds": 0.281224,
+      "preview_url": "https://cdn.freesound.org/previews/91/91794_1491361-hq.mp3",
+      "downloads": 749,
+      "page_url": "https://freesound.org/people/zinzan_101/sounds/91794/",
+      "license_label": "Creative Commons 0",
+      "description": "this is a sample of a sonorjazz snare of an shure sm57 abour 2 metres on top of the snare and edited in logic",
+      "rating": 3.6,
+      "rating_count": 9
+    },
+    {
+      "id": "fs:876012",
+      "title": "Starry_UI_Click_65",
+      "author": "SignatureSoundsOrg",
+      "duration_seconds": 1.0,
+      "preview_url": "https://cdn.freesound.org/previews/876/876012_19205925-hq.mp3",
+      "downloads": 177,
+      "page_url": "https://freesound.org/people/SignatureSoundsOrg/sounds/876012/",
+      "license_label": "Creative Commons 0",
+      "description": "Unused sound effect from a project This loop is part of a larger collection of original audio resources. Explore the full pack for more sounds, loops. CC0 – Public Domain No credit or attribution is required. You can use, edit, remix and adapt this loop for personal or commercial projects without asking permission. I&#x27;d always love to see how my sounds are being used! Feel free to share your project with me, or add a link to Signature Sounds website or the original Freesound download in your game&#x27;s credits, description or project page. It&#x27;s not required, but it&#x27;s always appreciated and helps others discover more free sounds. Need more sounds? Explore thousands of free sound effects, field recordings, Foley, samples and loops at: https://signaturesounds.org Everything is released under a CC0 public domain licence. Happy creating!",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:876011",
+      "title": "Starry_UI_Click_64",
+      "author": "SignatureSoundsOrg",
+      "duration_seconds": 1.0,
+      "preview_url": "https://cdn.freesound.org/previews/876/876011_19205925-hq.mp3",
+      "downloads": 205,
+      "page_url": "https://freesound.org/people/SignatureSoundsOrg/sounds/876011/",
+      "license_label": "Creative Commons 0",
+      "description": "Unused sound effect from a project This loop is part of a larger collection of original audio resources. Explore the full pack for more sounds, loops. CC0 – Public Domain No credit or attribution is required. You can use, edit, remix and adapt this loop for personal or commercial projects without asking permission. I&#x27;d always love to see how my sounds are being used! Feel free to share your project with me, or add a link to Signature Sounds website or the original Freesound download in your game&#x27;s credits, description or project page. It&#x27;s not required, but it&#x27;s always appreciated and helps others discover more free sounds. Need more sounds? Explore thousands of free sound effects, field recordings, Foley, samples and loops at: https://signaturesounds.org Everything is released under a CC0 public domain licence. Happy creating!",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:876009",
+      "title": "Starry_UI_Click_62",
+      "author": "SignatureSoundsOrg",
+      "duration_seconds": 1.0,
+      "preview_url": "https://cdn.freesound.org/previews/876/876009_19205925-hq.mp3",
+      "downloads": 124,
+      "page_url": "https://freesound.org/people/SignatureSoundsOrg/sounds/876009/",
+      "license_label": "Creative Commons 0",
+      "description": "Unused sound effect from a project This loop is part of a larger collection of original audio resources. Explore the full pack for more sounds, loops. CC0 – Public Domain No credit or attribution is required. You can use, edit, remix and adapt this loop for personal or commercial projects without asking permission. I&#x27;d always love to see how my sounds are being used! Feel free to share your project with me, or add a link to Signature Sounds website or the original Freesound download in your game&#x27;s credits, description or project page. It&#x27;s not required, but it&#x27;s always appreciated and helps others discover more free sounds. Need more sounds? Explore thousands of free sound effects, field recordings, Foley, samples and loops at: https://signaturesounds.org Everything is released under a CC0 public domain licence. Happy creating!",
+      "rating": null,
+      "rating_count": null
+    }
+  ]
+}

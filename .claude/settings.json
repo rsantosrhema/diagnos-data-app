@@ -15,5 +15,16 @@
       "mcp__coolify__deploy",
       "mcp__coolify__rollback_application"
     ]
+  },
+  "extraKnownMarketplaces": {
+    "hyperframes": {
+      "source": {
+        "source": "github",
+        "repo": "heygen-com/hyperframes"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "hyperframes@hyperframes": true
   }
 }

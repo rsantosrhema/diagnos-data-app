@@ -7,10 +7,10 @@ Visão de alto nível da aplicação de Diagnóstico de Maturidade de Dados. Est
 A aplicação é um **Next.js** (App Router) que executa um diagnóstico de maturidade de dados como **triagem de lead-gen**. O fluxo é:
 
 1. **Landing page** — o visitante se cadastra (nome, empresa, telefone, email, cargo, país com bandeira, estado/província e cidade pesquisáveis para ~250 países) e é redirecionado direto para o formulário. Emails duplicados reutilizam o lead pendente; email já concluído é rejeitado (409). O rodapé traz a atribuição ODbL das localidades e `/creditos` lista IBGE, Countries States Cities Database (dr5hn, ODbL 1.0) e flag-icons (MIT).
-2. **Formulário** — o lead responde o questionário (perfil da empresa + 10 dimensões DAMA-DMBOK + 1 pergunta comercial + consentimento). Na etapa de perfil ele também descreve em uma frase o que vende e para quem (30–1500), informa o site e, se for do Brasil, o CNPJ (numérico ou alfanumérico).
+2. **Formulário** — o lead responde o questionário (perfil da empresa + 10 dimensões DAMA-DMBOK + 1 pergunta comercial + consentimento). Na etapa de perfil ele também descreve em uma frase o que vende e para quem (30–1500), informa o site e, se for do Brasil, o CNPJ opcional (numérico ou alfanumérico).
 3. **Scoring determinístico** — as respostas são pontuadas com fórmula fixa (contrato JSON), sem LLM.
 4. **Persistência** — lead (incluindo frase, site, CNPJ e estado/subdivisão), respostas e diagnóstico são salvos no Supabase. Nenhum PDF é gerado neste ponto.
-5. **Perfil do negócio** — antes de qualquer relatório, o gerente revisa um perfil estruturado do negócio em `/admin/leads/{leadId}/perfil`: frase, CNPJ (BrasilAPI) e conteúdo do site (Exa `getContents`) alimentam uma chamada de LLM que devolve perfil + identidade verificada (`confirmada`/`provavel`/`divergente`/`insuficiente`). O gerente edita, corrige site/CNPJ do lead, regera e confirma.
+5. **Perfil do negócio** — antes de qualquer relatório, o gerente revisa um perfil estruturado do negócio em `/admin/leads/{leadId}/perfil`: frase, CNPJ (BrasilAPI, quando houver), conteúdo do site (Exa `getContents`) e, sem dados de CNPJ, resultados de uma busca web (Exa `search` por nome + site + cidade/UF) alimentam uma chamada de LLM que devolve perfil + identidade verificada (`confirmada`/`provavel`/`divergente`/`insuficiente`). O gerente edita, corrige site/CNPJ do lead, regera e confirma.
 6. **Relatório sob demanda** — só um perfil confirmado (ou "Gerar sem perfil" explícito) permite enfileirar o pipeline no worker, que gera o PDF (`@react-pdf/renderer`) e envia por email (Resend).
 
 ## Camadas
@@ -24,7 +24,7 @@ A aplicação é um **Next.js** (App Router) que executa um diagnóstico de matu
 │ /api/localidades → subdivisões/cidades (IBGE + dr5hn)          │
 │ src/lib/agents/ → perfil, pesquisa, análise e Arsenal          │
 │                   (Exa + LLM)                                  │
-│ src/lib/integrations/ → BrasilAPI (CNPJ) + Exa getContents     │
+│ src/lib/integrations/ → BrasilAPI + Exa getContents/search     │
 │ src/lib/report/ → gerador PDF (@react-pdf/renderer)            │
 │ src/lib/email/  → envio via Resend                             │
 │ Supabase client → leads, business_profiles, assessments,       │
@@ -44,7 +44,7 @@ Cliente → Landing (cadastro + país/estado/cidade) → cria/reutiliza lead (Su
 Submit → POST /api/public-proxy/screener → /api/screener
        → screenService.submitScreener:
            honeypot → resolve lead (leadId da sessionStorage ou email)
-           → bloqueia reenvio (409) → exige CNPJ de lead BR (400 para CNPJ em lead não-BR)
+           → bloqueia reenvio (409) → CNPJ opcional no BR (400 para CNPJ em lead não-BR)
            → computa scores (contrato JSON)
            → persiste frase/site/CNPJ no lead + assessment_responses + diagnostics
            → lead.status = concluido
@@ -53,6 +53,7 @@ Submit → POST /api/public-proxy/screener → /api/screener
 Gerente → /admin (login Supabase Auth) → "Gerar relatório" → /admin/leads/{leadId}/perfil
         → perfil do negócio (passo 1):
             BrasilAPI (CNPJ, 6 s; qsa descartado) + Exa getContents (site, 15 s)
+            + Exa search (nome + site + cidade/UF, 10 s) quando não há CNPJ ok
             + 1 chamada LLM getStageLlmModel("profile") — orçamento total 60 s
             → business_profiles.status = gerado (+ identidade e fontes)
         → gerente edita, corrige site/CNPJ (PUT .../inputs) e regera se quiser
@@ -71,7 +72,7 @@ Worker (cron 5min) → loga modelos por etapa e anexa o perfil confirmado ao pay
 > **Documento vivo:** o modelo completo, com diagrama Mermaid e referência de todas as tabelas, está em [data-model.md](data-model.md). Atualize-o no mesmo commit de qualquer mudança de schema.
 
 - **leads** — `id`, `name`, `email`, `company`, `role`, `status` (`pendente`|`concluido`|`analise_pendente`|`analisado`|`falha`), `city`, `state` (código da subdivisão de qualquer país, sem prefixo), `state_name`, `pais` (ISO 3166-1 alfa-2, default `BR`), `business_description`, `company_site`, `cnpj`, `created_at`
-- **business_profiles** — perfil do negócio 1:1 com o lead: `status` (`gerando`|`gerado`|`confirmado`|`falha`), `origem` (`llm`|`legado`), `fontes` (CNPJ/site/frase), `perfil_gerado`, `identidade`, `perfil_editado`, `perfil_confirmado`, autoria de edição/confirmação, `sem_perfil`, `modelo`, `erro` e `modelo_negocio`/`pais`/`uf`/`municipio` para reuso futuro. RLS ligado, sem policies (service role). O `qsa` da BrasilAPI nunca é persistido nem vai ao LLM.
+- **business_profiles** — perfil do negócio 1:1 com o lead: `status` (`gerando`|`gerado`|`confirmado`|`falha`), `origem` (`llm`|`legado`), `fontes` (CNPJ/site/frase/web opcional), `perfil_gerado`, `identidade`, `perfil_editado`, `perfil_confirmado`, autoria de edição/confirmação, `sem_perfil`, `modelo`, `erro` e `modelo_negocio`/`pais`/`uf`/`municipio` para reuso futuro. RLS ligado, sem policies (service role). O `qsa` da BrasilAPI nunca é persistido nem vai ao LLM.
 - **assessment_responses** — respostas do screener + payload do agente (`agent_payload.empresa` inclui `descricao_negocio`, `site`, `cnpj` e `estado_nome`), `lead_id` (1:1). O `perfil_negocio` **não** é gravado aqui: o worker o anexa em memória.
 - **diagnostics** — `id`, `lead_id`, `overall_score`, `overall_level`, `dimension_scores` (jsonb), `narrative` (jsonb), `chart_data` (jsonb), `created_at` (1:1)
 - **market_insights** — resultado do pipeline de agentes (research, analysis, insights, fontes, status), `lead_id` (1:1)
@@ -90,6 +91,7 @@ Worker (cron 5min) → loga modelos por etapa e anexa o perfil confirmado ao pay
 | Pipeline de agentes + fila | pgmq + Exa + LLM (modelo por etapa) | [ADR-009](decisions/009-pipeline-agentes-insights-de-mercado.md) |
 | CNPJ | BrasilAPI (`/api/cnpj/v1/{cnpj}`, 6 s; `qsa` descartado) | — |
 | Conteúdo do site | Exa `getContents` (15 s; só título e contagem persistidos) | [ADR-009](decisions/009-pipeline-agentes-insights-de-mercado.md) |
+| Busca web da empresa | Exa `search` (10 s, até 5 resultados; só status/contagem/caracteres persistidos) quando não há CNPJ `ok` | — |
 | Localidades (país/estado/cidade) | IBGE (BR) + `@countrystatecity/countries`/dr5hn (ODbL 1.0, server-only) | — |
 | Bandeiras | flag-icons 7.6.0 (MIT, SVGs locais em `public/flags`) | — |
 

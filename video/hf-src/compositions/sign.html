@@ -1,0 +1,60 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    /* Assinatura: o botão do CTA se expande até virar a tela (claro → escuro) e só o logo da Rhema Data
+       (o SVG oficial, versão para fundo escuro) entra; o lema é escrito palavra a palavra na voz. */
+    #sg-fill { position: absolute; }
+    #sg-dark { position: absolute; inset: 0; opacity: 0; }
+    #sg-logo { position: absolute; clip-path: inset(-5% 100% -5% 0); }
+    #sg-logo img { display: block; width: 100%; height: 100%; }
+    #sg-lema { position: absolute; left: 0; width: var(--W); text-align: center; font-family: var(--display); font-weight: 600; letter-spacing: var(--track);
+      line-height: 1.14; color: var(--on-dark); }
+    #sg-lema .w { display: inline-block; margin: 0 0.12em; opacity: 0; }
+    #sg-lema .w.ac { color: #C9BFE0; }
+  </style>
+  <div id="root" data-composition-id="sign" data-width="{{W}}" data-height="{{H}}">
+    <div id="sg-fill"></div>
+    <div id="sg-dark" class="bg-dark"></div>
+    <div id="sg-logo"><img src="assets/brand/logo-dark.svg" alt="Rhema Data" /></div>
+    <div id="sg-lema">
+      <div><span class="w">Onde</span><span class="w">os</span><span class="w">dados</span><span class="w ac">falam,</span></div>
+      <div><span class="w">as</span><span class="w">decisões</span><span class="w ac">prosperam</span></div>
+    </div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const P = HFX.pts(D);
+      const S = D.scenes.sign.start;
+      const tl = gsap.timeline({ paused: true });
+      const F = 1 / 30;
+      const b = D.fmt.band, st = D.fmt.stage, v = P.v;
+      // o botão chega exatamente onde a cena anterior o deixou (centro da janela, 1,3×)
+      // o botão branco do CTA (HFX.pts.ctaBtn, câmera base) é o ponto de partida
+      const m = HFX.camMap(D, { x: P.ctaBtn.x, y: P.ctaBtn.y });
+      const bw = P.ctaBtn.w * m.s, bh = P.ctaBtn.h * m.s, bx = m.x, by = m.y;
+      const fill = document.querySelector("#sg-fill");
+      Object.assign(fill.style, { left: bx - bw / 2 + "px", top: by - bh / 2 + "px", width: bw + "px", height: bh + "px", borderRadius: bh / 2 + "px", background: "#FFFFFF" });
+      // 1) o botão se expande até cobrir a tela (0,4 s, acelera) e escurece no caminho; o fundo escuro assume
+      const diag = Math.hypot(P.W, P.H) * 1.1;
+      tl.to(fill, { left: P.W / 2 - diag / 2, top: P.H / 2 - diag / 2, width: diag, height: diag, borderRadius: diag / 2, duration: 0.4, ease: "power3.in" }, 0.02);
+      tl.to(fill, { keyframes: [{ backgroundColor: "#7B5BC0", duration: 0.12 }, { backgroundColor: "#241447", duration: 0.2 }, { backgroundColor: "#150E26", duration: 0.1 }] }, 0.02);
+      tl.set("#sg-dark", { opacity: 1 }, 0.42);
+
+      // 2) logo oficial (proporção 752,21 × 243,36) entra da esquerda em "Rhema"
+      const LW = v ? 640 : 680, LH = (LW * 243.36) / 752.21;
+      const ly = v ? P.H * 0.42 : P.H * 0.4;
+      Object.assign(document.querySelector("#sg-logo").style, { left: P.cx - LW / 2 + "px", top: ly - LH / 2 + "px", width: LW + "px", height: LH + "px" });
+      const tR = D.w("sign1", "Rhema") - S;
+      tl.fromTo("#sg-logo", { clipPath: "inset(-5% 100% -5% 0)", scale: 1.06 }, { clipPath: "inset(-5% 0% -5% 0)", scale: 1, duration: 0.6, ease: "power2.out" }, tR - 0.05);
+
+      // 3) lema palavra a palavra, no quadro em que é falada
+      const lema = D.lineWords("sign2");
+      Object.assign(document.querySelector("#sg-lema").style, { top: ly + LH / 2 + (v ? 90 : 70) + "px", fontSize: (v ? 62 : 60) + "px" });
+      document.querySelectorAll("#sg-lema .w").forEach((el, i) => {
+        tl.fromTo(el, { opacity: 0, y: 18, filter: "blur(8px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.24, ease: "expo.out" }, lema[i][3] - S - 0.03);
+      });
+      window.__timelines["sign"] = tl;
+    })();
+  </script>
+</template>

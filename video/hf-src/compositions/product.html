@@ -1,0 +1,266 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; }
+    /* Produto: palco escuro, MacBook construído em CSS 3D (tampa com notch e barra de menus, base com teclado e
+       trackpad), a página real do relatório público (/r/[token]) rolando dentro do navegador. A câmera muda de
+       ângulo por frase; trechos da página saltam da tela quando a narração os cita. */
+    #pd-logo { position: absolute; left: 0; width: var(--W); text-align: center; }
+    #pd-mark { display: inline-flex; align-items: flex-end; gap: 18px; height: 170px; }
+    #pd-mark i { display: block; width: 30px; border-radius: 13px; background: linear-gradient(#C9BFE0, #6B4BA6); height: 0; }
+    #pd-word { font-family: var(--display); font-weight: 600; letter-spacing: -0.035em; color: var(--on-dark); font-size: 180px; line-height: 1; margin-top: 26px;
+      clip-path: inset(-20% 100% -20% 0); }
+    #pd-by { font-family: var(--body); font-weight: 500; color: var(--muted-dark); font-size: 48px; margin-top: 12px; opacity: 0; letter-spacing: 0.01em; }
+    #pd-persp { position: absolute; inset: 0; perspective: 2400px; }
+    #pd-mac { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
+    #pd-lid { position: absolute; transform-style: preserve-3d; border-radius: 30px; }
+    #pd-lid-front { position: absolute; inset: 0; border-radius: 30px; background: #0A0A0C; backface-visibility: hidden;
+      box-shadow: inset 0 0 0 3px #3A3A40, inset 0 0 0 5px #111; }
+    #pd-lid-back { position: absolute; inset: 0; border-radius: 30px; transform: rotateY(180deg) translateZ(1px); backface-visibility: hidden;
+      background: linear-gradient(160deg, #D9DBE0, #A9ACB4 60%, #8E9198); }
+    #pd-screen { position: absolute; overflow: hidden; border-radius: 12px 12px 4px 4px; background: #fff; }
+    #pd-menubar { position: absolute; left: 0; right: 0; top: 0; height: 17px; background: rgba(236, 234, 242, 0.96); display: flex; align-items: center;
+      justify-content: space-between; padding: 0 12px; font-family: var(--body); font-weight: 500; font-size: 9.5px; color: #222; }
+    #pd-menubar b { font-weight: 600; margin-right: 10px; } #pd-menubar span { margin-right: 10px; }
+    #pd-notch { position: absolute; top: -1px; height: 19px; width: 128px; border-radius: 0 0 9px 9px; background: #0A0A0C; }
+    #pd-chrome { position: absolute; left: 0; right: 0; top: 17px; height: 40px; background: #F3F1F7; border-bottom: 1px solid #DCD5E6; }
+    #pd-chrome .tl { position: absolute; top: 15px; width: 11px; height: 11px; border-radius: 50%; }
+    #pd-url { position: absolute; top: 9px; height: 22px; border-radius: 7px; background: #E6E2EE; font-family: var(--body); font-weight: 500; font-size: 11px;
+      color: #4B4560; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    #pd-view { position: absolute; left: 0; right: 0; top: 57px; bottom: 0; overflow: hidden; background: #F8F7FC; }
+    #pd-page { position: absolute; left: 0; top: 0; display: block; }
+    #pd-flash { position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(201,191,224,0.85) 50%, transparent 70%); opacity: 0; }
+    #pd-glare { position: absolute; inset: 0; background: linear-gradient(125deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 38%); pointer-events: none; }
+    #pd-base { position: absolute; transform-origin: 50% 0; transform-style: preserve-3d; backface-visibility: hidden; border-radius: 0 0 34px 34px;
+      background: linear-gradient(180deg, #8F9299 0%, #C9CCD2 12%, #D7D9DE 60%, #C3C6CC 100%); }
+    #pd-keys { position: absolute; border-radius: 10px; background-color: #17171A;
+      background-image: linear-gradient(90deg, transparent 0 4px, #2B2B30 4px), linear-gradient(0deg, transparent 0 4px, #2B2B30 4px); }
+    #pd-pad { position: absolute; border-radius: 14px; background: linear-gradient(180deg, #C4C7CD, #CDD0D5); box-shadow: inset 0 0 0 1.5px #B2B5BC; }
+    #pd-lip { position: absolute; left: 0; height: 18px; transform-origin: 50% 0; border-radius: 0 0 20px 20px; background: linear-gradient(#9DA0A7, #6F7279); }
+    #pd-floor { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, rgba(0,0,0,0.55), rgba(0,0,0,0)); }
+    .pd-lift { position: absolute; background-repeat: no-repeat; border-radius: 14px; opacity: 0; transform-style: preserve-3d; }
+    /* rótulos fora do notebook (no espaço da tela, não no 3D) */
+    .pd-label { position: absolute; left: var(--band-left); width: var(--band-w); text-align: center; font-family: var(--display); font-weight: 600;
+      letter-spacing: var(--track); color: var(--on-dark); line-height: 1.02; opacity: 0; }
+    .pd-label small { display: block; font-family: var(--body); font-weight: 500; letter-spacing: 0; color: #C9BFE0; font-size: 0.46em; margin-top: 12px; }
+    .pd-label .red { color: #F87171; }
+    #pd-scrim { position: absolute; left: 0; right: 0; top: 0; opacity: 0; background: linear-gradient(180deg, #0B0814 0%, #0B0814 85%, rgba(11,8,20,0)); }
+    #pd-paper { position: absolute; inset: 0; background: var(--paper); opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="product" data-width="{{W}}" data-height="{{H}}">
+    <div class="bg-dark on-dark"></div>
+    <div id="pd-blur" style="position:absolute;inset:0">
+      <div id="pd-persp">
+        <div id="pd-mac">
+          <div id="pd-base"><div id="pd-floor"></div><div id="pd-keys"></div><div id="pd-pad"></div><div id="pd-lip"></div></div>
+          <div id="pd-lid">
+            <div id="pd-lid-back"></div>
+            <div id="pd-lid-front"></div>
+            <div id="pd-screen">
+              <div id="pd-view"><img id="pd-page" src="assets/screens/portal-desk-full.png" alt="" /><div id="pd-flash"></div></div>
+              <div id="pd-chrome">
+                <span class="tl" style="left:14px;background:#FF5F57"></span><span class="tl" style="left:31px;background:#FEBC2E"></span><span class="tl" style="left:48px;background:#28C840"></span>
+                <div id="pd-url" data-layout-allow-safe-zone><svg width="9" height="11" viewBox="0 0 9 11"><rect x="0.5" y="4.5" width="8" height="6" rx="1.5" fill="#6B6585"/><path d="M2.3 4.6 V3.2 a2.2 2.2 0 0 1 4.4 0 V4.6" fill="none" stroke="#6B6585" stroke-width="1.2"/></svg>diagnosdata.rhemadata.com/r/••••••••</div>
+              </div>
+              <div id="pd-menubar" data-layout-ignore><div><b>Navegador</b><span>Arquivo</span><span>Editar</span><span>Visualizar</span><span>Histórico</span><span>Janela</span><span>Ajuda</span></div><div>qua 9 dez &nbsp;10:24</div></div>
+              <div id="pd-notch"></div>
+              <div id="pd-glare"></div>
+            </div>
+            <div id="pd-lift-index" class="pd-lift"></div>
+            <div id="pd-lift-risk" class="pd-lift"></div>
+            <div id="pd-lift-plan" class="pd-lift"></div>
+            <div id="pd-lift-dir" class="pd-lift"></div>
+            <div id="pd-lift-ref" class="pd-lift"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="pd-scrim"></div>
+    <div id="pd-logo"><div id="pd-mark"><i></i><i></i><i></i><i></i><i></i></div><div id="pd-word">Diagnos</div><div id="pd-by">by Rhema Data</div></div>
+    <div id="pd-l10" class="pd-label">&lt; 10 minutos</div>
+    <div id="pd-ldim" class="pd-label">10 dimensões<small>da metodologia DAMA</small></div>
+    <div id="pd-lidx" class="pd-label">Índice de maturidade</div>
+    <div id="pd-lrisk" class="pd-label">Ponto mais <span class="red">frágil</span></div>
+    <div id="pd-lplan" class="pd-label">Plano de ação</div>
+    <div id="pd-lmkt" class="pd-label">Pesquisa de mercado</div>
+    <div id="pd-ldir" class="pd-label">Concorrentes diretos</div>
+    <div id="pd-lref" class="pd-label">Referências do setor</div>
+    <div id="pd-paper"></div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const P = HFX.pts(D);
+      const T0 = D.scenes.product.start;
+      const L = (l, t, n) => D.w(l, t, n) - T0;
+      const tl = gsap.timeline({ paused: true });
+      const F = 1 / 30;
+      const v = P.v, b = D.fmt.band, $ = (q) => document.querySelector(q);
+      const man = { page: { width: 1440, height: 3911 }, boxes: {
+        competitors: { x: 120, y: 2738, w: 1200, h: 452 }, diretos: { x: 120, y: 2823, w: 1200, h: 172 }, referencias: { x: 120, y: 3019, w: 1200, h: 172 },
+        weakest: { x: 420, y: 322, w: 300, h: 111 }, indexCard: { x: 120, y: 482, w: 1200, h: 449 }, band: { x: 161, y: 555, w: 270, h: 48 },
+        plan: { x: 922, y: 705, w: 357, h: 185 }, bars: { x: 757, y: 1097, w: 538, h: 220 }, risk: { x: 932, y: 1097, w: 52, h: 220 }, answers: { x: 120, y: 1640, w: 1200, h: 1050 } } };
+      const B = man.boxes;
+
+      // ── geometria do notebook ────────────────────────────────────────────────────────────────────
+      const LW = v ? 980 : 860, LH = Math.round(LW * 0.65), BW = LW * 1.09, BD = LW * 0.66;
+      const SX = 16, STOP = 20, SW = LW - 2 * SX, SH = LH - STOP - 30, VIEW_TOP = 57;
+      const k = SW / 1440, PH = man.page.height * k, VH = SH - VIEW_TOP;
+      const hingeY = P.H * (v ? 0.66 : 0.7), cx = P.cx;
+      Object.assign($("#pd-mac").style, { left: cx + "px", top: hingeY + "px" });
+      Object.assign($("#pd-lid").style, { left: -LW / 2 + "px", top: -LH + "px", width: LW + "px", height: LH + "px" });
+      gsap.set("#pd-lid", { transformOrigin: "50% 100%" });
+      Object.assign($("#pd-screen").style, { left: SX + "px", top: STOP + "px", width: SW + "px", height: SH + "px" });
+      Object.assign($("#pd-notch").style, { left: SW / 2 - 64 + "px" });
+      Object.assign($("#pd-url").style, { left: SW * 0.3 + "px", width: SW * 0.4 + "px" });
+      Object.assign($("#pd-page").style, { width: SW + "px", height: PH + "px" });
+      Object.assign($("#pd-base").style, { left: -BW / 2 + "px", top: "0px", width: BW + "px", height: BD + "px" });
+      gsap.set("#pd-base", { rotationX: 90 });
+      Object.assign($("#pd-keys").style, { left: BW * 0.1 + "px", width: BW * 0.8 + "px", top: BD * 0.08 + "px", height: BD * 0.42 + "px",
+        backgroundSize: `${(BW * 0.8) / 15}px ${(BD * 0.42) / 6}px` });
+      Object.assign($("#pd-pad").style, { left: BW * 0.33 + "px", width: BW * 0.34 + "px", top: BD * 0.56 + "px", height: BD * 0.36 + "px" });
+      Object.assign($("#pd-lip").style, { top: BD + "px", width: BW + "px" });
+      gsap.set("#pd-lip", { rotationX: -90 });
+      Object.assign($("#pd-floor").style, { left: -BW * 0.15 + "px", top: -BD * 0.1 + "px", width: BW * 1.3 + "px", height: BD * 1.35 + "px" });
+      gsap.set("#pd-floor", { z: -6 });
+      $("#pd-persp").style.perspectiveOrigin = `${cx}px ${P.H * 0.5}px`;
+
+      // coordenadas (relativas à dobradiça) de um ponto da página, com a rolagem `sc` (px CSS da página)
+      const pt = (px, py, sc) => ({ x: -LW / 2 + SX + px * k, y: -LH + STOP + VIEW_TOP + (py - sc) * k });
+      const focus = { x: cx, y: P.H * (v ? 0.68 : 0.76) };
+      // câmera que põe o ponto (px, py) da página no foco, com escala s
+      const aim = (px, py, sc, s) => { const p = pt(px, py, sc); return { x: focus.x - cx - p.x * s, y: focus.y - hingeY - p.y * s, scale: s }; };
+      const scroll = { y: 0 };
+      const applyScroll = () => gsap.set("#pd-page", { y: -scroll.y * k });
+      applyScroll();
+      const scrollTo = (t, y, dur, ease = "power3.inOut") => tl.to(scroll, { y, duration: dur, ease, onUpdate: applyScroll }, t);
+      const lift = (id, box, sc) => {
+        const p = pt(box.x, box.y, sc);
+        Object.assign($(id).style, { left: p.x + LW / 2 - 6 * k + "px", top: p.y + LH - 6 * k + "px", width: (box.w + 12) * k + "px", height: (box.h + 12) * k + "px",
+          backgroundImage: "url(assets/screens/portal-desk-full.png)", backgroundSize: `${SW}px ${PH}px`, backgroundPosition: `${-(box.x - 6) * k}px ${-(box.y - 6 - 0) * k}px` });
+      };
+      const mac = "#pd-mac";
+
+      // ── 0. logo do Diagnos: as barras nascem do mascote (que se divide), o nome escreve da esquerda ──
+      const logoY = P.logo.y;
+      $("#pd-logo").style.top = logoY - 75 + "px";
+      const tBars = L("product1", "Data") + 0.09;
+      const bars = document.querySelectorAll("#pd-mark i");
+      [0.3, 0.48, 0.66, 0.84, 1].forEach((h, i) => tl.fromTo(bars[i], { height: 0 }, { height: 170 * h, duration: 0.32, ease: "expo.out" }, tBars + i * 2 * F));
+      tl.to("#pd-word", { clipPath: "inset(-20% 0% -20% 0)", duration: 0.42, ease: "power2.out" }, tBars + 0.12);
+      tl.fromTo("#pd-by", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.3, ease: "expo.out" }, tBars + 0.2);
+
+      // ── 1. "mostra onde sua empresa está": logo sobe, o MacBook sobe e a tampa abre ──────────────
+      const tShow = L("product1", "mostra");
+      // o logo fica centralizado até "empresa"; só então sobe e o notebook entra (um herói por vez)
+      const tRise = L("product1", "empresa");
+      tl.to("#pd-logo", { y: b.top + 20 - (logoY - 75), scale: 0.36, transformOrigin: "50% 0", duration: 0.55, ease: "power3.inOut" }, tRise);
+      gsap.set(mac, { x: 0, y: 900, rotationX: -42, rotationY: -26, scale: 0.9 });
+      gsap.set("#pd-lid", { rotationX: -90 });
+      gsap.set("#pd-screen", { opacity: 0 });
+      tl.to(mac, { y: 40, rotationX: -18, rotationY: -20, scale: 0.92, duration: 1.0, ease: "power3.out" }, tRise + 0.1);
+      tl.to("#pd-lid", { rotationX: 12, duration: 0.8, ease: "power2.inOut" }, tRise + 0.2);
+      tl.to("#pd-screen", { opacity: 1, duration: 0.3, ease: "power1.out" }, tRise + 0.6);
+      tl.to(mac, { rotationY: -12, y: 20, duration: 1.2, ease: "sine.inOut" }, tRise + 1.15);
+
+      // ── 2. "em menos de 10 minutos": corte para 3/4 pela direita, mais perto; a página respira ─────
+      const tEm = L("product2", "Em");
+      tl.set(mac, { ...aim(720, 380, 0, 1.45), rotationX: -12, rotationY: 28 }, tEm - F);
+      tl.to(mac, { rotationY: 20, x: "-=40", duration: 1.4, ease: "sine.out" }, tEm);
+      tl.fromTo("#pd-l10", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, L("product2", "menos"));
+      tl.to("#pd-l10", { opacity: 0, filter: "blur(8px)", duration: 0.2 }, L("product2", "você") - 0.1);
+
+      // ── 3. "10 dimensões da metodologia DAMA": a página rola até as respostas; corte frontal fechado ─
+      const tVc = L("product2", "você");
+      const scAns = B.answers.y - 30;
+      scrollTo(tVc - 0.05, scAns, 0.7);
+      tl.fromTo("#pd-flash", { opacity: 0, x: -SW }, { opacity: 1, x: SW, duration: 0.5, ease: "power2.inOut" }, tVc);
+      tl.set("#pd-flash", { opacity: 0 }, tVc + 0.5);
+      tl.set(mac, { ...aim(560, scAns + 330, scAns, 1.8), rotationX: -7, rotationY: -16 }, tVc + 0.3);
+      tl.to(mac, { rotationY: -9, scale: "+=0.12", duration: 2.0, ease: "sine.inOut" }, tVc + 0.3);
+      tl.fromTo("#pd-ldim", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, L("product2", "10", 2) - 0.05);
+      tl.fromTo("#pd-ldim small", { opacity: 0 }, { opacity: 1, duration: 0.25 }, L("product2", "metodologia"));
+      tl.to("#pd-ldim", { opacity: 0, filter: "blur(8px)", duration: 0.2 }, L("product3", "índice") - 0.3);
+
+      // ── 4. "índice de maturidade": troca de página com desfoque de rolagem; frontal; o cartão salta ──
+      const tIdx = L("product3", "índice");
+      const scIdx = B.indexCard.y - 60;
+      scrollTo(tIdx - 0.3, scIdx, 0.32, "power4.inOut");
+      tl.to("#pd-page", { keyframes: [{ filter: "blur(5px)", duration: 0.14 }, { filter: "blur(0px)", duration: 0.18 }] }, tIdx - 0.3);
+      tl.set(mac, { ...aim(470, 640, scIdx, 2.0), rotationX: 0, rotationY: 0 }, tIdx - 0.02);
+      tl.to(mac, { scale: "+=0.1", duration: 1.3, ease: "sine.inOut" }, tIdx);
+      lift("#pd-lift-index", { x: 140, y: 500, w: 720, h: 170 }, scIdx);
+      tl.fromTo("#pd-lift-index", { opacity: 0, z: 0, boxShadow: "0 0 0 rgba(0,0,0,0)" }, { opacity: 1, z: 60, boxShadow: "0 30px 60px rgba(11,8,20,0.45)", duration: 0.4, ease: "expo.out" }, tIdx + 0.15);
+      tl.fromTo("#pd-lidx", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, tIdx);
+      tl.to(["#pd-lidx", "#pd-lift-index"], { opacity: 0, duration: 0.15 }, L("product3", "ponto") - 0.25);
+
+      // ── 5. "o ponto mais frágil": whip-pan com a página indo às barras; a barra de risco salta ───────
+      const tPt = L("product3", "ponto");
+      const scBar = B.bars.y - 150;
+      tl.to("#pd-blur", { keyframes: [{ filter: "blur(14px)", duration: 0.12 }, { filter: "blur(0px)", duration: 0.16 }] }, tPt - 0.25);
+      tl.to(mac, { rotationY: "+=35", duration: 0.12, ease: "power2.in" }, tPt - 0.25);
+      scrollTo(tPt - 0.25, scBar, 0.12, "none");
+      tl.set(mac, { ...aim(B.risk.x + 26, B.risk.y + 120, scBar, 2.3), rotationX: -9, rotationY: 16 }, tPt - 0.13);
+      tl.to(mac, { rotationY: 10, duration: 1.1, ease: "sine.out" }, tPt - 0.1);
+      lift("#pd-lift-risk", B.risk, scBar);
+      tl.fromTo("#pd-lift-risk", { opacity: 0, z: 0, boxShadow: "0 0 0 0 rgba(248,113,113,0)" },
+        { opacity: 1, z: 70, boxShadow: "0 0 0 3px #F87171, 0 0 40px 8px rgba(248,113,113,0.55)", duration: 0.35, ease: "expo.out" }, tPt + 0.2);
+      tl.fromTo("#pd-lrisk", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, L("product3", "ponto"));
+      tl.to(["#pd-lrisk", "#pd-lift-risk"], { opacity: 0, duration: 0.15 }, L("product3", "plano") - 0.25);
+
+      // ── 6. "um plano de ação": de volta ao estágio, contra-plongée; a coluna "Como subir" salta ──────
+      const tPl = L("product3", "plano");
+      const scPl = B.indexCard.y - 60;
+      scrollTo(tPl - 0.3, scPl, 0.3, "power4.inOut");
+      tl.to("#pd-page", { keyframes: [{ filter: "blur(5px)", duration: 0.12 }, { filter: "blur(0px)", duration: 0.18 }] }, tPl - 0.3);
+      tl.set(mac, { ...aim(B.plan.x + B.plan.w / 2, B.plan.y + B.plan.h / 2, scPl, 1.9), rotationX: 8, rotationY: -22 }, tPl - 0.05);
+      tl.to(mac, { rotationY: -14, rotationX: 5, duration: 1.0, ease: "sine.out" }, tPl);
+      lift("#pd-lift-plan", B.plan, scPl);
+      tl.fromTo("#pd-lift-plan", { opacity: 0, z: 0, scale: 1, boxShadow: "0 0 0 rgba(0,0,0,0)" },
+        { opacity: 1, z: 90, scale: 1.06, boxShadow: "0 0 0 3px #C9BFE0, 0 34px 70px rgba(11,8,20,0.5)", duration: 0.4, ease: "expo.out" }, tPl + 0.12);
+      tl.fromTo("#pd-lplan", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, L("product3", "e", 2));
+
+      // ── 7. "Inclui ainda uma pesquisa de mercado": troca de página até "Concorrentes"; ângulo de cima em órbita ──
+      const tInc = L("product4", "Inclui"), tCon = L("product4", "concorrentes"), tRef = L("product4", "referências");
+      const scMk = B.competitors.y - 50;
+      tl.to(["#pd-lplan", "#pd-lift-plan"], { opacity: 0, duration: 0.18 }, tInc - 0.3);
+      scrollTo(tInc - 0.3, scMk, 0.38, "power4.inOut");
+      tl.to("#pd-page", { keyframes: [{ filter: "blur(6px)", duration: 0.16 }, { filter: "blur(0px)", duration: 0.2 }] }, tInc - 0.3);
+      tl.fromTo("#pd-flash", { opacity: 0, x: -SW }, { opacity: 1, x: SW, duration: 0.45, ease: "power2.inOut", immediateRender: false }, tInc - 0.2);
+      tl.set("#pd-flash", { opacity: 0 }, tInc + 0.25);
+      tl.set(mac, { ...aim(720, B.competitors.y + B.competitors.h / 2, scMk, v ? 1.02 : 1.18), rotationX: -22, rotationY: -8 }, tInc - 0.02);
+      tl.to(mac, { rotationY: 4, rotationX: -16, duration: tCon - tInc, ease: "sine.inOut" }, tInc);
+      tl.fromTo("#pd-lmkt", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, tInc);
+      // "frente aos concorrentes diretos": os dois cartões diretos saltam da tela, com brilho
+      lift("#pd-lift-dir", B.diretos, scMk);
+      lift("#pd-lift-ref", B.referencias, scMk);
+      tl.to("#pd-lmkt", { opacity: 0, filter: "blur(8px)", duration: 0.18 }, tCon - 0.15);
+      tl.to(mac, { ...aim(720, B.diretos.y + B.diretos.h / 2, scMk, v ? 1.1 : 1.3), rotationX: -10, rotationY: 5, duration: 0.45, ease: "power3.inOut" }, tCon - 0.2);
+      tl.fromTo("#pd-lift-dir", { opacity: 0, z: 0, scale: 1, boxShadow: "0 0 0 rgba(0,0,0,0)" },
+        { opacity: 1, z: 140, scale: 1.08, boxShadow: "0 0 0 4px #C9BFE0, 0 34px 70px rgba(11,8,20,0.5)", duration: 0.4, ease: "expo.out" }, tCon + 0.05);
+      tl.fromTo("#pd-ldir", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, tCon);
+      // "e às referências do setor": os diretos voltam para a tela, a câmera desce e as referências saltam
+      tl.to("#pd-lift-dir", { z: 0, scale: 1, opacity: 0, boxShadow: "0 0 0 0 rgba(0,0,0,0)", duration: 0.3, ease: "power2.inOut" }, tRef - 0.25);
+      tl.to("#pd-ldir", { opacity: 0, filter: "blur(8px)", duration: 0.18 }, tRef - 0.2);
+      tl.to(mac, { ...aim(720, B.referencias.y + B.referencias.h / 2, scMk, v ? 1.1 : 1.3), rotationX: -4, rotationY: -5, duration: 0.45, ease: "power3.inOut" }, tRef - 0.25);
+      tl.fromTo("#pd-lift-ref", { opacity: 0, z: 0, scale: 1, boxShadow: "0 0 0 rgba(0,0,0,0)" },
+        { opacity: 1, z: 140, scale: 1.08, boxShadow: "0 0 0 4px #FBBF24, 0 34px 70px rgba(11,8,20,0.5)", duration: 0.4, ease: "expo.out" }, tRef + 0.05);
+      tl.fromTo("#pd-lref", { opacity: 0, y: 30, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.3, ease: "expo.out" }, tRef);
+
+      // ── 8. voo para dentro da tela: a página clareia e vira o papel da próxima cena ───────────────
+      const tEnd = D.scenes.cta.start - T0;
+      const tFly = tEnd - 0.45;
+      tl.to(["#pd-lref", "#pd-lift-ref", "#pd-logo"], { opacity: 0, duration: 0.2 }, tFly);
+      tl.to(mac, { ...aim(720, scMk + 400, scMk, 9), rotationX: 0, rotationY: 0, duration: 0.45, ease: "power3.in" }, tFly);
+      tl.to("#pd-paper", { opacity: 1, duration: 0.2, ease: "power1.in" }, tFly + 0.25);
+
+      // faixa escura atrás do logo e dos rótulos: a tela do notebook passa por baixo dela nos planos fechados
+      $("#pd-scrim").style.height = b.top + (v ? 380 : 345) + "px";
+      tl.to("#pd-scrim", { opacity: 1, duration: 0.3 }, tEm - 0.2);
+      tl.to("#pd-scrim", { opacity: 0, duration: 0.2 }, tFly);
+      ["#pd-l10", "#pd-ldim", "#pd-lidx", "#pd-lrisk", "#pd-lplan", "#pd-lmkt", "#pd-ldir", "#pd-lref"].forEach((q) => {
+        Object.assign($(q).style, { top: b.top + (v ? 200 : 190) + "px", fontSize: (v ? 108 : 78) + "px" });
+      });
+      window.__timelines["product"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,98 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    /* "E é com esses números que a IA vai aprender": sala escura, o mascote na carteira (camada do mascote) assiste a
+       uma TV que ensina o dado errado — "4,2 = 3,8 ✓". A luz da TV é a única fonte; humor sem mudar de assunto. */
+    #ln-all { position: absolute; inset: 0; visibility: hidden; }
+    #ln-t1, #ln-t2 { top: var(--band-top); opacity: 0; }
+    #ln-tv { position: absolute; }
+    #ln-bezel { position: absolute; inset: 0; border-radius: 26px; background: linear-gradient(160deg, #2B2342, #15111F); box-shadow: 0 30px 80px rgba(0,0,0,0.6), inset 0 0 0 3px #3A3155; }
+    #ln-screen { position: absolute; border-radius: 12px; overflow: hidden; background: #EEF2FF; }
+    #ln-screen::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0.05) 0 2px, transparent 2px 5px), radial-gradient(ellipse at 50% 40%, rgba(255,255,255,0) 50%, rgba(10,8,30,0.35) 100%); }
+    .ln-slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; opacity: 0;
+      font-family: var(--display); font-weight: 600; letter-spacing: var(--track); color: #241447; text-align: center; }
+    .ln-slide .tag { font-family: var(--body); font-weight: 600; font-size: 22px; letter-spacing: 0.08em; color: #6B4BA6; text-transform: uppercase; }
+    .ln-slide .big { font-size: 64px; line-height: 1; }
+    .ln-slide .mid { font-size: 44px; line-height: 1.05; }
+    .ln-ok { display: inline-flex; width: 1em; height: 1em; border-radius: 50%; background: #16A34A; color: #fff; align-items: center; justify-content: center;
+      font-size: 0.8em; vertical-align: 0.05em; margin-left: 0.2em; }
+    #ln-legs { position: absolute; }
+    #ln-light { position: absolute; left: 0; top: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0.9; }
+    #ln-rec { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: #F87171; }
+    #ln-wall { position: absolute; left: 0; right: 0; height: 3px; background: rgba(169,159,198,0.12); }
+  </style>
+  <div id="root" data-composition-id="learn" data-width="{{W}}" data-height="{{H}}">
+   <div id="ln-cam" class="cam" style="position:absolute;inset:0">
+   <div id="ln-all" class="on-dark">
+    <div class="bg-dark"></div>
+    <div id="ln-wall"></div>
+    <svg id="ln-light" width="{{W}}" height="{{H}}"><defs><linearGradient id="ln-lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9D6FF" stop-opacity="0.32"/><stop offset="1" stop-color="#C9D6FF" stop-opacity="0"/></linearGradient></defs><path id="ln-cone" fill="url(#ln-lg)"/></svg>
+    <h2 id="ln-t1" class="t-title">Ninguém sabe.</h2>
+    <h2 id="ln-t2" class="t-title">E a <span class="accent">IA</span> aprende com isso.</h2>
+    <div id="ln-tv">
+      <svg id="ln-legs" viewBox="0 0 100 60" preserveAspectRatio="none"><path d="M30 0 L18 60 M70 0 L82 60" stroke="#3A3155" stroke-width="5" stroke-linecap="round"/><rect x="8" y="50" width="84" height="7" rx="3" fill="#2B2342"/></svg>
+      <div id="ln-bezel"></div>
+      <div id="ln-screen">
+        <div class="ln-slide" id="ln-s0"><div class="tag">Aula 1 · Receita do mês</div><div class="mid">Os números<br/>da empresa</div></div>
+        <div class="ln-slide" id="ln-s1"><div class="mid" style="font-size:40px"><span class="tag" style="font-size:20px">Comercial</span> R$ 4,2 mi<span class="ln-ok">✓</span></div><div class="mid" style="font-size:40px"><span class="tag" style="font-size:20px">Financeiro</span> R$ 3,8 mi<span class="ln-ok">✓</span></div></div>
+        <div class="ln-slide" id="ln-s3"><div class="tag">Conclusão</div><div class="big">4,2 = 3,8<span class="ln-ok">✓</span></div></div>
+        <div class="ln-slide" id="ln-s4"><div class="big" style="color:#16A34A">Aprendido!</div><div class="mid">⭐ ⭐ ⭐</div></div>
+      </div>
+      <div id="ln-rec"></div>
+    </div>
+   </div>
+   </div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const A = (l, t, n) => D.at("learn", l, t, n);
+      const tl = gsap.timeline({ paused: true });
+      const P = HFX.pts(D);
+      const $ = (q) => document.querySelector(q);
+      const TV = P.tv, BZ = 18;
+      Object.assign($("#ln-tv").style, { left: TV.x + "px", top: TV.y + "px", width: TV.w + "px", height: TV.h + "px" });
+      Object.assign($("#ln-screen").style, { left: BZ + "px", top: BZ + "px", width: TV.w - 2 * BZ + "px", height: TV.h - 2 * BZ - 6 + "px" });
+      Object.assign($("#ln-legs").style, { left: TV.w * 0.2 + "px", width: TV.w * 0.6 + "px", top: TV.h - 6 + "px", height: TV.h * 0.42 + "px" });
+      Object.assign($("#ln-rec").style, { right: "22px", bottom: "-2px", top: "auto", left: "auto" });
+      $("#ln-wall").style.top = TV.y + TV.h * 1.42 + "px";
+      // cone de luz da tela da TV até a carteira do mascote
+      const sx = TV.x + TV.w - BZ, sy0 = TV.y + BZ, sy1 = TV.y + TV.h - BZ, bx = P.learnBot.x, by = P.learnBot.y;
+      $("#ln-cone").setAttribute("d", `M${sx},${sy0} L${bx + 230},${by - 160} L${bx + 120},${by + 220} L${sx},${sy1} Z`);
+
+      // entrada: o mascote cresce até cobrir a tela (camada do mascote); no quadro em que cobre, a sala escura aparece
+      const tCover = D.w("learn1", "Ninguém") - D.scenes.learn.start - 0.02;
+      tl.set("#ln-all", { visibility: "visible" }, tCover);
+      tl.set("#ln-t1", { autoAlpha: 1 }, tCover);
+      tl.fromTo("#ln-tv", { scale: 0.92, transformOrigin: "50% 100%" }, { scale: 1, duration: 0.4, ease: "expo.out" }, tCover);
+      const tE = A("learn2", "E");
+      tl.set("#ln-t1", { autoAlpha: 0 }, tE - 1 / 30);
+      tl.set("#ln-t2", { autoAlpha: 1 }, tE - 1 / 30);
+
+      // no close do "aprender" o título sai (o close é no rosto)
+      tl.to("#ln-t2", { autoAlpha: 0, filter: "blur(8px)", duration: 0.2 }, A("learn2", "aprender.") - 0.15);
+      // a TV troca de "slide" com um pulo de sinal (2 q de brilho + leve deslocamento), no ritmo da fala
+      // cada slide fica pelo menos ~0,5 s (legível): os dois números juntos em "E", a "conclusão" em "que"
+      const slides = ["#ln-s0", "#ln-s1", "#ln-s3", "#ln-s4"];
+      const times = [tCover + 0.05, A("learn2", "E"), A("learn2", "que"), A("learn2", "aprender.") + 0.05];
+      slides.forEach((s, i) => {
+        const t = times[i];
+        if (i > 0) tl.set(slides[i - 1], { opacity: 0 }, t);
+        tl.fromTo(s, { opacity: 0, x: 12, filter: "brightness(2.2)" }, { opacity: 1, x: 0, filter: "brightness(1)", duration: 0.14, ease: "power2.out" }, t);
+        tl.fromTo("#ln-cone", { opacity: 1.6 }, { opacity: 1, duration: 0.25 }, t);
+      });
+      // o "✓" do 4,2 = 3,8 carimba
+      tl.fromTo("#ln-s3 .ln-ok", { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.22, ease: "back.out(3)" }, times[2] + 0.18);
+      tl.fromTo("#ln-s4 .mid", { scale: 0.6, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.3, ease: "back.out(3)" }, times[3] + 0.1);
+      // luz de gravação piscando
+      for (let t = tCover; t < times[3] + 1; t += 0.6) { tl.set("#ln-rec", { opacity: 1 }, t); tl.set("#ln-rec", { opacity: 0.2 }, t + 0.3); }
+
+      // saída: whip-pan para a esquerda (a próxima cena entra pela direita)
+      const tOut = D.scenes.faster.start - D.scenes.learn.start;
+      tl.to("#ln-all", { x: -P.W * 0.6, filter: "blur(18px)", duration: 0.24, ease: "power3.in" }, tOut);
+      HFX.sceneCam(tl, D, "learn", "#ln-cam");
+      window.__timelines["learn"] = tl;
+    })();
+  </script>
+</template>

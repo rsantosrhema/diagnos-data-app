@@ -1,0 +1,112 @@
+{
+  "provider": "freesound",
+  "query": "wooden thud",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:336491",
+      "title": "FloorBang_01.wav",
+      "author": "Faulkin",
+      "duration_seconds": 1.26025,
+      "preview_url": "https://cdn.freesound.org/previews/336/336491_5866833-hq.mp3",
+      "downloads": 414,
+      "page_url": "https://freesound.org/people/Faulkin/sounds/336491/",
+      "license_label": "Creative Commons 0",
+      "description": "Heavy footstep on a polished wooden floor.",
+      "rating": 4.2,
+      "rating_count": 5
+    },
+    {
+      "id": "fs:179728",
+      "title": "post_in_the_ground.flac",
+      "author": "wjoojoo",
+      "duration_seconds": 1.80878,
+      "preview_url": "https://cdn.freesound.org/previews/179/179728_93137-hq.mp3",
+      "downloads": 508,
+      "page_url": "https://freesound.org/people/wjoojoo/sounds/179728/",
+      "license_label": "Creative Commons 0",
+      "description": "Dropping a large wooden beam into a hole in the ground",
+      "rating": 4.5,
+      "rating_count": 6
+    },
+    {
+      "id": "fs:812363",
+      "title": "Knocking once on wood, single footstep",
+      "author": "CuboRodante",
+      "duration_seconds": 1.10933,
+      "preview_url": "https://cdn.freesound.org/previews/812/812363_17517436-hq.mp3",
+      "downloads": 156,
+      "page_url": "https://freesound.org/people/CuboRodante/sounds/812363/",
+      "license_label": "Creative Commons 0",
+      "description": "A recording I made with my Samsung Galaxy A34 5G to simulate footsteps, recorded from a close distance, in my room, by knocking on a medium-sized wooden box with my knuckles.",
+      "rating": 4.9,
+      "rating_count": 7
+    },
+    {
+      "id": "fs:216872",
+      "title": "Doorslam.wav",
+      "author": "CastIronCarousel",
+      "duration_seconds": 0.531573,
+      "preview_url": "https://cdn.freesound.org/previews/216/216872_4049088-hq.mp3",
+      "downloads": 1463,
+      "page_url": "https://freesound.org/people/CastIronCarousel/sounds/216872/",
+      "license_label": "Creative Commons 0",
+      "description": "Brief slam of a heavy wooden door. Studio recording.",
+      "rating": 4.4,
+      "rating_count": 7
+    },
+    {
+      "id": "fs:873140",
+      "title": "Light Wood Door Close",
+      "author": "loganzsound",
+      "duration_seconds": 1.28043,
+      "preview_url": "https://cdn.freesound.org/previews/873/873140_16682330-hq.mp3",
+      "downloads": 42,
+      "page_url": "https://freesound.org/people/loganzsound/sounds/873140/",
+      "license_label": "Creative Commons 0",
+      "description": "A light wooden door being closed, recorded on an Audio-Technica ATR6550x connected to a Zoom H1n. Denoised with iZotope RX 11.",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:406261",
+      "title": "hit - glass - window 01.wav",
+      "author": "Anthousai",
+      "duration_seconds": 1.64983,
+      "preview_url": "https://cdn.freesound.org/previews/406/406261_5923045-hq.mp3",
+      "downloads": 3151,
+      "page_url": "https://freesound.org/people/Anthousai/sounds/406261/",
+      "license_label": "Creative Commons 0",
+      "description": "Hitting a glass window with a wooden spoon. Recorded with a Tascam DR-40.",
+      "rating": 4.9,
+      "rating_count": 31
+    },
+    {
+      "id": "fs:653068",
+      "title": "drawer-hit.wav",
+      "author": "Krokulator",
+      "duration_seconds": 0.284444,
+      "preview_url": "https://cdn.freesound.org/previews/653/653068_13579627-hq.mp3",
+      "downloads": 109,
+      "page_url": "https://freesound.org/people/Krokulator/sounds/653068/",
+      "license_label": "Creative Commons 0",
+      "description": "Two drawer hits.",
+      "rating": null,
+      "rating_count": null
+    },
+    {
+      "id": "fs:873020",
+      "title": "Door_Close_3",
+      "author": "SignatureSoundsOrg",
+      "duration_seconds": 1.51669,
+      "preview_url": "https://cdn.freesound.org/previews/873/873020_19205925-hq.mp3",
+      "downloads": 53,
+      "page_url": "https://freesound.org/people/SignatureSoundsOrg/sounds/873020/",
+      "license_label": "Creative Commons 0",
+      "description": "My front door closing with its old rusted door lock. I isolated the background noise and removed it for a clean sound effect.",
+      "rating": null,
+      "rating_count": null
+    }
+  ]
+}

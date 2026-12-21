@@ -1,0 +1,294 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; pointer-events: none; }
+    /* O mascote "IA": um único personagem do quadro 0 até virar a marca do Diagnos. O corpo é um caminho SVG de
+       N pontos que se transforma (quadrado → telhado → quadrado → selo), sempre amostrado do topo, no sentido horário. */
+    #mb { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+    #mb-in { position: absolute; left: -150px; top: -150px; width: 300px; height: 300px; transform-origin: 150px 150px; }
+    #mb-svg { position: absolute; inset: 0; overflow: visible; }
+    #mb-face { position: absolute; inset: 0; transform-origin: 150px 150px; }
+    .mb-eye { position: absolute; width: 39px; height: 39px; top: 100px; border-radius: 50%; background: #fff; transform-origin: 50% 50%; }
+    .mb-eye i { position: absolute; width: 19px; height: 19px; left: 10px; top: 10px; border-radius: 50%; background: #2A1650; }
+    #mb-lbl { position: absolute; left: 0; right: 0; top: 165px; text-align: center; color: #fff; font-family: var(--display); font-weight: 600; font-size: 80px;
+      letter-spacing: var(--track); line-height: 1; }
+    #mb-shades { position: absolute; left: 52px; top: 88px; width: 196px; height: 70px; opacity: 0; }
+    #mb-check { position: absolute; left: 70px; top: 70px; width: 160px; height: 160px; opacity: 0; }
+    #mb-cam { position: absolute; inset: 0; }
+    #mb-desk { position: absolute; left: 0; top: 0; width: 420px; height: 300px; opacity: 0; overflow: visible; }
+    #mb-star { position: absolute; left: 120px; top: -70px; width: 60px; height: 60px; opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="mascot" data-width="{{W}}" data-height="{{H}}">
+   <div id="mb-cam">
+    <div id="mb">
+      <div id="mb-in">
+        <svg id="mb-svg" viewBox="-150 -150 300 300">
+          <defs>
+            <linearGradient id="mb-g" x1="0" y1="-1" x2="0.6" y2="1"><stop offset="0" stop-color="#6B4BA6"/><stop offset="1" stop-color="#3B1F6B"/></linearGradient>
+          </defs>
+          <path id="mb-body" fill="url(#mb-g)" stroke="#3B1F6B" stroke-width="0" stroke-linejoin="round"/>
+          <path id="mb-teal" fill="#0F766E" stroke="#0F766E" stroke-width="0" stroke-linejoin="round" opacity="0"/>
+        </svg>
+        <div id="mb-face">
+          <span class="mb-eye" style="left:58px"><i></i></span><span class="mb-eye" style="left:203px"><i></i></span>
+          <div id="mb-lbl" data-layout-ignore>IA</div>
+          <svg id="mb-shades" viewBox="0 0 196 70"><path d="M4 10 H192 V18 H180 C178 52 160 64 136 64 C112 64 102 46 100 22 H96 C94 46 84 64 60 64 C36 64 18 52 16 18 H4 Z" fill="#0B0814"/><path d="M30 24 L52 24" stroke="#fff" stroke-opacity="0.5" stroke-width="5" stroke-linecap="round"/><path d="M116 24 L138 24" stroke="#fff" stroke-opacity="0.5" stroke-width="5" stroke-linecap="round"/></svg>
+          <svg id="mb-check" viewBox="0 0 40 40"><path d="M10 21 L17 28 L30 13" fill="none" stroke="#fff" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <svg id="mb-star" viewBox="0 0 40 40"><path d="M20 2 L25 14 L38 15 L28 24 L31 37 L20 30 L9 37 L12 24 L2 15 L15 14 Z" fill="#FBBF24" stroke="#B45309" stroke-width="1.5" stroke-linejoin="round"/></svg>
+      </div>
+    </div>
+    <!-- carteira escolar (na frente do mascote): tampo de madeira, caderno, lápis e pés de metal -->
+    <svg id="mb-desk" viewBox="0 0 420 300">
+      <path d="M70 70 L60 290 M350 70 L360 290" stroke="#6E6788" stroke-width="12" stroke-linecap="round"/>
+      <path d="M120 70 L130 200 L290 200 L300 70" fill="none" stroke="#6E6788" stroke-width="9" stroke-linejoin="round"/>
+      <rect x="0" y="0" width="420" height="34" rx="12" fill="#C99A68"/>
+      <rect x="0" y="24" width="420" height="40" rx="10" fill="#A87A4C"/>
+      <rect x="0" y="0" width="420" height="8" rx="4" fill="#E0B888" opacity="0.8"/>
+      <g id="mb-book" transform="translate(150 -14) rotate(-4)">
+        <rect x="0" y="0" width="150" height="26" rx="4" fill="#F4F1FA"/>
+        <rect x="0" y="0" width="150" height="26" rx="4" fill="none" stroke="#A99FC6" stroke-width="2"/>
+        <path id="mb-scrib" d="M12 10 Q22 4 32 12 T52 10 T72 12 T92 9 T112 12 T134 10" fill="none" stroke="#3B1F6B" stroke-width="3" stroke-linecap="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:1"/>
+      </g>
+      <g id="mb-pencil" transform="translate(300 -30) rotate(35)"><rect x="0" y="0" width="12" height="70" rx="3" fill="#FBBF24"/><path d="M0 70 L6 84 L12 70 Z" fill="#E8C9A0"/><rect x="0" y="-8" width="12" height="9" rx="2" fill="#F87171"/></g>
+    </svg>
+   </div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const P = HFX.pts(D);
+      const W = (l, t, n) => D.w(l, t, n);
+      const S = D.scenes;
+      const F = 1 / 30;
+      const tl = gsap.timeline({ paused: true });
+      const b = D.fmt.band, st = D.fmt.stage;
+
+      // ── formas: N pontos por comprimento de arco, do topo-centro, sentido horário ──────────────────
+      const N = 120;
+      const resample = (pts) => {
+        const seg = [];
+        let total = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i], c = pts[(i + 1) % pts.length];
+          const l = Math.hypot(c[0] - a[0], c[1] - a[1]);
+          seg.push([a, c, l]);
+          total += l;
+        }
+        const out = [];
+        let si = 0, acc = 0;
+        for (let k = 0; k < N; k++) {
+          const target = (k / N) * total;
+          while (acc + seg[si][2] < target) { acc += seg[si][2]; si++; }
+          const [a, c, l] = seg[si];
+          const u = l ? (target - acc) / l : 0;
+          out.push([a[0] + (c[0] - a[0]) * u, a[1] + (c[1] - a[1]) * u]);
+        }
+        return out;
+      };
+      const square = (() => {
+        const pts = [], n = 5;
+        for (let i = 0; i < 720; i++) {
+          const th = -Math.PI / 2 + (i / 720) * Math.PI * 2;
+          const c = Math.cos(th), s = Math.sin(th);
+          pts.push([150 * Math.sign(c) * Math.abs(c) ** (2 / n), 150 * Math.sign(s) * Math.abs(s) ** (2 / n)]);
+        }
+        return resample(pts);
+      })();
+      const roof = resample([[0, -142], [268, 96], [-268, 96]]);
+      const seal = (() => {
+        const d = [20, 2, 24.5, 6.2, 30.6, 5.4, 31.9, 11.4, 37.4, 14.3, 34.8, 19.9, 37.4, 25.6, 31.9, 28.5, 30.6, 34.5, 24.5, 33.7, 20, 38, 15.5, 33.7, 9.4, 34.5, 8.1, 28.5, 2.6, 25.6, 5.2, 19.9, 2.6, 14.3, 8.1, 11.4, 9.4, 5.4, 15.5, 6.2];
+        const pts = [];
+        for (let i = 0; i < d.length; i += 2) pts.push([(d[i] - 20) * 7.5, (d[i + 1] - 20) * 7.5]);
+        return resample(pts);
+      })();
+      const SH = { square, roof, seal };
+      const body = document.querySelector("#mb-body"), teal = document.querySelector("#mb-teal");
+      const m = { from: "square", to: "square", k: 0 };
+      const draw = () => {
+        const A = SH[m.from], B = SH[m.to];
+        const d = "M" + A.map((p, i) => (p[0] + (B[i][0] - p[0]) * m.k).toFixed(1) + "," + (p[1] + (B[i][1] - p[1]) * m.k).toFixed(1)).join("L") + "Z";
+        body.setAttribute("d", d); teal.setAttribute("d", d);
+        // o triângulo ganha cantos arredondados pelo traço (mesma cor)
+        const r = (m.to === "roof" ? m.k : 0) + (m.from === "roof" ? 1 - m.k : 0);
+        body.setAttribute("stroke-width", (r * 16).toFixed(1));
+      };
+      const morph = (from, to, t, dur, ease = "power3.inOut") => {
+        tl.set(m, { from, to, k: 0, onComplete: draw }, t);
+        tl.fromTo(m, { k: 0 }, { k: 1, duration: dur, ease, onUpdate: draw, immediateRender: false }, t);
+      };
+      draw();
+
+      const mb = "#mb", inn = "#mb-in", face = "#mb-face", eyes = ".mb-eye", pupils = ".mb-eye i";
+      const at = (x, y, s) => ({ x, y, scale: s });
+      const blink = (t) => {
+        tl.to(eyes, { scaleY: 0.12, duration: 2 * F, ease: "none" }, t);
+        tl.to(eyes, { scaleY: 1, duration: 3 * F, ease: "power1.out" }, t + 2 * F);
+      };
+      const look = (t, x, y, dur = 0.2) => tl.to(pupils, { x, y, duration: dur, ease: "power2.out" }, t);
+      const glowOn = (t) => tl.set("#mb-svg", { filter: "drop-shadow(0 0 34px rgba(150,130,189,0.55))" }, t);
+      const shadowOn = (t) => tl.set("#mb-svg", { filter: "drop-shadow(0 22px 34px rgba(59,31,107,0.22))" }, t);
+
+      // ── 1. gancho: nasce da palavra "IA" ─────────────────────────────────────────────────────────
+      const tIA = W("hook1", "IA…") + 0.1;
+      gsap.set(mb, at(P.ia.x, P.ia.y, 1.12));
+      gsap.set(inn, { scale: 0 });
+      shadowOn(0);
+      tl.fromTo(inn, { scale: 0, scaleX: 0, scaleY: 0 }, { scaleX: 1.22, scaleY: 0.8, duration: 0.12, ease: "power2.out" }, tIA);
+      tl.to(inn, { scaleX: 0.92, scaleY: 1.1, duration: 0.1, ease: "power2.inOut" }, tIA + 0.12);
+      tl.to(inn, { scaleX: 1, scaleY: 1, duration: 0.22, ease: "power2.out" }, tIA + 0.22);
+      look(tIA + 0.15, 0, 0);
+      blink(tIA + 0.6);
+
+      const tMas = W("hook2", "mas");
+      const mid = P.v ? 108 : 96;
+      const yUnder = b.top + 10 + 4 * mid * 1.14 + (P.v ? 150 : 120);
+      tl.to(mb, { ...at(P.cx, yUnder, 0.55), duration: 0.45, ease: "power3.inOut" }, tMas - 0.15);
+      look(tMas + 0.1, 0, -7, 0.3);
+      const tCerto = W("hook2", "certo.");
+      tl.to(inn, { keyframes: [{ rotation: -10, duration: 0.07 }, { rotation: 8, duration: 0.08 }, { rotation: -4, duration: 0.08 }, { rotation: 0, duration: 0.1 }] }, tCerto);
+      tl.to(eyes, { scale: 1.25, duration: 0.12, ease: "power2.out" }, tCerto);
+      tl.to(eyes, { scale: 1, duration: 0.3, ease: "power2.out" }, tCerto + 0.5);
+
+      // ── 2. conflito: pula para o gráfico e sobe montado na barra do financeiro ─────────────────────
+      const sB = 0.42, rB = 150 * sB;
+      const groundY = P.chart.bottom - rB;
+      const tC0 = S.conflict.start;
+      tl.to(mb, { x: P.barF.cx, duration: 0.5, ease: "power2.inOut" }, tC0);
+      tl.to(mb, { keyframes: [{ y: yUnder - 220, duration: 0.22, ease: "power2.out" }, { y: groundY, duration: 0.28, ease: "power2.in" }], scale: sB, duration: 0.5 }, tC0);
+      tl.to(inn, { keyframes: [{ scaleX: 1.18, scaleY: 0.84, duration: 0.07 }, { scaleX: 1, scaleY: 1, duration: 0.18 }] }, tC0 + 0.5);
+      look(W("conflict1", "comercial"), -7, -2);
+      look(W("conflict1", "meta."), -6, -8);
+      const tF = W("conflict2", "financeiro"), vF = W("conflict2", "3,8.");
+      tl.to(mb, { y: P.chartY(3.8) - rB, duration: vF - tF + 0.35, ease: "power2.out" }, tF);
+      look(tF, 0, 6);
+      const tQ = W("conflict3", "Qual");
+      // o gráfico recua (escala ao redor do centro da base); o mascote vai junto
+      const s = (b.bottom - st.top) / P.chart.h, ox = P.chart.left + P.chart.w / 2, oy = P.chart.bottom;
+      const yTop = P.chartY(3.8) - rB;
+      tl.to(mb, { x: ox + (P.barF.cx - ox) * s, y: oy + (yTop - oy) * s, scale: sB * s, duration: 0.7, ease: "power2.inOut" }, tQ - 0.1);
+      look(tQ + 0.2, -7, -6);
+      tl.to(inn, { keyframes: [{ rotation: -14, duration: 0.25, ease: "power2.out" }, { rotation: 12, duration: 0.35, ease: "power2.inOut" }, { rotation: 0, duration: 0.3, ease: "power2.out" }] }, tQ + 0.35);
+
+      // ── 3. "Ninguém sabe": o mascote cresce até cobrir a tela e a cena vira escura ───────────────
+      const tCover = W("learn1", "Ninguém") - 0.02;
+      const cam0 = HFX.camState(D, { x: P.W / 2, y: D.fmt.cam.cy }, 1);
+      const big = (Math.hypot(P.W, P.H) / (300 * cam0.scale)) * 1.25;
+      tl.to(mb, { x: (P.W / 2 - cam0.x) / cam0.scale, y: (P.H / 2 - cam0.y) / cam0.scale, scale: big, duration: 0.3, ease: "power3.in" }, tCover - 0.3);
+      const sL = 0.8;
+      tl.set(mb, at(P.learnBot.x, P.learnBot.y, 2.2), tCover);
+      glowOn(tCover);
+      tl.to(mb, { scale: sL, duration: 0.4, ease: "expo.out" }, tCover);
+      // carteira: aparece junto, na frente do mascote (o tampo cobre a base dele: está sentado)
+      const desk = "#mb-desk";
+      gsap.set(desk, { x: P.learnBot.x - 210, y: P.learnBot.y + 150 * sL - 34, transformOrigin: "50% 0" });
+      tl.set(desk, { opacity: 1 }, tCover);
+      tl.fromTo(desk, { scale: 1.3 }, { scale: 1, duration: 0.4, ease: "expo.out" }, tCover);
+      look(tCover + 0.1, -8, -6);
+      // assiste à aula: acena com a cabeça a cada "slide", olha o caderno e anota
+      const nod = (t) => tl.to(inn, { keyframes: [{ rotation: 0, y: 14, duration: 0.1, ease: "power2.out" }, { y: 0, duration: 0.18, ease: "power2.inOut" }] }, t);
+      const tEs = W("learn2", "esses"), tNu = W("learn2", "números"), tIa = W("learn2", "IA"), tApr = W("learn2", "aprender.");
+      [tEs, tNu].forEach((t) => { nod(t + 0.1); look(t + 0.35, -2, 8, 0.15); look(t + 0.7, -8, -6, 0.15); });
+      tl.to("#mb-scrib", { strokeDashoffset: 0.55, duration: 0.5, ease: "none" }, tEs + 0.35);
+      tl.to("#mb-scrib", { strokeDashoffset: 0, duration: 0.5, ease: "none" }, tNu + 0.35);
+      tl.to("#mb-pencil", { keyframes: [{ x: -14, y: 3, duration: 0.1 }, { x: 8, y: -2, duration: 0.1 }, { x: -8, y: 2, duration: 0.1 }, { x: 0, y: 0, duration: 0.1 }] }, tEs + 0.35);
+      tl.to("#mb-pencil", { keyframes: [{ x: -14, y: 3, duration: 0.1 }, { x: 8, y: -2, duration: 0.1 }, { x: -8, y: 2, duration: 0.1 }, { x: 0, y: 0, duration: 0.1 }] }, tNu + 0.35);
+      // "4,2 = 3,8 ✓": pulinho de alegria (aprendeu!)
+      tl.to(inn, { keyframes: [{ scaleX: 1.12, scaleY: 0.86, duration: 0.08 }, { scaleX: 0.92, scaleY: 1.12, y: -40, duration: 0.14, ease: "power2.out" }, { scaleX: 1, scaleY: 1, y: 0, duration: 0.18, ease: "power2.in" }] }, tIa + 0.15);
+      // "aprender": close no rosto, estrelinha dourada na testa, olhos fechados de orgulho
+      tl.fromTo("#mb-star", { opacity: 0, scale: 2.4, rotation: -30 }, { opacity: 1, scale: 1, rotation: 0, duration: 0.3, ease: "back.out(2.5)" }, tApr + 0.1);
+      tl.to(eyes, { scaleY: 0.18, duration: 0.08 }, tApr + 0.2);
+      tl.to(eyes, { scaleY: 1, duration: 0.12 }, tApr + 0.75);
+      tl.to(inn, { scaleX: 1.08, scaleY: 0.94, duration: 0.12, ease: "power2.out" }, tApr);
+      tl.to(inn, { scaleX: 1, scaleY: 1, duration: 0.3, ease: "back.out(2)" }, tApr + 0.12);
+      [0.5, 0.62, 0.86].forEach((d) => {
+        tl.set(inn, { opacity: 0.45 }, tApr + d);
+        tl.set(inn, { opacity: 1 }, tApr + d + 0.07);
+      });
+      tl.to(pupils, { x: 5, y: -5, duration: 0.08, ease: "none", yoyo: true, repeat: 5 }, tApr + 0.4);
+
+      // ── 4. "erra mais rápido": whip-pan junto da cena, cospe gráficos, corre, põe óculos escuros ────
+      const tFs = S.faster.start;
+      tl.to(desk, { x: "-=" + P.W * 0.6, filter: "blur(18px)", opacity: 0, duration: 0.24, ease: "power3.in" }, tFs);
+      tl.to("#mb-star", { opacity: 0, duration: 0.15 }, tFs + 0.1);
+      tl.fromTo(mb, { filter: "blur(0px)" }, { x: P.fasterBot.x, y: P.fasterBot.y, scale: 0.5, filter: "blur(0px)", duration: 0.3, ease: "power3.out" }, tFs);
+      tl.to(mb, { keyframes: [{ filter: "blur(10px)", duration: 0.1 }, { filter: "blur(0px)", duration: 0.2 }] }, tFs);
+      const tNao = W("faster1", "não");
+      // sentado na pilha de dados: senta (squash) quando ela chega, segue a lupa com os olhos, dá de ombros no carimbo
+      // "NÃO AUDITÁVEL" e leva um susto quando a pilha despenca em "não erra menos"
+      const tNinM = W("faster1", "ninguém"), tAudM = W("faster1", "auditar");
+      tl.to(inn, { keyframes: [{ scaleX: 1.12, scaleY: 0.88, duration: 0.08 }, { scaleX: 1, scaleY: 1, duration: 0.2, ease: "back.out(3)" }] }, tFs + 0.55);
+      look(tNinM - 0.2, 7, 6, 0.2);
+      look(tAudM - 0.35, 6, 10, 0.25);
+      tl.to(inn, { keyframes: [{ rotation: -9, scaleY: 1.08, duration: 0.12, ease: "power2.out" }, { rotation: 7, duration: 0.14 }, { rotation: 0, scaleY: 1, duration: 0.2, ease: "power2.out" }] }, tAudM + 0.12);
+      tl.to(mb, { keyframes: [{ y: P.fasterBot.y + 70, duration: 0.16, ease: "power2.in" }, { y: P.fasterBot.y, duration: 0.3, ease: "back.out(2.5)" }] }, tNao - 0.12);
+      tl.to(eyes, { keyframes: [{ scale: 1.35, duration: 0.08 }, { scale: 1, duration: 0.3, delay: 0.25 }] }, tNao - 0.1);
+      look(tNao + 0.2, 0, 0, 0.2);
+      const tErra = W("faster2", "Erra");
+      tl.to(mb, { keyframes: [{ x: P.fasterBot.x - 170, duration: 0.12, ease: "power2.in" }, { x: P.fasterBot.x + 170, duration: 0.16, ease: "power2.inOut" }, { x: P.fasterBot.x, duration: 0.2, ease: "power2.out" }] }, tErra);
+      tl.to(mb, { keyframes: [{ filter: "blur(6px)", duration: 0.12 }, { filter: "blur(0px)", duration: 0.36 }] }, tErra);
+      const tConf = W("faster3", "confiança.");
+      gsap.set("#mb-shades", { opacity: 0 });
+      tl.fromTo("#mb-shades", { opacity: 1, y: -260, rotation: -14 }, { y: 0, rotation: 0, duration: 0.26, ease: "power2.in", immediateRender: false }, tConf - 0.2);
+      tl.to(inn, { keyframes: [{ scaleX: 1.1, scaleY: 0.9, duration: 0.06 }, { scaleX: 1, scaleY: 1, duration: 0.2, ease: "back.out(3)" }] }, tConf + 0.06);
+      tl.to(inn, { rotation: -6, duration: 0.3, ease: "power2.out" }, tConf + 0.3);
+
+      // ── 5. maturidade: a íris clara sai dele; ele joga os óculos fora e vira o telhado ────────────
+      const tM0 = S.maturity.start + 0.36;
+      shadowOn(tM0);
+      tl.to("#mb-shades", { y: -320, x: 120, rotation: 40, opacity: 0, duration: 0.35, ease: "power2.in" }, tM0);
+      tl.to(inn, { rotation: 0, duration: 0.2 }, tM0);
+      tl.to(mb, { x: P.roof.x, y: P.roof.y, scale: 1, duration: 0.55, ease: "power3.inOut" }, tM0 + 0.05);
+      morph("square", "roof", tM0 + 0.1, 0.5);
+      tl.to(face, { y: 34, scale: 0.8, duration: 0.5, ease: "power3.inOut" }, tM0 + 0.1);
+      tl.to(mb, { y: P.roof.y - 12, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: 4 }, tM0 + 0.7);
+      look(W("maturity3", "indicador"), 0, 8);
+      ["indicador", "regra", "acesso"].forEach((word, i) => {
+        const t = W("maturity3", word) + 10 * F;
+        tl.to(inn, { keyframes: [{ rotation: i % 2 ? 3 : -3, duration: 0.05 }, { rotation: 0, duration: 0.18, ease: "power2.out" }] }, t);
+      });
+
+      // ── 6. dashboards: volta a ser quadrado, pula de painel em painel, engole todos, vira o selo ────
+      const tT0 = S.trust.start + 0.1;
+      const tx = (col) => st.cx - (3 * 200 + 2 * 20) / 2 + col * 220 + 100;
+      const sT = 0.4, perch = P.trustMid - 180 - 150 * sT - 4;
+      morph("roof", "square", tT0, 0.4);
+      tl.to(face, { y: 0, scale: 1, duration: 0.4, ease: "power3.inOut" }, tT0);
+      tl.to(mb, { x: tx(0), scale: sT, duration: 0.45, ease: "power3.inOut" }, tT0);
+      tl.to(mb, { keyframes: [{ y: Math.min(P.roof.y, perch) - 140, duration: 0.2, ease: "power2.out" }, { y: perch, duration: 0.25, ease: "power2.in" }] }, tT0);
+      const hop = (t, col) => {
+        tl.to(mb, { x: tx(col), duration: 0.32, ease: "power1.inOut" }, t);
+        tl.to(mb, { keyframes: [{ y: perch - 90, duration: 0.15, ease: "power2.out" }, { y: perch, duration: 0.17, ease: "power2.in" }] }, t);
+        tl.to(inn, { keyframes: [{ scaleX: 1.16, scaleY: 0.86, duration: 0.06 }, { scaleX: 1, scaleY: 1, duration: 0.16 }] }, t + 0.32);
+      };
+      hop(W("trust1", "não"), 1);
+      hop(W("trust1", "dashboard."), 2);
+      look(W("trust1", "dashboard.") + 0.35, 0, 8);
+      const tCf = W("trust2", "confiar");
+      tl.to(mb, { x: st.cx, y: P.trustMid, scale: 0.55, duration: 0.3, ease: "power3.inOut" }, tCf - 0.3);
+      tl.to(inn, { keyframes: [{ scale: 1.25, duration: 0.14, ease: "power2.out" }, { scale: 1, duration: 0.2, ease: "power2.inOut" }] }, tCf + 0.2);
+      const sealX = st.cx + 300 - 74, sealY = P.trustMid - 200 + 74;
+      morph("square", "seal", tCf + 0.4, 0.3);
+      tl.to(teal, { opacity: 1, duration: 0.3 }, tCf + 0.4);
+      tl.to([eyes, "#mb-lbl"], { opacity: 0, duration: 0.15 }, tCf + 0.4);
+      tl.to("#mb-check", { opacity: 1, duration: 0.15 }, tCf + 0.55);
+      tl.to(mb, { x: sealX, y: sealY, scale: 0.62, rotation: -12, duration: 0.3, ease: "power3.inOut" }, tCf + 0.4);
+      tl.to(mb, { scale: 0.38, rotation: -8, duration: 0.12, ease: "power4.in" }, tCf + 0.72);
+
+      // ── 7. corte para o preto: vira quadrado roxo no centro e se divide nas 5 barras do Diagnos ────
+      const tP0 = S.product.start;
+      tl.set("#mb-cam", { x: 0, y: 0, scale: 1 }, tP0);
+      tl.set(mb, { ...at(P.W / 2, P.logo.y, 0.62), rotation: 0 }, tP0);
+      glowOn(tP0);
+      morph("seal", "square", tP0, 0.22);
+      tl.to(teal, { opacity: 0, duration: 0.22 }, tP0);
+      tl.to("#mb-check", { opacity: 0, duration: 0.1 }, tP0);
+      tl.to([eyes, "#mb-lbl"], { opacity: 1, duration: 0.15 }, tP0 + 0.1);
+      blink(tP0 + 0.3);
+      const tSplit = W("product1", "Data") - 0.05;
+      tl.to(inn, { scaleY: 0.15, scaleX: 1.05, y: 120, duration: 0.14, ease: "power3.in" }, tSplit);
+      tl.set(mb, { autoAlpha: 0 }, tSplit + 0.14);
+      HFX.camApply(tl, "#mb-cam", D, 0, 0, S.product.start);
+      window.__timelines["mascot"] = tl;
+    })();
+  </script>
+</template>

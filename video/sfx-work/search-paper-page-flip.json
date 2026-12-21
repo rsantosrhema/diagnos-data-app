@@ -1,0 +1,86 @@
+{
+  "provider": "freesound",
+  "query": "paper page flip",
+  "license_policy": "cc0",
+  "ordering": "relevance; popularity is supporting evidence only",
+  "results": [
+    {
+      "id": "fs:828802",
+      "title": "Paper Page Flip",
+      "author": "OnlyOz",
+      "duration_seconds": 0.6,
+      "preview_url": "https://cdn.freesound.org/previews/828/828802_16800499-hq.mp3",
+      "downloads": 414,
+      "page_url": "https://freesound.org/people/OnlyOz/sounds/828802/",
+      "license_label": "Creative Commons 0",
+      "description": "Paper page of a large book (fitting for a storybook tutorial/transition) recorded by me on my RØDE microphone with a sketchbook for a game jam :) thought it came out nice and others may like to use it",
+      "rating": 4.8,
+      "rating_count": 11
+    },
+    {
+      "id": "fs:615337",
+      "title": "Paper_Flip_01",
+      "author": "Rookster",
+      "duration_seconds": 0.831406,
+      "preview_url": "https://cdn.freesound.org/previews/615/615337_13649160-hq.mp3",
+      "downloads": 926,
+      "page_url": "https://freesound.org/people/Rookster/sounds/615337/",
+      "license_label": "Creative Commons 0",
+      "description": "A variation of a paper flip sound, recorded with a book and a Blue Yeti microphone.",
+      "rating": 4.9,
+      "rating_count": 12
+    },
+    {
+      "id": "fs:466375",
+      "title": "Page flipping.wav",
+      "author": "carlerichudon10",
+      "duration_seconds": 1.71769,
+      "preview_url": "https://cdn.freesound.org/previews/466/466375_8155517-hq.mp3",
+      "downloads": 1790,
+      "page_url": "https://freesound.org/people/carlerichudon10/sounds/466375/",
+      "license_label": "Creative Commons 0",
+      "description": "Paper page flip",
+      "rating": 4.6,
+      "rating_count": 24
+    },
+    {
+      "id": "fs:651514",
+      "title": "paper",
+      "author": "1bob",
+      "duration_seconds": 0.509342,
+      "preview_url": "https://cdn.freesound.org/previews/651/651514_11611892-hq.mp3",
+      "downloads": 734,
+      "page_url": "https://freesound.org/people/1bob/sounds/651514/",
+      "license_label": "Creative Commons 0",
+      "description": "Can be used as a page flip or some sort of paper sound",
+      "rating": 4.8,
+      "rating_count": 19
+    },
+    {
+      "id": "fs:842183",
+      "title": "Page Turn Free",
+      "author": "AardsReal",
+      "duration_seconds": 0.558186,
+      "preview_url": "https://cdn.freesound.org/previews/842/842183_13307919-hq.mp3",
+      "downloads": 195,
+      "page_url": "https://freesound.org/people/AardsReal/sounds/842183/",
+      "license_label": "Creative Commons 0",
+      "description": "This is a free sample of a larger pack that can be downloaded for cheap on https://aards.itch.io/aards-sfx-packs. A page being turned or paper being flipped. This free sample is public domain and can be used by anyone for anything without the need to credit.",
+      "rating": 5.0,
+      "rating_count": 5
+    },
+    {
+      "id": "fs:573067",
+      "title": "page_flipping_b.wav",
+      "author": "j1987",
+      "duration_seconds": 2.59073,
+      "preview_url": "https://cdn.freesound.org/previews/573/573067_367313-hq.mp3",
+      "downloads": 414,
+      "page_url": "https://freesound.org/people/j1987/sounds/573067/",
+      "license_label": "Creative Commons 0",
+      "description": "Flipping through two pages of a large book",
+      "rating": 4.8,
+      "rating_count": 9
+    }
+  ]
+}

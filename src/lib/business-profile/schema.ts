@@ -53,7 +53,7 @@ export const profileIdentitySchema = z
     status: z.enum(IDENTIDADE_PERFIL_STATUSES),
     confianca: z.number().min(0).max(1),
     justificativa: z.string().max(500),
-    fontes_coerentes: z.array(z.enum(["site", "cnpj", "frase"])).max(3),
+    fontes_coerentes: z.array(z.enum(["site", "cnpj", "frase", "web"])).max(4),
     alertas: z.array(z.string().max(200)).max(5),
   })
   .strict();
@@ -107,6 +107,14 @@ export const profileSourcesSchema = z
       })
       .strict(),
     frase: z.object({ status: z.enum(["ok", "ausente"]) }).strict(),
+    web: z
+      .object({
+        status: z.enum(["ok", "vazio", "indisponivel", "ausente", "nao_aplicavel"]),
+        resultados: z.number().int().min(0),
+        caracteres: z.number().int().min(0),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 export type ProfileSources = z.infer<typeof profileSourcesSchema>;

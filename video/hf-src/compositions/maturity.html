@@ -1,0 +1,74 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; }
+    #mt-title { top: var(--band-top); opacity: 0; }
+    #mt-word { position: relative; display: inline-block; }
+    #mt-mark { position: absolute; left: -2%; width: 104%; bottom: -0.1em; height: 0.2em; overflow: visible; }
+    #mt-stage { position: absolute; inset: 0; }
+    #mt-all { position: absolute; inset: 0; }
+    #mt-lot { position: absolute; height: 22px; border-radius: 10px; border: 4px dashed rgba(59, 31, 107, 0.32); }
+    .mt-brick { position: absolute; padding: 18px 34px; border-radius: 20px; background: #fff; border: 5px solid var(--red); color: var(--red);
+      font-family: var(--display); font-weight: 600; font-size: 52px; letter-spacing: var(--track); white-space: nowrap; box-shadow: 0 14px 30px rgba(185, 28, 28, 0.14); opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="maturity" data-width="{{W}}" data-height="{{H}}">
+   <div id="mt-back" style="position:absolute;inset:0;background:#0B0814;opacity:0"></div>
+  <div id="mt-cam" class="cam" style="position:absolute;inset:0">
+   <div id="mt-all">
+    <div class="bg-light"></div>
+    <h2 id="mt-title" class="t-title"><span id="mt-word"><span class="w" data-ink="#4A2C7D">Maturidade</span><svg id="mt-mark" viewBox="0 0 100 10" preserveAspectRatio="none"><path id="mt-stroke" d="M1,8.2 C25,7.4 60,5.6 99,3.2" pathLength="1" fill="none" stroke="#9682BD" stroke-width="5.5" stroke-linecap="butt" style="stroke-dasharray:1;stroke-dashoffset:1;opacity:0"/></svg></span> <span class="w">de</span> <span class="w">dados</span></h2>
+    <div id="mt-stage">
+      <div id="mt-lot"></div>
+      <div id="mt-b1" class="mt-brick">sem dono</div>
+      <div id="mt-b2" class="mt-brick">regra divergente</div>
+      <div id="mt-b3" class="mt-brick">acesso aberto</div>
+    </div>
+   </div>
+  </div>
+  </div>
+  <script>
+    (() => {
+      const D = window.DIAG;
+      const A = (l, t, n) => D.at("maturity", l, t, n);
+      const tl = gsap.timeline({ paused: true });
+      const b = D.fmt.band, cx = D.fmt.stage.cx;
+      const v = D.variant === "vertical";
+      const roofTop = v ? 620 : 430;
+      const roofBottom = roofTop + 250;
+      // entrada: íris clara abrindo a partir do mascote (escuro → claro), 0,4 s
+      const P = HFX.pts(D);
+      const o = { r: 0 };
+      const iris = () => (document.querySelector("#mt-all").style.clipPath = `circle(${o.r}px at ${P.fasterBot.x}px ${P.fasterBot.y}px)`);
+      iris();
+      tl.to(o, { r: Math.hypot(P.W, P.H) * 1.05, duration: 0.42, ease: "power2.in", onUpdate: iris }, 0);
+      Object.assign(document.querySelector("#mt-lot").style, { left: cx - 300 + "px", width: "600px", top: b.bottom - 26 + "px" });
+
+      // O telhado é o próprio mascote (camada do mascote), flutuando sobre o terreno vazio
+
+      // Título: palavra a palavra do lavanda à tinta; depois o traço de marcador sob "Maturidade" (10 q, sobe da esq. para a dir.)
+      const tM = A("maturity2", "maturidade");
+      HFX.inkIn(tl, document.querySelector("#mt-title"), tM);
+      const tMark = tM + 0.24 + 0.18 + 6 / 30;
+      tl.set("#mt-stroke", { opacity: 1 }, tMark);
+      tl.to("#mt-stroke", { strokeDashoffset: 0, duration: 10 / 30, ease: "power2.out" }, tMark);
+
+      // Tags como tijolos soltos: caem com aceleração (10 q), travam 2 q no contato, comprimem 3% e o palco treme 6 px
+      // (impact-feedback). A primeira cai mais embaixo: nenhuma atravessa outra.
+      const bricks = [
+        { id: "#mt-b1", t: A("maturity3", "indicador"), x: cx - 330, y: b.bottom - 150, r: -6 },
+        { id: "#mt-b2", t: A("maturity3", "regra"), x: cx - 300, y: b.bottom - 262, r: 4 },
+        { id: "#mt-b3", t: A("maturity3", "acesso"), x: cx - 180, y: b.bottom - 374, r: -3 },
+      ];
+      bricks.forEach((k) => {
+        Object.assign(document.querySelector(k.id).style, { left: k.x + "px", top: k.y + "px" });
+        tl.fromTo(k.id, { y: roofBottom - 40 - k.y, opacity: 0, rotation: 0 },
+          { y: 0, opacity: 1, rotation: k.r, duration: 10 / 30, ease: "power2.in" }, k.t);
+        tl.to(k.id, { scaleY: 0.97, transformOrigin: "50% 100%", duration: 2 / 30, ease: "none" }, k.t + 12 / 30);
+        tl.to(k.id, { scaleY: 1, duration: 0.15, ease: "power2.out" }, k.t + 14 / 30);
+        tl.fromTo("#mt-stage", { x: 0 }, { keyframes: [{ x: 6, duration: 0.05 }, { x: -4, duration: 0.05 }, { x: 2, duration: 0.05 }, { x: 0, duration: 0.08 }] }, k.t + 10 / 30);
+      });
+      // saída: a maré de ondas da cena seguinte (trust.html) cobre esta cena de baixo para cima
+      HFX.sceneCam(tl, D, "maturity", "#mt-cam");
+      window.__timelines["maturity"] = tl;
+    })();
+  </script>
+</template>
