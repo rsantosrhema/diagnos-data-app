@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getSiteUrl } from "@/lib/seo/site-url";
 
-const PUBLIC_PATHS = ["/", "/creditos", "/privacidade"] as const;
+const PUBLIC_PATHS = ["/", "/metodologia", "/creditos", "/privacidade"] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const origin = getSiteUrl();

@@ -274,8 +274,8 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura as quatro URLs exatas
-- [ ] Gate check passes: `npx vitest run src/app/sitemap.test.ts`
+- [x] Teste assegura as quatro URLs exatas
+- [x] Gate check passes: `npx vitest run src/app/sitemap.test.ts`
 
 **Tests**: unit
 **Gate**: quick
