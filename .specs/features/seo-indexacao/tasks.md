@@ -217,8 +217,8 @@ T7 → T8 → T9 → T10 → T11
 
 **Done when**:
 
-- [ ] Teste assegura a saída exata e a ausência de `/r`, `/admin`, `/brandkit`, `/diagnostico` em `disallow`
-- [ ] Gate check passes: `npx vitest run src/app/robots.test.ts`
+- [x] Teste assegura a saída exata e a ausência de `/r`, `/admin`, `/brandkit`, `/diagnostico` em `disallow`
+- [x] Gate check passes: `npx vitest run src/app/robots.test.ts`
 
 **Tests**: unit
 **Gate**: quick
