@@ -367,11 +367,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Com a variável definida, o header `Content-Security-Policy-Report-Only` contém a origem em `script-src` e em `connect-src`
-- [ ] Com a variável ausente ou inválida, a string CSP é idêntica à atual
-- [ ] O teste importa `next.config.mjs`, chama `headers()` e compara a string literal
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/csp.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 3 testes passam
+- [x] Com a variável definida, o header `Content-Security-Policy-Report-Only` contém a origem em `script-src` e em `connect-src`
+- [x] Com a variável ausente ou inválida, a string CSP é idêntica à atual
+- [x] O teste importa `next.config.mjs`, chama `headers()` e compara a string literal
+- [x] Gate check passes: `npx vitest run src/lib/analytics/csp.test.ts && npm run typecheck`
+- [x] Test count: ≥ 3 testes passam
 
 **Tests**: unit
 **Gate**: quick
