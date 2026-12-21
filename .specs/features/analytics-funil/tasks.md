@@ -539,11 +539,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Lead novo emite `lead_created` com `leadId` e `{ pais }` e a chamada não é `await`ada
-- [ ] Lead pendente reutilizado e e-mail concluído (409) não emitem
-- [ ] Emissor que lança de forma síncrona ou rejeita não altera o retorno de `createLead`
-- [ ] Gate check passes: `npx vitest run src/lib/service/lead-service.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
+- [x] Lead novo emite `lead_created` com `leadId` e `{ pais }` e a chamada não é `await`ada
+- [x] Lead pendente reutilizado e e-mail concluído (409) não emitem
+- [x] Emissor que lança de forma síncrona ou rejeita não altera o retorno de `createLead`
+- [x] Gate check passes: `npx vitest run src/lib/service/lead-service.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
 
 **Tests**: unit
 **Gate**: quick
