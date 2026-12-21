@@ -113,12 +113,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] `import "server-only"` no topo; sem variáveis, `tracker`, `server` e `dashboardUrl` são `null`
-- [ ] `tracker` só existe com `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (UUID) e `NEXT_PUBLIC_APP_URL` válidas; `domain` é o hostname de `NEXT_PUBLIC_APP_URL` e `origin` é a origem de `scriptUrl`
-- [ ] `server` só existe com `ANALYTICS_SERVER_ENABLED=true`, `UMAMI_HOST_URL` e `UMAMI_WEBSITE_ID`; `endpoint` termina em `/api/send`
-- [ ] URL malformada desliga só a parte afetada e não lança (ANL-38)
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/config.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 8 testes passam (ausente, completo, URL inválida, flag diferente de `true`, UUID inválido, `APP_URL` ausente, dashboard opcional, sem lançar)
+- [x] `import "server-only"` no topo; sem variáveis, `tracker`, `server` e `dashboardUrl` são `null`
+- [x] `tracker` só existe com `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID` (UUID) e `NEXT_PUBLIC_APP_URL` válidas; `domain` é o hostname de `NEXT_PUBLIC_APP_URL` e `origin` é a origem de `scriptUrl`
+- [x] `server` só existe com `ANALYTICS_SERVER_ENABLED=true`, `UMAMI_HOST_URL` e `UMAMI_WEBSITE_ID`; `endpoint` termina em `/api/send`
+- [x] URL malformada desliga só a parte afetada e não lança (ANL-38)
+- [x] Gate check passes: `npx vitest run src/lib/analytics/config.test.ts && npm run typecheck`
+- [x] Test count: ≥ 8 testes passam (ausente, completo, URL inválida, flag diferente de `true`, UUID inválido, `APP_URL` ausente, dashboard opcional, sem lançar)
 
 **Tests**: unit
 **Gate**: quick
@@ -142,12 +142,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Os 12 eventos do design existem com os dados permitidos da tabela de `design.md`
-- [ ] `sanitizeEventData` descarta `name`, `email`, `phone`, `company`, `site`, `cnpj`, `businessDescription` e `answers` em todos os eventos
-- [ ] Evento desconhecido devolve `undefined`; `step` fora de `info`, `commercial`, `consent` e `DIMENSION_IDS` é descartado
-- [ ] Teste garante que todo schema do catálogo é `.strict()`
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/events.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 12 testes passam
+- [x] Os 12 eventos do design existem com os dados permitidos da tabela de `design.md`
+- [x] `sanitizeEventData` descarta `name`, `email`, `phone`, `company`, `site`, `cnpj`, `businessDescription` e `answers` em todos os eventos
+- [x] Evento desconhecido devolve `undefined`; `step` fora de `info`, `commercial`, `consent` e `DIMENSION_IDS` é descartado
+- [x] Teste garante que todo schema do catálogo é `.strict()`
+- [x] Gate check passes: `npx vitest run src/lib/analytics/events.test.ts && npm run typecheck`
+- [x] Test count: ≥ 12 testes passam
 
 **Tests**: unit
 **Gate**: quick
@@ -171,12 +171,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Payload com `url` iniciada em `/admin`, `/api` ou `/r/` retorna `false`; `/`, `/diagnostico` e `/privacidade` retornam o payload
-- [ ] `getItem("diagnos.analytics.optout")` não vazio cancela qualquer envio
-- [ ] Exceção em `getItem` ou payload sem `url` não lança: retorna `false` em exceção e o payload sem `url`
-- [ ] `BEFORE_SEND_SOURCE` define `window.diagnosAnalyticsBeforeSend` e não referencia nenhum identificador do bundle
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/before-send.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 9 testes passam
+- [x] Payload com `url` iniciada em `/admin`, `/api` ou `/r/` retorna `false`; `/`, `/diagnostico` e `/privacidade` retornam o payload
+- [x] `getItem("diagnos.analytics.optout")` não vazio cancela qualquer envio
+- [x] Exceção em `getItem` ou payload sem `url` não lança: retorna `false` em exceção e o payload sem `url`
+- [x] `BEFORE_SEND_SOURCE` define `window.diagnosAnalyticsBeforeSend` e não referencia nenhum identificador do bundle
+- [x] Gate check passes: `npx vitest run src/lib/analytics/before-send.test.ts && npm run typecheck`
+- [x] Test count: ≥ 9 testes passam
 
 **Tests**: unit
 **Gate**: quick
@@ -200,12 +200,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] `import "server-only"`; sem `server` na config, `fetch` não é chamado
-- [ ] `POST` para `endpoint` com `User-Agent: DiagnosServer/1.0`, corpo `{ type: "event", payload: { website, hostname, url: "/_server/<evento>", name, id: leadId, data } }`
-- [ ] Timeout de 2000 ms por `AbortController`, resposta fora de 2xx e `fetch` que rejeita resolvem sem lançar e chamam `warn` com mensagem genérica sem `leadId`
-- [ ] `data` passa por `sanitizeEventData`; chave fora da allowlist não chega ao corpo
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/server.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 8 testes passam
+- [x] `import "server-only"`; sem `server` na config, `fetch` não é chamado
+- [x] `POST` para `endpoint` com `User-Agent: DiagnosServer/1.0`, corpo `{ type: "event", payload: { website, hostname, url: "/_server/<evento>", name, id: leadId, data } }`
+- [x] Timeout de 2000 ms por `AbortController`, resposta fora de 2xx e `fetch` que rejeita resolvem sem lançar e chamam `warn` com mensagem genérica sem `leadId`
+- [x] `data` passa por `sanitizeEventData`; chave fora da allowlist não chega ao corpo
+- [x] Gate check passes: `npx vitest run src/lib/analytics/server.test.ts && npm run typecheck`
+- [x] Test count: ≥ 8 testes passam
 
 **Tests**: unit
 **Gate**: quick
@@ -229,12 +229,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Com `window.umami` presente, `track` chama `umami.track(name, dataSanitizado)` e `identifyLead` chama `umami.identify(leadId)`
-- [ ] Sem `window.umami`, as operações ficam em ordem, são enviadas quando ele aparece, e a 21ª operação descarta a mais antiga ou é ignorada sem lançar
-- [ ] Depois de 5000 ms sem `umami`, a fila é descartada sem lançar
-- [ ] `leadId` que não é UUID não chama `identify`; sem `window`, tudo é no-op
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/client.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 8 testes passam (jsdom, timers falsos)
+- [x] Com `window.umami` presente, `track` chama `umami.track(name, dataSanitizado)` e `identifyLead` chama `umami.identify(leadId)`
+- [x] Sem `window.umami`, as operações ficam em ordem, são enviadas quando ele aparece, e a 21ª operação descarta a mais antiga ou é ignorada sem lançar
+- [x] Depois de 5000 ms sem `umami`, a fila é descartada sem lançar
+- [x] `leadId` que não é UUID não chama `identify`; sem `window`, tudo é no-op
+- [x] Gate check passes: `npx vitest run src/lib/analytics/client.test.ts && npm run typecheck`
+- [x] Test count: ≥ 8 testes passam (jsdom, timers falsos)
 
 **Tests**: unit
 **Gate**: quick
@@ -258,9 +258,9 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Exporta `ANALYTICS_CONSENT_SENTENCE`, `PRIVACY_CONTACT_EMAIL` (valor provisório marcado em comentário de *porquê*: o dono define antes do `main`), `RETENTION_IDENTIFIED_MONTHS = 12` e `RETENTION_ANONYMOUS_MONTHS = 24`
-- [ ] A frase de medição diz, em pt-BR, que a navegação é medida sem cookies, identificada só por um código aleatório do cadastro, e aponta para `/privacidade`
-- [ ] Gate check passes: `npm run typecheck && npm run lint`
+- [x] Exporta `ANALYTICS_CONSENT_SENTENCE`, `PRIVACY_CONTACT_EMAIL` (valor provisório marcado em comentário de *porquê*: o dono define antes do `main`), `RETENTION_IDENTIFIED_MONTHS = 12` e `RETENTION_ANONYMOUS_MONTHS = 24`
+- [x] A frase de medição diz, em pt-BR, que a navegação é medida sem cookies, identificada só por um código aleatório do cadastro, e aponta para `/privacidade`
+- [x] Gate check passes: `npm run typecheck && npm run lint`
 
 **Tests**: none
 **Gate**: build
@@ -284,11 +284,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Sem `tracker` na config, retorna `null`
-- [ ] Com `tracker`, renderiza o script de guarda (`beforeInteractive`) e o script do tracker com `src`, `data-website-id`, `data-domains`, `data-exclude-search="true"`, `data-do-not-track="true"`, `data-before-send="diagnosAnalyticsBeforeSend"`
-- [ ] Nenhum atributo `data-auto-track="false"` e nenhum `data-performance` ou `data-errors`
-- [ ] Gate check passes: `npx vitest run src/components/analytics/AnalyticsScript.test.tsx && npm run typecheck`
-- [ ] Test count: ≥ 4 testes passam
+- [x] Sem `tracker` na config, retorna `null`
+- [x] Com `tracker`, renderiza o script de guarda (`beforeInteractive`) e o script do tracker com `src`, `data-website-id`, `data-domains`, `data-exclude-search="true"`, `data-do-not-track="true"`, `data-before-send="diagnosAnalyticsBeforeSend"`
+- [x] Nenhum atributo `data-auto-track="false"` e nenhum `data-performance` ou `data-errors`
+- [x] Gate check passes: `npx vitest run src/components/analytics/AnalyticsScript.test.tsx && npm run typecheck`
+- [x] Test count: ≥ 4 testes passam
 
 **Tests**: unit
 **Gate**: quick
@@ -312,11 +312,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Com `leadId` válido armazenado, chama `identifyLead(leadId)` uma única vez por montagem
-- [ ] Sem lead armazenado ou com `leadId` vazio, não chama `identifyLead` nenhuma vez
-- [ ] Renderiza `null` e não lê nome, e-mail nem empresa do lead armazenado
-- [ ] Gate check passes: `npx vitest run src/components/analytics/LeadIdentity.test.tsx && npm run typecheck`
-- [ ] Test count: ≥ 4 testes passam (jsdom)
+- [x] Com `leadId` válido armazenado, chama `identifyLead(leadId)` uma única vez por montagem
+- [x] Sem lead armazenado ou com `leadId` vazio, não chama `identifyLead` nenhuma vez
+- [x] Renderiza `null` e não lê nome, e-mail nem empresa do lead armazenado
+- [x] Gate check passes: `npx vitest run src/components/analytics/LeadIdentity.test.tsx && npm run typecheck`
+- [x] Test count: ≥ 4 testes passam (jsdom)
 
 **Tests**: unit
 **Gate**: quick
@@ -340,10 +340,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] O layout monta os dois componentes sem alterar fontes, metadados nem classes do `<body>`
-- [ ] O teste do layout existente continua verde e ganha uma asserção de que, sem variáveis, nenhum `<script>` do Umami é renderizado
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test`
-- [ ] Test count: a suíte inteira passa e `layout.test.tsx` mantém os 2 testes atuais mais ≥ 1
+- [x] O layout monta os dois componentes sem alterar fontes, metadados nem classes do `<body>`
+- [x] O teste do layout existente continua verde e ganha uma asserção de que, sem variáveis, nenhum `<script>` do Umami é renderizado
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test`
+- [x] Test count: a suíte inteira passa e `layout.test.tsx` mantém os 2 testes atuais mais ≥ 1
 
 **Tests**: unit
 **Gate**: full
@@ -367,11 +367,11 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Com a variável definida, o header `Content-Security-Policy-Report-Only` contém a origem em `script-src` e em `connect-src`
-- [ ] Com a variável ausente ou inválida, a string CSP é idêntica à atual
-- [ ] O teste importa `next.config.mjs`, chama `headers()` e compara a string literal
-- [ ] Gate check passes: `npx vitest run src/lib/analytics/csp.test.ts && npm run typecheck`
-- [ ] Test count: ≥ 3 testes passam
+- [x] Com a variável definida, o header `Content-Security-Policy-Report-Only` contém a origem em `script-src` e em `connect-src`
+- [x] Com a variável ausente ou inválida, a string CSP é idêntica à atual
+- [x] O teste importa `next.config.mjs`, chama `headers()` e compara a string literal
+- [x] Gate check passes: `npx vitest run src/lib/analytics/csp.test.ts && npm run typecheck`
+- [x] Test count: ≥ 3 testes passam
 
 **Tests**: unit
 **Gate**: quick
@@ -395,9 +395,9 @@ T27 → T28
 
 **Done when**:
 
-- [ ] `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, `UMAMI_HOST_URL`, `UMAMI_WEBSITE_ID`, `UMAMI_DASHBOARD_URL` e `ANALYTICS_SERVER_ENABLED` existem, vazias, com comentário de uma linha
-- [ ] Nenhum valor real nem segredo no arquivo
-- [ ] Gate check passes: `npm run typecheck`
+- [x] `NEXT_PUBLIC_UMAMI_SCRIPT_URL`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, `UMAMI_HOST_URL`, `UMAMI_WEBSITE_ID`, `UMAMI_DASHBOARD_URL` e `ANALYTICS_SERVER_ENABLED` existem, vazias, com comentário de uma linha
+- [x] Nenhum valor real nem segredo no arquivo
+- [x] Gate check passes: `npm run typecheck`
 
 **Tests**: none
 **Gate**: build
@@ -421,10 +421,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Serviços `umami` (tag fixa ≥ 3.5) e `umami-db` (Postgres) com volume nomeado
-- [ ] `mem_limit: 400m` no `umami`; `APP_SECRET` e a senha do banco lidos de variáveis, sem valor fixo no arquivo
-- [ ] Porta do Umami diferente da 3000 do app (ex.: `3010`)
-- [ ] `docker compose -f docker-compose.analytics.yml config -q` sai com código 0
+- [x] Serviços `umami` (tag fixa ≥ 3.5) e `umami-db` (Postgres) com volume nomeado
+- [x] `mem_limit: 400m` no `umami`; `APP_SECRET` e a senha do banco lidos de variáveis, sem valor fixo no arquivo
+- [x] Porta do Umami diferente da 3000 do app (ex.: `3010`)
+- [x] `docker compose -f docker-compose.analytics.yml config -q` sai com código 0
 
 **Tests**: none
 **Gate**: build
