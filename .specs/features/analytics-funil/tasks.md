@@ -821,10 +821,10 @@ T27 → T28
 
 **Done when**:
 
-- [ ] A árvore da seção 3 lista `src/lib/analytics/`, `src/components/analytics/`, `src/lib/privacy/` e `src/app/privacidade/`
-- [ ] A seção 6 lista as seis variáveis, todas opcionais, e a regra "sem variáveis, nenhum script e nenhuma chamada de rede"
-- [ ] A seção 8 ganha a regra: nenhum dado pessoal em eventos de analytics, só o `leadId`, sempre por `sanitizeEventData`
-- [ ] Gate check passes: `npm run lint`
+- [x] A árvore da seção 3 lista `src/lib/analytics/`, `src/components/analytics/`, `src/lib/privacy/` e `src/app/privacidade/`
+- [x] A seção 6 lista as seis variáveis, todas opcionais, e a regra "sem variáveis, nenhum script e nenhuma chamada de rede"
+- [x] A seção 8 ganha a regra: nenhum dado pessoal em eventos de analytics, só o `leadId`, sempre por `sanitizeEventData`
+- [x] Gate check passes: `npm run lint`
 
 **Tests**: none
 **Gate**: build

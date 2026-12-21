@@ -67,6 +67,7 @@ diagnos-data-app/
 │   ├── app/
 │   │   ├── page.tsx              # Landing / lead registration (redirects to /diagnostico)
 │   │   ├── creditos/             # Página de créditos e licenças (IBGE, dr5hn/ODbL, flag-icons)
+│   │   ├── privacidade/          # Página pública de privacidade e retenção (LGPD)
 │   │   ├── diagnostico/          # Multi-step screener form
 │   │   │   ├── page.tsx
 │   │   │   └── page.test.tsx
@@ -82,8 +83,10 @@ diagnos-data-app/
 │   │       ├── admin/            # admin internal routes (analysis, scoring-config, business-profile)
 │   │       └── admin-proxy/      # admin proxy routes (inclui business-profile)
 │   ├── components/               # shared React components (logo, wave divider, admin editor)
+│   │   └── analytics/            # tracker do Umami e identificação do lead (LeadIdentity)
 │   ├── lib/
 │   │   ├── agents/               # LLM agents (profile, research, analyst, writer, judge); commercial*.ts = Arsenal
+│   │   ├── analytics/            # config, eventos, cliente, emissor e guarda before-send do Umami
 │   │   ├── api/                  # typed client functions (submitLead, submitScreener, business profile, localidades)
 │   │   ├── auth/                 # internal-key verification, proxy, manager guard
 │   │   ├── business-profile/     # schema Zod do perfil e montagem da entrada dos agentes
@@ -93,6 +96,7 @@ diagnos-data-app/
 │   │   ├── http/                 # client IP helpers, dispatch do worker
 │   │   ├── integrations/         # BrasilAPI (CNPJ) e conteúdo do site via Exa
 │   │   ├── localidades/          # UFs brasileiras (IBGE é consultado pelo service)
+│   │   ├── privacy/              # textos de medição, retenção e contato da privacidade
 │   │   ├── report/               # concrete PDF generator (@react-pdf/renderer)
 │   │   ├── repository/           # Supabase data access (lead, assessment, insights, queue, business profile)
 │   │   ├── schemas/              # Zod schemas (boundaries)
@@ -236,6 +240,15 @@ LLM_JUDGE_MODEL=meta/muse-ember
 LLM_JUDGE_REASONING_EFFORT=high
 LLM_JUDGE_MAX_RETRIES=1
 LLM_JUDGE_ENABLED=true
+
+# Analytics (Umami) — todas opcionais, vazias por padrão (desligado).
+# Sem essas variáveis, nenhum script é renderizado e nenhuma chamada de rede é feita.
+NEXT_PUBLIC_UMAMI_SCRIPT_URL=
+NEXT_PUBLIC_UMAMI_WEBSITE_ID=
+UMAMI_HOST_URL=
+UMAMI_WEBSITE_ID=
+UMAMI_DASHBOARD_URL=
+ANALYTICS_SERVER_ENABLED=
 ```
 
 Modelo por etapa (`src/lib/agents/llm.ts`: `getStageModelId(stage)` / `getStageLlmModel(stage)`):
@@ -252,6 +265,8 @@ Modelo por etapa (`src/lib/agents/llm.ts`: `getStageModelId(stage)` / `getStageL
 String vazia conta como ausente. O worker loga `research=… analyst=… writer=… commercial=… judge=…` no início de cada execução; a geração do perfil grava o modelo usado em `business_profiles.modelo`.
 
 `NEXT_PUBLIC_*` vars are bundled into client JS — NEVER put secrets there.
+
+Analytics é opcional e desligado por padrão: sem as seis variáveis acima, nenhum script do Umami é renderizado e nenhuma chamada de rede é feita. No Coolify, `NEXT_PUBLIC_*` precisam ser definidas como variável de build e de runtime, com redeploy.
 
 ---
 
@@ -359,6 +374,11 @@ export async function POST(req: Request) {
 - Use `supabase.auth.getUser()` (server-verified), NEVER `supabase.auth.getSession()` (client-parsed).
 - Never use user-provided IDs as privileged query params — always use the session's userId.
 - RLS enabled on all tables as defense-in-depth.
+
+### 8.7 Analytics
+
+- **Nenhum dado pessoal em eventos de analytics:** só o `leadId` (UUID opaco) como Distinct ID, sempre via `sanitizeEventData`. Nome, e-mail, telefone, empresa, cargo, site, CNPJ, frase do negócio e respostas do questionário nunca vão a `track`, `identify` nem ao emissor do servidor.
+- O tracker do navegador não envia eventos de `/admin`, `/api` ou `/r/`; `report_opened` sai só do servidor.
 
 ---
 
