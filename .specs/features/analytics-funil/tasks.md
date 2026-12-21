@@ -623,12 +623,12 @@ T27 → T28
 
 **Done when**:
 
-- [ ] Token válido emite `report_opened` com o `leadId` da linha do token
-- [ ] Token inválido, expirado ou revogado emite nada e o 404 genérico não muda
-- [ ] `getForManager` não emite
-- [ ] Emissor com falha não altera o DTO público
-- [ ] Gate check passes: `npx vitest run src/lib/service/portal-service.test.ts && npm run typecheck`
-- [ ] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
+- [x] Token válido emite `report_opened` com o `leadId` da linha do token
+- [x] Token inválido, expirado ou revogado emite nada e o 404 genérico não muda
+- [x] `getForManager` não emite
+- [x] Emissor com falha não altera o DTO público
+- [x] Gate check passes: `npx vitest run src/lib/service/portal-service.test.ts && npm run typecheck`
+- [x] Test count: os testes atuais seguem verdes e ≥ 4 novos passam
 
 **Tests**: unit
 **Gate**: quick
