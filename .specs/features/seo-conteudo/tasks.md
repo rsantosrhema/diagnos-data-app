@@ -390,10 +390,10 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura que o keyframe `hero-rise` não anima `opacity`
-- [ ] Teste calcula contraste ≥ 3:1 da cor dos números contra o fundo
-- [ ] Evidência Lighthouse mobile (mediana de 3) com LCP ≤ 2,5 s
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] Teste assegura que o keyframe `hero-rise` não anima `opacity`
+- [x] Teste calcula contraste ≥ 3:1 da cor dos números contra o fundo
+- [x] Evidência Lighthouse mobile (mediana de 3) com LCP ≤ 2,5 s
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: unit
 **Gate**: build

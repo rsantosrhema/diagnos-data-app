@@ -70,6 +70,7 @@
     --on-action: var(--color-paper);
     --voice-core: var(--color-primary);
     --voice-tip: #c9bfe0;
+    --step-number: #7b68a6;
     --hairline: color-mix(in srgb, var(--ink) 15%, transparent);
   }
 
@@ -165,7 +166,6 @@
 
   @keyframes hero-rise {
     from {
-      opacity: 0;
       transform: translateY(20px);
     }
   }

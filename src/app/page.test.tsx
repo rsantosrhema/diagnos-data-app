@@ -746,7 +746,8 @@ describe("HomePage - ordem e menu", () => {
     for (const li of steps) {
       const number = li.querySelector("p")!;
       expect(number.className).toContain("text-[72px]");
-      expect(number.className).toContain("var(--voice-tip)");
+      expect(number.className).toContain("var(--step-number)");
+      expect(number.className).not.toContain("var(--voice-tip)");
     }
     expect(steps[0].className).not.toContain("md:border-l");
     expect(steps[1].className).toContain("md:border-l");

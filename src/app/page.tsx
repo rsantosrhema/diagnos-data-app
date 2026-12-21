@@ -502,7 +502,7 @@ export default function HomePage() {
             ["03", "Receba o relatório", "Nosso time comercial analisa seu diagnóstico e envia um relatório detalhado com scores, recomendações e plano de ação."],
           ].map(([n, title, desc], i) => (
             <li key={n} className={`md:px-9 ${i > 0 ? "md:border-l md:border-ink/15" : "md:pl-0"} ${i === 2 ? "md:pr-0" : ""}`}>
-              <p className="font-poppins text-[72px] font-semibold leading-none tracking-[-0.032em] text-[color:var(--voice-tip)]">
+              <p className="font-poppins text-[72px] font-semibold leading-none tracking-[-0.032em] text-[color:var(--step-number)]">
                 {n}
               </p>
               <h3 className="mt-6 text-[17px] text-heading">{title}</h3>
