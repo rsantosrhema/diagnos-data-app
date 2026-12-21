@@ -20,7 +20,20 @@ export interface AnalyticsConfig {
   dashboardUrl: string | null;
 }
 
-const urlSchema = z.string().url();
+const httpUrlSchema = z
+  .string()
+  .url()
+  .refine(
+    (value) => {
+      try {
+        const protocol = new URL(value).protocol;
+        return protocol === "http:" || protocol === "https:";
+      } catch {
+        return false;
+      }
+    },
+    { message: "URL deve usar http ou https" },
+  );
 const uuidSchema = z.string().uuid();
 
 function readVar(env: NodeJS.ProcessEnv, key: string): string | undefined {
@@ -36,8 +49,8 @@ function parseTracker(env: NodeJS.ProcessEnv): AnalyticsTrackerConfig | null {
   const appUrl = readVar(env, "NEXT_PUBLIC_APP_URL");
   if (!scriptUrl || !websiteId || !appUrl) return null;
 
-  const script = urlSchema.safeParse(scriptUrl);
-  const site = urlSchema.safeParse(appUrl);
+  const script = httpUrlSchema.safeParse(scriptUrl);
+  const site = httpUrlSchema.safeParse(appUrl);
   const id = uuidSchema.safeParse(websiteId);
   if (!script.success || !site.success || !id.success) return null;
 
@@ -57,9 +70,9 @@ function parseServer(env: NodeJS.ProcessEnv): AnalyticsServerConfig | null {
   const appUrl = readVar(env, "NEXT_PUBLIC_APP_URL");
   if (!hostUrl || !websiteId || !appUrl) return null;
 
-  const host = urlSchema.safeParse(hostUrl);
+  const host = httpUrlSchema.safeParse(hostUrl);
   const id = uuidSchema.safeParse(websiteId);
-  const site = urlSchema.safeParse(appUrl);
+  const site = httpUrlSchema.safeParse(appUrl);
   if (!host.success || !id.success || !site.success) return null;
 
   return {
@@ -72,7 +85,7 @@ function parseServer(env: NodeJS.ProcessEnv): AnalyticsServerConfig | null {
 function parseDashboardUrl(env: NodeJS.ProcessEnv): string | null {
   const raw = readVar(env, "UMAMI_DASHBOARD_URL");
   if (!raw) return null;
-  const parsed = urlSchema.safeParse(raw);
+  const parsed = httpUrlSchema.safeParse(raw);
   return parsed.success ? parsed.data : null;
 }
 

@@ -19,7 +19,6 @@ export function AnalyticsScript(): ReactElement | null {
       <Script
         src={tracker.scriptUrl}
         strategy="afterInteractive"
-        defer
         data-website-id={tracker.websiteId}
         data-domains={tracker.domain}
         data-exclude-search="true"
