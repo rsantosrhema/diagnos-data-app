@@ -882,7 +882,7 @@ T27 → T28
 
 - [x] As três decisões estão em `## Decisions` com data, rationale e status `active`
 - [x] O Handoff registra a feature, a branch, o que o dono precisa fazer (provisionar o Umami, definir variáveis, revisar a política e o contato, rodar a retenção) e que nenhuma migration existe
-- [ ] `validate_state.py` da skill passa depois do Verifier
+- [x] `validate_state.py` da skill passa depois do Verifier
 - [x] Gate check passes: `npm run lint`
 
 **Tests**: none
