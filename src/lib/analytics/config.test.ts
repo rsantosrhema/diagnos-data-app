@@ -174,6 +174,59 @@ describe("getAnalyticsConfig", () => {
     expect(config.dashboardUrl).toBe("https://analytics.rhemadata.com/dashboard");
   });
 
+  it("desliga o tracker quando NEXT_PUBLIC_UMAMI_SCRIPT_URL não usa http(s)", () => {
+    const config = getAnalyticsConfig(
+      envWith({
+        NEXT_PUBLIC_UMAMI_SCRIPT_URL: "ftp://analytics.rhemadata.com/script.js",
+      }),
+    );
+    expect(config.tracker).toBeNull();
+    expect(config.server).not.toBeNull();
+  });
+
+  it("desliga o server quando UMAMI_HOST_URL não usa http(s)", () => {
+    const config = getAnalyticsConfig(
+      envWith({ UMAMI_HOST_URL: "ftp://analytics.rhemadata.com/" }),
+    );
+    expect(config.server).toBeNull();
+    expect(config.tracker).not.toBeNull();
+  });
+
+  it("descarta UMAMI_DASHBOARD_URL quando não usa http(s)", () => {
+    expect(
+      getAnalyticsConfig(
+        envWith({
+          UMAMI_DASHBOARD_URL: "ftp://analytics.rhemadata.com/dashboard",
+        }),
+      ).dashboardUrl,
+    ).toBeNull();
+  });
+
+  it("aceita URLs http e https válidas em tracker, server e dashboard", () => {
+    const config = getAnalyticsConfig(
+      envWith({
+        NEXT_PUBLIC_UMAMI_SCRIPT_URL: "http://analytics.rhemadata.com/script.js",
+        NEXT_PUBLIC_APP_URL: "http://diagnosdata.rhemadata.com",
+        UMAMI_HOST_URL: "http://analytics.rhemadata.com",
+        UMAMI_DASHBOARD_URL: "http://analytics.rhemadata.com/dashboard",
+      }),
+    );
+    expect(config).toEqual({
+      tracker: {
+        scriptUrl: "http://analytics.rhemadata.com/script.js",
+        websiteId: "11111111-2222-4333-8444-555555555555",
+        domain: "diagnosdata.rhemadata.com",
+        origin: "http://analytics.rhemadata.com",
+      },
+      server: {
+        endpoint: "http://analytics.rhemadata.com/api/send",
+        websiteId: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+        hostname: "diagnosdata.rhemadata.com",
+      },
+      dashboardUrl: "http://analytics.rhemadata.com/dashboard",
+    });
+  });
+
   it("nunca lança mesmo com env inválido em todas as variáveis", () => {
     const invalidEnv: NodeJS.ProcessEnv = {
       NODE_ENV: "test",

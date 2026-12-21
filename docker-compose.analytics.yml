@@ -1,3 +1,4 @@
+# UMAMI_APP_SECRET e UMAMI_DB_PASSWORD são obrigatórias; passo a passo em docs/runbooks/analytics-umami.md.
 services:
   umami:
     image: docker.umami.is/umami-software/umami:3.5.1

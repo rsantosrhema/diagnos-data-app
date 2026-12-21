@@ -88,7 +88,7 @@ describe("AnalyticsScript", () => {
     expect(tracker).toContain('data-do-not-track="true"');
     expect(tracker).toContain('data-before-send="diagnosAnalyticsBeforeSend"');
     expect(tracker).toContain('strategy="afterInteractive"');
-    expect(tracker).toContain("defer");
+    expect(tracker).not.toContain("defer");
   });
 
   it("mantém a guarda antes do tracker e renderiza exatamente dois scripts", () => {
