@@ -113,9 +113,9 @@ O diagnóstico exige CNPJ de todo lead brasileiro. Leads sem CNPJ (empresas nova
 | CNPJ-06 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
 | CNPJ-07 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
 | CNPJ-08 | P1: Diagnóstico sem CNPJ | Tasks | Implementing |
-| CNPJ-09 | P1: Perfil com fallback web | Tasks | Pending |
-| CNPJ-10 | P1: Perfil com fallback web | Tasks | Pending |
-| CNPJ-11 | P1: Perfil com fallback web | Tasks | Pending |
+| CNPJ-09 | P1: Perfil com fallback web | Tasks | Implementing |
+| CNPJ-10 | P1: Perfil com fallback web | Tasks | Implementing |
+| CNPJ-11 | P1: Perfil com fallback web | Tasks | Implementing |
 | CNPJ-12 | P1: Perfil com fallback web | Tasks | Implementing |
 | CNPJ-13 | P1: Perfil com fallback web | Tasks | Implementing |
 | CNPJ-14 | P1: Perfil com fallback web | Tasks | Implementing |
@@ -124,8 +124,8 @@ O diagnóstico exige CNPJ de todo lead brasileiro. Leads sem CNPJ (empresas nova
 | CNPJ-17 | P1: Perfil com fallback web | Tasks | Implementing |
 | CNPJ-18 | P1: Perfil com fallback web | Tasks | Implementing |
 | CNPJ-19 | P1: Perfil com fallback web | Tasks | Implementing |
-| CNPJ-20 | P1: Perfil com fallback web | Tasks | Pending |
-| CNPJ-21 | P1: Perfil com fallback web | Tasks | Pending |
+| CNPJ-20 | P1: Perfil com fallback web | Tasks | Implementing |
+| CNPJ-21 | P1: Perfil com fallback web | Tasks | Implementing |
 | CNPJ-22 | P1: Perfil com fallback web | Tasks | Pending |
 
 **Coverage:** 22 total, 22 mapped to tasks, 0 unmapped.

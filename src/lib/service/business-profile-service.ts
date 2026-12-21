@@ -15,6 +15,10 @@ import {
 import { toBusinessProfileDTO, type BusinessProfileDTO } from "@/lib/dto/business-profile";
 import type { CnpjLookup } from "@/lib/integrations/brasilapi";
 import type { SiteContent } from "@/lib/integrations/site-content";
+import type {
+  CompanyWebSearch,
+  CompanyWebSearchInput,
+} from "@/lib/integrations/company-web-search";
 import type { AgentPayload } from "@/lib/screener/agent-payload";
 import { normalizeCompanySite } from "@/lib/validation/site-url";
 import { normalizeCnpj } from "@/lib/validation/cnpj";
@@ -46,6 +50,7 @@ type ProfileAgent = {
     payload: AgentPayload;
     cnpj: CnpjLookup | null;
     site: SiteContent | null;
+    web: CompanyWebSearch | null;
     fontes: ProfileSources;
     signal?: AbortSignal;
   }): Promise<{ perfil: BusinessProfile; identidade: ProfileIdentity }>;
@@ -64,6 +69,7 @@ const EMPTY_SOURCES: ProfileSources = {
   cnpj: { status: "ausente" },
   site: { status: "ausente", caracteres: 0 },
   frase: { status: "ausente" },
+  web: { status: "ausente", resultados: 0, caracteres: 0 },
 };
 
 function emptyRow(leadId: string): BusinessProfileRow {
@@ -125,8 +131,9 @@ function buildSources(input: {
   entradas: Entradas;
   cnpj: CnpjLookup | null;
   site: SiteContent | null;
+  web: CompanyWebSearch | null;
 }): ProfileSources {
-  const { leadBr, entradas, cnpj, site } = input;
+  const { leadBr, entradas, cnpj, site, web } = input;
 
   let cnpjSource: ProfileSources["cnpj"];
   if (!leadBr) {
@@ -153,10 +160,20 @@ function buildSources(input: {
     siteSource = { status: site.status, url: site.url, caracteres: 0 };
   }
 
+  let webSource: NonNullable<ProfileSources["web"]>;
+  if (!web) {
+    webSource = { status: "nao_aplicavel", resultados: 0, caracteres: 0 };
+  } else if (web.status === "ok") {
+    webSource = { status: "ok", resultados: web.resultados, caracteres: web.caracteres };
+  } else {
+    webSource = { status: web.status, resultados: 0, caracteres: 0 };
+  }
+
   return {
     cnpj: cnpjSource,
     site: siteSource,
     frase: { status: entradas.descricao ? "ok" : "ausente" },
+    web: webSource,
   };
 }
 
@@ -175,7 +192,7 @@ function sameProfile(a: BusinessProfile, b: BusinessProfile): boolean {
 }
 
 function logMessage(identidade: ProfileIdentity, fontes: ProfileSources): string {
-  return `identidade ${identidade.status} (${identidade.confianca}); cnpj ${fontes.cnpj.status}; site ${fontes.site.status}`;
+  return `identidade ${identidade.status} (${identidade.confianca}); cnpj ${fontes.cnpj.status}; site ${fontes.site.status}; web ${fontes.web?.status ?? "ausente"}`;
 }
 
 export function createBusinessProfileService(deps: {
@@ -190,12 +207,22 @@ export function createBusinessProfileService(deps: {
   ) => Promise<void>;
   fetchCnpj: (cnpj: string, signal: AbortSignal) => Promise<CnpjLookup>;
   fetchSite: (url: string, signal: AbortSignal) => Promise<SiteContent>;
+  fetchWeb: (input: CompanyWebSearchInput, signal: AbortSignal) => Promise<CompanyWebSearch>;
   agent: ProfileAgent;
   modelId: string;
   now?: () => number;
 }) {
-  const { leadRepo, assessmentRepo, profileRepo, logEvent, fetchCnpj, fetchSite, agent, modelId } =
-    deps;
+  const {
+    leadRepo,
+    assessmentRepo,
+    profileRepo,
+    logEvent,
+    fetchCnpj,
+    fetchSite,
+    fetchWeb,
+    agent,
+    modelId,
+  } = deps;
   const nowMs = deps.now ?? (() => Date.now());
   const nowIso = () => new Date(nowMs()).toISOString();
 
@@ -331,22 +358,41 @@ export function createBusinessProfileService(deps: {
       });
 
       const runGeneration = async () => {
-        const [cnpj, site] = await Promise.all([
-          isBrazil(lead.pais) && entradas.cnpj
-            ? fetchCnpj(entradas.cnpj, controller.signal)
-            : Promise.resolve(null),
-          entradas.site ? fetchSite(entradas.site, controller.signal) : Promise.resolve(null),
-        ]);
+        const cnpjLookup = isBrazil(lead.pais) && Boolean(entradas.cnpj);
+        const cnpjPromise = cnpjLookup
+          ? fetchCnpj(entradas.cnpj as string, controller.signal)
+          : Promise.resolve(null);
+        const sitePromise = entradas.site
+          ? fetchSite(entradas.site, controller.signal)
+          : Promise.resolve(null);
+        const webInput: CompanyWebSearchInput = {
+          nome: payloadData.empresa.nome ?? null,
+          site: entradas.site,
+          cidade: payloadData.empresa.cidade ?? null,
+          estado: payloadData.empresa.estado_nome ?? payloadData.empresa.estado ?? null,
+          pais: payloadData.empresa.pais ?? null,
+        };
+        const webPromise: Promise<CompanyWebSearch | null> = cnpjLookup
+          ? cnpjPromise.then((cnpjResult) =>
+              cnpjResult?.status === "ok"
+                ? Promise.resolve(null)
+                : fetchWeb(webInput, controller.signal),
+            )
+          : fetchWeb(webInput, controller.signal);
+
+        const [cnpj, site, web] = await Promise.all([cnpjPromise, sitePromise, webPromise]);
         const collected = buildSources({
           leadBr: isBrazil(lead.pais),
           entradas,
           cnpj,
           site,
+          web,
         });
         const result = await agent.run({
           payload: payloadData,
           cnpj,
           site,
+          web,
           fontes: collected,
           signal: controller.signal,
         });

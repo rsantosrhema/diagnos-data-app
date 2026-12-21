@@ -200,14 +200,14 @@ Phase 3: T8
 **Design ref**: `design.md` → `business-profile-service.ts`
 
 **Done when**:
-- [ ] Sem CNPJ ok (ausente, não-BR ou BrasilAPI indisponível) chama `fetchWeb` uma vez com nome, site, cidade, estado e país (CNPJ-09)
-- [ ] Com CNPJ ok não chama `fetchWeb` e persiste `fontes.web.status = "nao_aplicavel"` (CNPJ-10)
-- [ ] Web ok persiste `fontes.web` com `status: "ok"`, `resultados` e `caracteres` e repassa resultado ao agente (CNPJ-11)
-- [ ] Web `indisponivel`/`vazio` persiste o status e a geração continua com site + frase (CNPJ-12, CNPJ-13)
-- [ ] Legado continua sem chamar CNPJ, site nem web (CNPJ-20)
-- [ ] Log `perfil` contém `web <status>` depois de `site <status>` (CNPJ-21)
-- [ ] `src/app/api/admin/business-profile/_service.ts` injeta `fetchWeb` com Exa
-- [ ] Gate quick passa: `npx vitest run src/lib/service/business-profile-service.test.ts && npm run typecheck`
+- [x] Sem CNPJ ok (ausente, não-BR ou BrasilAPI indisponível) chama `fetchWeb` uma vez com nome, site, cidade, estado e país (CNPJ-09)
+- [x] Com CNPJ ok não chama `fetchWeb` e persiste `fontes.web.status = "nao_aplicavel"` (CNPJ-10)
+- [x] Web ok persiste `fontes.web` com `status: "ok"`, `resultados` e `caracteres` e repassa resultado ao agente (CNPJ-11)
+- [x] Web `indisponivel`/`vazio` persiste o status e a geração continua com site + frase (CNPJ-12, CNPJ-13)
+- [x] Legado continua sem chamar CNPJ, site nem web (CNPJ-20)
+- [x] Log `perfil` contém `web <status>` depois de `site <status>` (CNPJ-21)
+- [x] `src/app/api/admin/business-profile/_service.ts` injeta `fetchWeb` com Exa
+- [x] Gate quick passa: `npx vitest run src/lib/service/business-profile-service.test.ts && npm run typecheck`
 
 **Tests**: unit
 **Gate**: quick
