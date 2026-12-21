@@ -754,6 +754,20 @@ describe("HomePage - ordem e menu", () => {
     expect(how.querySelector("span.h-px")).not.toBeNull();
   });
 
+  it("inclui JSON-LD com Organization, WebSite e Service (CONT-16)", () => {
+    renderPage();
+    const script = document.querySelector('script[type="application/ld+json"]');
+    expect(script).not.toBeNull();
+    const data = JSON.parse(script!.textContent ?? "") as {
+      "@graph": { "@type": string }[];
+    };
+    expect(data["@graph"].map((node) => node["@type"])).toEqual([
+      "Organization",
+      "WebSite",
+      "Service",
+    ]);
+  });
+
   it("serve H2, seis H3 e todas as respostas já no HTML do servidor (CONT-03)", () => {
     const html = renderToStaticMarkup(React.createElement(HomePage));
     const heading = html.indexOf("Perguntas frequentes");

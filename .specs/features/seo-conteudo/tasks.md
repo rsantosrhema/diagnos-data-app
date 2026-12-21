@@ -226,8 +226,8 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste parseia o script renderizado e confere os três tipos
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] Teste parseia o script renderizado e confere os três tipos
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: unit
 **Gate**: build

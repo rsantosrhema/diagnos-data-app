@@ -10,6 +10,8 @@ import { MaturityWave } from "@/components/motion/MaturityWave";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 import { PREVIEW_LEVELS, REPORT_PREVIEW } from "@/lib/report-preview/fixture";
 import { LANDING_FAQ } from "@/lib/seo/faq";
+import { getSiteUrl } from "@/lib/seo/site-url";
+import { buildLandingJsonLd, serializeJsonLd } from "@/lib/seo/structured-data";
 import { submitLead, ApiError, type LeadInput } from "@/lib/api/client";
 import { identifyLead, track } from "@/lib/analytics/client";
 import { getCities, getSubdivisions, type Subdivision } from "@/lib/api/localidades-client";
@@ -295,6 +297,12 @@ export default function HomePage() {
 
   return (
     <PageShell>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(buildLandingJsonLd(getSiteUrl())),
+        }}
+      />
       <Toolbar links={NAV_LINKS}>
         <button
           type="button"
