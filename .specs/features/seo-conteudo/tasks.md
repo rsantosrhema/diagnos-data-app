@@ -297,8 +297,8 @@ T11 → T12 → T13 → T14
 
 **Done when**:
 
-- [ ] Teste assegura o link com `href` `/metodologia`
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] Teste assegura o link com `href` `/metodologia`
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: unit
 **Gate**: build
