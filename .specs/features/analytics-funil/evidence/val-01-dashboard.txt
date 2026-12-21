@@ -1,0 +1,303 @@
+# VAL-01 — dashboard do Umami (texto extraído via Chrome headless autenticado como admin) — 2026-12-21
+
+## /websites/<id>/events
+umami
+Back
+Traffic
+Overview
+Events
+Sessions
+Compare
+Breakdown
+Behavior
+Goals
+Funnels
+Journeys
+Retention
+Replays
+Heatmaps
+Audience
+Segments
+Cohorts
+Growth
+UTM
+Revenue
+Attribution
+Monitoring
+Realtime
+Performance
+Errors
+admin
+admin
+Diagnos Data
+Diagnos Data
+2 Online
+Edit
+Filter
+Last 24 hours
+Visitors
+2
+100%
+Visits
+2
+100%
+Events
+34
+100%
+Unique events
+9
+100%
+Chart
+Activity
+Properties
+landing_cta_click
+lead_created
+lead_form_started
+report_email_sent
+report_generated
+report_opened
+screener_submitted
+wizard_step_completed
+wizard_step_viewed
+Event
+Count
+wizard_step_viewed
+13
+38%
+wizard_step_completed
+12
+35%
+report_opened
+3
+9%
+lead_form_started
+1
+3%
+landing_cta_click
+1
+3%
+report_email_sent
+1
+3%
+lead_created
+1
+3%
+screener_submitted
+1
+3%
+report_generated
+1
+3%
+Change password
+Let's secure your account. Please replace the default password with one of your own.
+Current password
+New password
+Confirm password
+Save
+
+## /websites/<id> (Overview)
+umami
+Back
+Traffic
+Overview
+Events
+Sessions
+Compare
+Breakdown
+Behavior
+Goals
+Funnels
+Journeys
+Retention
+Replays
+Heatmaps
+Audience
+Segments
+Cohorts
+Growth
+UTM
+Revenue
+Attribution
+Monitoring
+Realtime
+Performance
+Errors
+admin
+admin
+Diagnos Data
+Diagnos Data
+2 Online
+Edit
+Filter
+Last 24 hours
+Visitors
+1
+100%
+Visits
+1
+100%
+Views
+6
+100%
+Bounce rate
+0%
+0%
+Visit duration
+2m 46s
+0%
+Visitors
+Views
+Notes
+Pages
+Path
+URL
+Entry page
+Exit page
+Path
+Visitors
+/
+1
+20%
+/admin
+1
+20%
+/diagnostico
+1
+20%
+/r/smoke-invalid-token-000
+1
+20%
+/r/smoke-portal-23a21c1cc609e86ff82c5dc3
+1
+20%
+More
+Sources
+Referrers
+Channels
+No data available.
+Environment
+Browsers
+OS
+Devices
+Browser
+Visitors
+Chrome
+1
+100%
+More
+Location
+Countries
+Regions
+Cities
+No data available.
+Traffic
+ 
+Sun
+Mon
+Tue
+Wed
+Thu
+Fri
+Sat
+12am
+1am
+2am
+3am
+4am
+5am
+6am
+7am
+8am
+9am
+10am
+11am
+12pm
+1pm
+2pm
+3pm
+4pm
+5pm
+6pm
+7pm
+8pm
+9pm
+10pm
+11pm
+Change password
+Let's secure your account. Please replace the default password with one of your own.
+Current password
+New password
+Confirm password
+Save
+
+## /websites/<id>/sessions
+umami
+Back
+Traffic
+Overview
+Events
+Sessions
+Compare
+Breakdown
+Behavior
+Goals
+Funnels
+Journeys
+Retention
+Replays
+Heatmaps
+Audience
+Segments
+Cohorts
+Growth
+UTM
+Revenue
+Attribution
+Monitoring
+Realtime
+Performance
+Errors
+admin
+admin
+Diagnos Data
+Diagnos Data
+2 Online
+Edit
+Filter
+Last 24 hours
+Activity
+Properties
+Session
+Visits
+Views
+Events
+Location
+Browser
+OS
+Device
+Last seen
+1
+6
+27
+Unknown
+Chrome
+macOS
+Laptop
+3 minutes ago
+1
+0
+7
+Unknown
+Unknown
+Unknown
+Desktop
+3 minutes ago
+2 records
+Change password
+Let's secure your account. Please replace the default password with one of your own.
+Current password
+New password
+Confirm password
+Save
+
+Screenshots: val-01-umami-events.png, val-01-umami-website.png, val-01-umami-sessions.png, val-01-umami-sessions-search.png, val-01-landing.png, val-01-consent.png, val-01-success.png

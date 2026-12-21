@@ -1,0 +1,135 @@
+# VAL-01 — funil de 16 etapas no Umami local — 2026-12-21
+# Lead do percurso: 1c640420-d8d8-42b1-8e4a-53a8479f2c8a
+# Website: 06c75322-67c0-4c25-9760-cf2453266cf1
+# Umami local com override DISABLE_BOT_CHECK=true (ver val-04-bot-filter.txt).
+# Percurso: Chrome 158 headless com UA normal (sem HeadlessChrome) + Emulation.setFocusEmulationEnabled;
+# landing preenchida (SP / São Paulo / C-level), wizard completo (info + 10 dimensões + comercial + consentimento)
+# e envio pela UI real. POST /api/public-proxy/leads -> 201 e /api/public-proxy/screener -> 201.
+
+## Funil de 16 etapas (eventos do lead 1c640420…)
+| # | Etapa | Evento | Contagem (lead 1c640420…) |
+| --- | --- | --- | --- |
+| 1 | Landing (pageview `/`) | pageview `/` (event_type=1, url_path=/) | 1 |
+| 2 | Cadastro | lead_created (`/_server/lead_created`) | 1 |
+| 3 | Seus dados (info) | wizard_step_viewed {step: info, index: 0} | 1 |
+| 4 | Dimensão 01 | wizard_step_viewed {step: d01, index: 1} | 1 |
+| 5 | Dimensão 02 | wizard_step_viewed {step: d02, index: 2} | 1 |
+| 6 | Dimensão 03 | wizard_step_viewed {step: d03, index: 3} | 1 |
+| 7 | Dimensão 04 | wizard_step_viewed {step: d04, index: 4} | 1 |
+| 8 | Dimensão 05 | wizard_step_viewed {step: d05, index: 5} | 1 |
+| 9 | Dimensão 06 | wizard_step_viewed {step: d06, index: 6} | 1 |
+| 10 | Dimensão 07 | wizard_step_viewed {step: d07, index: 7} | 1 |
+| 11 | Dimensão 08 | wizard_step_viewed {step: d08, index: 8} | 1 |
+| 12 | Dimensão 09 | wizard_step_viewed {step: d09, index: 9} | 1 |
+| 13 | Dimensão 10 | wizard_step_viewed {step: d10, index: 10} | 1 |
+| 14 | Pergunta comercial | wizard_step_viewed {step: commercial, index: 11} | 1 |
+| 15 | Consentimento | wizard_step_viewed {step: consent, index: 12} | 1 |
+| 16 | Envio do diagnóstico | screener_submitted (`/_server/screener_submitted`) | 1 |
+
+Eventos auxiliares do navegador (mesmo lead): landing_cta_click=1, lead_form_started=1, wizard_step_completed=12 (consent não avança).
+Pageview extra: /diagnostico=1 (wizard).
+Eventos pós-envio do mesmo leadId: report_generated=1, report_email_sent=1 (worker com provedores externos stubados; ver val-03-umami-off.txt e val-04-sessions.txt) e report_opened=3 (1 chamada curl + 2 da visita do navegador em /r/<token>, efeito duplicado pelo StrictMode do `next dev`).
+
+## Contagens no banco do Umami (website_event) depois do percurso
+$ SELECT event_type, url_path, event_name, count(*) FROM website_event GROUP BY 1,2,3 ORDER BY 1,2,3;
+ event_type |                 url_path                 |      event_name       | count 
+------------+------------------------------------------+-----------------------+-------
+          1 | /                                        |                       |     2
+          1 | /admin                                   |                       |     1
+          1 | /diagnostico                             |                       |     1
+          1 | /r/smoke-invalid-token-000               |                       |     1
+          1 | /r/smoke-portal-23a21c1cc609e86ff82c5dc3 |                       |     1
+          2 | /                                        | landing_cta_click     |     1
+          2 | /                                        | lead_form_started     |     1
+          2 | /_server/lead_created                    | lead_created          |     1
+          2 | /_server/report_email_sent               | report_email_sent     |     1
+          2 | /_server/report_generated                | report_generated      |     1
+          2 | /_server/report_opened                   | report_opened         |     3
+          2 | /_server/screener_submitted              | screener_submitted    |     1
+          2 | /diagnostico                             | wizard_step_completed |    12
+          2 | /diagnostico                             | wizard_step_viewed    |    13
+(14 rows)
+
+$ SELECT we.event_name, ed.data_key, ed.string_value, ed.number_value, count(*) FROM event_data ed JOIN website_event we ON we.event_id = ed.website_event_id GROUP BY 1,2,3,4 ORDER BY 1,2,3;
+      event_name       |  data_key  | string_value | number_value | count 
+-----------------------+------------+--------------+--------------+-------
+ lead_created          | pais       | BR           |              |     1
+ screener_submitted    | faixa      | Emergente    |              |     1
+ wizard_step_completed | durationMs | 159.0000     |     159.0000 |     1
+ wizard_step_completed | durationMs | 274.0000     |     274.0000 |     1
+ wizard_step_completed | durationMs | 275.0000     |     275.0000 |     4
+ wizard_step_completed | durationMs | 276.0000     |     276.0000 |     2
+ wizard_step_completed | durationMs | 277.0000     |     277.0000 |     3
+ wizard_step_completed | durationMs | 489.0000     |     489.0000 |     1
+ wizard_step_completed | index      | 0.0000       |       0.0000 |     1
+ wizard_step_completed | index      | 1.0000       |       1.0000 |     1
+ wizard_step_completed | index      | 10.0000      |      10.0000 |     1
+ wizard_step_completed | index      | 11.0000      |      11.0000 |     1
+ wizard_step_completed | index      | 2.0000       |       2.0000 |     1
+ wizard_step_completed | index      | 3.0000       |       3.0000 |     1
+ wizard_step_completed | index      | 4.0000       |       4.0000 |     1
+ wizard_step_completed | index      | 5.0000       |       5.0000 |     1
+ wizard_step_completed | index      | 6.0000       |       6.0000 |     1
+ wizard_step_completed | index      | 7.0000       |       7.0000 |     1
+ wizard_step_completed | index      | 8.0000       |       8.0000 |     1
+ wizard_step_completed | index      | 9.0000       |       9.0000 |     1
+ wizard_step_completed | step       | commercial   |              |     1
+ wizard_step_completed | step       | d01          |              |     1
+ wizard_step_completed | step       | d02          |              |     1
+ wizard_step_completed | step       | d03          |              |     1
+ wizard_step_completed | step       | d04          |              |     1
+ wizard_step_completed | step       | d05          |              |     1
+ wizard_step_completed | step       | d06          |              |     1
+ wizard_step_completed | step       | d07          |              |     1
+ wizard_step_completed | step       | d08          |              |     1
+ wizard_step_completed | step       | d09          |              |     1
+ wizard_step_completed | step       | d10          |              |     1
+ wizard_step_completed | step       | info         |              |     1
+ wizard_step_viewed    | index      | 0.0000       |       0.0000 |     1
+ wizard_step_viewed    | index      | 1.0000       |       1.0000 |     1
+ wizard_step_viewed    | index      | 10.0000      |      10.0000 |     1
+ wizard_step_viewed    | index      | 11.0000      |      11.0000 |     1
+ wizard_step_viewed    | index      | 12.0000      |      12.0000 |     1
+ wizard_step_viewed    | index      | 2.0000       |       2.0000 |     1
+ wizard_step_viewed    | index      | 3.0000       |       3.0000 |     1
+ wizard_step_viewed    | index      | 4.0000       |       4.0000 |     1
+ wizard_step_viewed    | index      | 5.0000       |       5.0000 |     1
+ wizard_step_viewed    | index      | 6.0000       |       6.0000 |     1
+ wizard_step_viewed    | index      | 7.0000       |       7.0000 |     1
+ wizard_step_viewed    | index      | 8.0000       |       8.0000 |     1
+ wizard_step_viewed    | index      | 9.0000       |       9.0000 |     1
+ wizard_step_viewed    | step       | commercial   |              |     1
+ wizard_step_viewed    | step       | consent      |              |     1
+ wizard_step_viewed    | step       | d01          |              |     1
+ wizard_step_viewed    | step       | d02          |              |     1
+ wizard_step_viewed    | step       | d03          |              |     1
+ wizard_step_viewed    | step       | d04          |              |     1
+ wizard_step_viewed    | step       | d05          |              |     1
+ wizard_step_viewed    | step       | d06          |              |     1
+ wizard_step_viewed    | step       | d07          |              |     1
+ wizard_step_viewed    | step       | d08          |              |     1
+ wizard_step_viewed    | step       | d09          |              |     1
+ wizard_step_viewed    | step       | d10          |              |     1
+ wizard_step_viewed    | step       | info         |              |     1
+(58 rows)
+
+$ SELECT data_key, count(*) FROM session_data GROUP BY 1;
+ data_key | count 
+----------+-------
+(0 rows)
+
+$ SELECT event_type, url_path, count(*) FROM website_event WHERE url_path LIKE '/admin%' OR url_path LIKE '/api%' OR url_path LIKE '/r/%' GROUP BY 1,2 ORDER BY 1,2;
+ event_type |                 url_path                 | count 
+------------+------------------------------------------+-------
+          1 | /admin                                   |     1
+          1 | /r/smoke-invalid-token-000               |     1
+          1 | /r/smoke-portal-23a21c1cc609e86ff82c5dc3 |     1
+(3 rows)
+
+
+
+## Observação
+A dashboard do Umami não tem um relatório de funil nativo pronto; o funil de 16 etapas aparece pelas
+contagens de pageviews (`/`, `/diagnostico`) e de eventos (`wizard_step_viewed` com step/index,
+`lead_created`, `screener_submitted`, etc.) no Overview/Events/Sessions. Ver val-01-dashboard.txt e os PNGs.
+Os pageviews `/admin` e `/r/*` que aparecem na tabela são da verificação da guarda (VAL-05) e evidenciam o defeito descrito em val-05-before-send-guard.txt.

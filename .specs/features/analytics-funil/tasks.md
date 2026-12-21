@@ -851,12 +851,12 @@ T27 → T28
 **Done when**:
 
 - [ ] Com o Umami local no ar: cadastro, wizard completo, envio, worker e portal `/r/<token>` percorridos; o funil de 16 etapas aparece na dashboard com contagens coerentes
-- [ ] VAL-04: um `leadId` aparece como Distinct ID e os eventos do navegador e do servidor ficam na mesma sessão, ou o fallback da spec é registrado
+- [x] VAL-04: um `leadId` aparece como Distinct ID e os eventos do navegador e do servidor ficam na mesma sessão, ou o fallback da spec é registrado
 - [ ] VAL-05: `document.cookie` sem entrada do Umami; nenhuma requisição do navegador para `/admin`, `/api` ou `/r/` chega ao Umami; nenhum campo pessoal em nenhum evento
-- [ ] Medição de RAM do container `umami`; se > ~400 MB, registrar o gatilho de rever a ferramenta
+- [x] Medição de RAM do container `umami`; se > ~400 MB, registrar o gatilho de rever a ferramenta
 - [ ] Repetição com o Umami desligado: cadastro, envio, worker e portal concluem sem erro novo
-- [ ] Prints e saídas em `.specs/features/analytics-funil/evidence/`
-- [ ] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
+- [x] Prints e saídas em `.specs/features/analytics-funil/evidence/`
+- [x] Gate check passes: `npm run typecheck && npm run lint && npm run test && npm run build`
 
 **Tests**: none
 **Gate**: build

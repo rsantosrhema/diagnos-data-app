@@ -1,0 +1,135 @@
+# VAL-05 — inspeção do banco do Umami (eventos e PII) — 2026-12-21
+# Banco local: container analytics-funil-umami-db-1, psql -U umami -d umami
+
+## 1. Chaves e valores em event_data (allowlist)
+$ SELECT event_type, url_path, event_name, count(*) FROM website_event GROUP BY 1,2,3 ORDER BY 1,2,3;
+ event_type |                 url_path                 |      event_name       | count 
+------------+------------------------------------------+-----------------------+-------
+          1 | /                                        |                       |     2
+          1 | /admin                                   |                       |     1
+          1 | /diagnostico                             |                       |     1
+          1 | /r/smoke-invalid-token-000               |                       |     1
+          1 | /r/smoke-portal-23a21c1cc609e86ff82c5dc3 |                       |     1
+          2 | /                                        | landing_cta_click     |     1
+          2 | /                                        | lead_form_started     |     1
+          2 | /_server/lead_created                    | lead_created          |     1
+          2 | /_server/report_email_sent               | report_email_sent     |     1
+          2 | /_server/report_generated                | report_generated      |     1
+          2 | /_server/report_opened                   | report_opened         |     3
+          2 | /_server/screener_submitted              | screener_submitted    |     1
+          2 | /diagnostico                             | wizard_step_completed |    12
+          2 | /diagnostico                             | wizard_step_viewed    |    13
+(14 rows)
+
+$ SELECT we.event_name, ed.data_key, ed.string_value, ed.number_value, count(*) FROM event_data ed JOIN website_event we ON we.event_id = ed.website_event_id GROUP BY 1,2,3,4 ORDER BY 1,2,3;
+      event_name       |  data_key  | string_value | number_value | count 
+-----------------------+------------+--------------+--------------+-------
+ lead_created          | pais       | BR           |              |     1
+ screener_submitted    | faixa      | Emergente    |              |     1
+ wizard_step_completed | durationMs | 159.0000     |     159.0000 |     1
+ wizard_step_completed | durationMs | 274.0000     |     274.0000 |     1
+ wizard_step_completed | durationMs | 275.0000     |     275.0000 |     4
+ wizard_step_completed | durationMs | 276.0000     |     276.0000 |     2
+ wizard_step_completed | durationMs | 277.0000     |     277.0000 |     3
+ wizard_step_completed | durationMs | 489.0000     |     489.0000 |     1
+ wizard_step_completed | index      | 0.0000       |       0.0000 |     1
+ wizard_step_completed | index      | 1.0000       |       1.0000 |     1
+ wizard_step_completed | index      | 10.0000      |      10.0000 |     1
+ wizard_step_completed | index      | 11.0000      |      11.0000 |     1
+ wizard_step_completed | index      | 2.0000       |       2.0000 |     1
+ wizard_step_completed | index      | 3.0000       |       3.0000 |     1
+ wizard_step_completed | index      | 4.0000       |       4.0000 |     1
+ wizard_step_completed | index      | 5.0000       |       5.0000 |     1
+ wizard_step_completed | index      | 6.0000       |       6.0000 |     1
+ wizard_step_completed | index      | 7.0000       |       7.0000 |     1
+ wizard_step_completed | index      | 8.0000       |       8.0000 |     1
+ wizard_step_completed | index      | 9.0000       |       9.0000 |     1
+ wizard_step_completed | step       | commercial   |              |     1
+ wizard_step_completed | step       | d01          |              |     1
+ wizard_step_completed | step       | d02          |              |     1
+ wizard_step_completed | step       | d03          |              |     1
+ wizard_step_completed | step       | d04          |              |     1
+ wizard_step_completed | step       | d05          |              |     1
+ wizard_step_completed | step       | d06          |              |     1
+ wizard_step_completed | step       | d07          |              |     1
+ wizard_step_completed | step       | d08          |              |     1
+ wizard_step_completed | step       | d09          |              |     1
+ wizard_step_completed | step       | d10          |              |     1
+ wizard_step_completed | step       | info         |              |     1
+ wizard_step_viewed    | index      | 0.0000       |       0.0000 |     1
+ wizard_step_viewed    | index      | 1.0000       |       1.0000 |     1
+ wizard_step_viewed    | index      | 10.0000      |      10.0000 |     1
+ wizard_step_viewed    | index      | 11.0000      |      11.0000 |     1
+ wizard_step_viewed    | index      | 12.0000      |      12.0000 |     1
+ wizard_step_viewed    | index      | 2.0000       |       2.0000 |     1
+ wizard_step_viewed    | index      | 3.0000       |       3.0000 |     1
+ wizard_step_viewed    | index      | 4.0000       |       4.0000 |     1
+ wizard_step_viewed    | index      | 5.0000       |       5.0000 |     1
+ wizard_step_viewed    | index      | 6.0000       |       6.0000 |     1
+ wizard_step_viewed    | index      | 7.0000       |       7.0000 |     1
+ wizard_step_viewed    | index      | 8.0000       |       8.0000 |     1
+ wizard_step_viewed    | index      | 9.0000       |       9.0000 |     1
+ wizard_step_viewed    | step       | commercial   |              |     1
+ wizard_step_viewed    | step       | consent      |              |     1
+ wizard_step_viewed    | step       | d01          |              |     1
+ wizard_step_viewed    | step       | d02          |              |     1
+ wizard_step_viewed    | step       | d03          |              |     1
+ wizard_step_viewed    | step       | d04          |              |     1
+ wizard_step_viewed    | step       | d05          |              |     1
+ wizard_step_viewed    | step       | d06          |              |     1
+ wizard_step_viewed    | step       | d07          |              |     1
+ wizard_step_viewed    | step       | d08          |              |     1
+ wizard_step_viewed    | step       | d09          |              |     1
+ wizard_step_viewed    | step       | d10          |              |     1
+ wizard_step_viewed    | step       | info         |              |     1
+(58 rows)
+
+$ SELECT data_key, count(*) FROM session_data GROUP BY 1;
+ data_key | count 
+----------+-------
+(0 rows)
+
+$ SELECT event_type, url_path, count(*) FROM website_event WHERE url_path LIKE '/admin%' OR url_path LIKE '/api%' OR url_path LIKE '/r/%' GROUP BY 1,2 ORDER BY 1,2;
+ event_type |                 url_path                 | count 
+------------+------------------------------------------+-------
+          1 | /admin                                   |     1
+          1 | /r/smoke-invalid-token-000               |     1
+          1 | /r/smoke-portal-23a21c1cc609e86ff82c5dc3 |     1
+(3 rows)
+
+
+
+## 2. Busca de dados pessoais no pg_dump --data-only do Umami
+# Lead do percurso: Smoke Analytics Teste / smoke.analytics.1797859859056@diagnos.test / (11) 99999-0001
+# Empresa: Empresa Smoke Analytics Ltda / C-level (CEO, CTO, CFO, CIO) / www.empresa-smoke-analytics.com.br
+# CNPJ: 11.222.333/0001-81 / Frase: Fabricamos embalagens plasticas para industrias de alimentos do interior de Sao Paulo.
+# Perfil: Indústria / 51 a 200 / R$ 5 a 50 milhões / Comercial: Até R$ 50 mil / Cidade: São Paulo
+# Nenhum dos valores aparece no dump do Umami.
+=== PII grep no pg_dump do Umami (data-only) ===
+OK   count=0 needle="Smoke Analytics Teste"
+OK   count=0 needle="smoke.analytics.1797859859056@diagnos.test"
+OK   count=0 needle="(11) 99999-0001"
+OK   count=0 needle="99999-0001"
+OK   count=0 needle="Empresa Smoke Analytics Ltda"
+OK   count=0 needle="C-level (CEO, CTO, CFO, CIO)"
+OK   count=0 needle="C-level"
+OK   count=0 needle="empresa-smoke-analytics.com.br"
+OK   count=0 needle="11222333000181"
+OK   count=0 needle="11.222.333/0001-81"
+OK   count=0 needle="Fabricamos embalagens plasticas"
+OK   count=0 needle="Indústria"
+OK   count=0 needle="51 a 200"
+OK   count=0 needle="R$ 5 a 50 milhões"
+OK   count=0 needle="Até R$ 50 mil"
+OK   count=0 needle="Difícil estimar"
+OK   count=0 needle="São Paulo"
+OK   count=0 needle="Smoke Analytics"
+total_hits=0
+
+
+## 3. Contagem de linhas nas tabelas do Umami
+$ SELECT 'website_event' ... UNION ALL ...
+error_event=0, event_data=64, heatmap_event=0, revenue=0, session=2, session_data=0, session_link=1, session_replay=0, website_event=40
+
+## 4. Eventos com url_path interno (/admin, /api, /r/)
+# Encontrados 3 pageviews (event_type=1) em /admin e /r/* — ver val-05-before-send-guard.txt (falha da guarda before-send).

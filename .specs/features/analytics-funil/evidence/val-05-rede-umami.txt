@@ -1,0 +1,34 @@
+# VAL-05 — payloads das requisições do navegador ao Umami (flow-main) — 2026-12-21
+POSTs para /api/send: 30
+200 event  url=http://localhost:3000/ id=(sem id) data=null
+200 event landing_cta_click url=http://localhost:3000/ id=(sem id) data={}
+200 event lead_form_started url=http://localhost:3000/ id=(sem id) data={}
+200 identify  url=http://localhost:3000/ id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data=null
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"info","index":0}
+200 event  url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data=null
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"info","index":0,"durationMs":489}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d01","index":1}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d01","index":1,"durationMs":159}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d02","index":2}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d02","index":2,"durationMs":276}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d03","index":3}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d03","index":3,"durationMs":277}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d04","index":4}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d04","index":4,"durationMs":277}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d05","index":5}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d05","index":5,"durationMs":275}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d06","index":6}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d06","index":6,"durationMs":275}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d07","index":7}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d07","index":7,"durationMs":274}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d08","index":8}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d08","index":8,"durationMs":277}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d09","index":9}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d09","index":9,"durationMs":275}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d10","index":10}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"d10","index":10,"durationMs":275}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"commercial","index":11}
+200 event wizard_step_completed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"commercial","index":11,"durationMs":276}
+200 event wizard_step_viewed url=http://localhost:3000/diagnostico id=1c640420-d8d8-42b1-8e4a-53a8479f2c8a data={"step":"consent","index":12}
+
+Somente GET /script.js e POST/OPTIONS /api/send no domínio http://localhost:3010; nenhum outro endpoint do Umami foi chamado pelo navegador.

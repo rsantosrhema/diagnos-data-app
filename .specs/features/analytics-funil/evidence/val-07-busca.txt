@@ -1,0 +1,78 @@
+# VAL-07 — busca do leadId (Distinct ID) nas sessões do Umami (2026-12-21)
+# Website: 06c75322-67c0-4c25-9760-cf2453266cf1  leadId: 1c640420-d8d8-42b1-8e4a-53a8479f2c8a
+
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions?startAt=...&endAt=...&search=1c640420-d8d8-42b1-8e4a-53a8479f2c8a
+{
+  "count": 2,
+  "sessions": [
+    {
+      "id": "359dee31-5068-5784-9bc5-4c9f743c98bc",
+      "views": 6,
+      "events": 27,
+      "browser": "chrome",
+      "os": "Mac OS",
+      "firstAt": "2026-12-21T13:30:58.210Z"
+    },
+    {
+      "id": "dcb9c983-7308-57b3-b920-8abe404a8197",
+      "views": 0,
+      "events": 7,
+      "browser": null,
+      "os": null,
+      "firstAt": "2026-12-21T13:31:01.740Z"
+    }
+  ]
+}
+
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions?startAt=...&endAt=...&search=zzzznotfound
+{"count":0,"data":[]}
+
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions/359dee31-5068-5784-9bc5-4c9f743c98bc (sessão do navegador)
+{
+  "id": "359dee31-5068-5784-9bc5-4c9f743c98bc",
+  "distinctId": "1c640420-d8d8-42b1-8e4a-53a8479f2c8a",
+  "distinctIds": [
+    "1c640420-d8d8-42b1-8e4a-53a8479f2c8a"
+  ],
+  "browser": "chrome",
+  "os": "Mac OS",
+  "views": "6",
+  "events": "27"
+}
+
+$ GET /api/websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions/dcb9c983-7308-57b3-b920-8abe404a8197 (sessão do servidor)
+{
+  "id": "dcb9c983-7308-57b3-b920-8abe404a8197",
+  "distinctId": "1c640420-d8d8-42b1-8e4a-53a8479f2c8a",
+  "distinctIds": [
+    "1c640420-d8d8-42b1-8e4a-53a8479f2c8a"
+  ],
+  "browser": null,
+  "os": null,
+  "views": "0",
+  "events": "7"
+}
+
+$ SELECT session_id, distinct_id, browser, os FROM session ORDER BY created_at;
+              session_id              |             distinct_id              | browser |   os   
+--------------------------------------+--------------------------------------+---------+--------
+ 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | chrome  | Mac OS
+ dcb9c983-7308-57b3-b920-8abe404a8197 | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a |         | 
+(2 rows)
+
+$ SELECT * FROM session_link;
+              website_id              |              session_id              |             distinct_id              |         created_at         
+--------------------------------------+--------------------------------------+--------------------------------------+----------------------------
+ 06c75322-67c0-4c25-9760-cf2453266cf1 | 359dee31-5068-5784-9bc5-4c9f743c98bc | 1c640420-d8d8-42b1-8e4a-53a8479f2c8a | 2026-12-21 13:31:01.725+00
+(1 row)
+
+## UI do Umami (Chrome headless autenticado como admin)
+- /websites/06c75322-67c0-4c25-9760-cf2453266cf1/sessions abre a lista de sessões e tem input type=search aria-label="Search".
+- Texto da página de sessões: 2 records (sessão do navegador com 27 eventos e sessão do servidor com eventos do servidor).
+- Screenshots: val-01-umami-sessions.png e val-01-umami-sessions-search.png.
+
+## Conclusão VAL-07
+A premissa da ANL-24 se confirma com ressalva: o link UMAMI_DASHBOARD_URL abre a lista de sessões do site e
+a busca da página (API ?search=<leadId>, que filtra distinct_id ilike) encontra as sessões pelo leadId;
+a busca por um termo inexistente devolve 0. Porém o leadId NÃO vem pré-preenchido no link (o gerente copia
+da ficha e cola na busca) e um mesmo leadId retorna 2 sessões (navegador + servidor), não uma única sessão.

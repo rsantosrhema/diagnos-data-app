@@ -1,0 +1,91 @@
+# VAL-02 — variáveis do Umami ausentes: percurso completo sem script nem requisição ao Umami — 2026-12-21
+# .env.local com as seis variáveis vazias; dev server reiniciado. Restaurado depois.
+
+## HTML de / e headers
+Ver val-02-html.txt (0 ocorrências de umami/3010/diagnosAnalyticsBeforeSend/data-website-id; nenhum <script> do Umami; CSP sem http://localhost:3010).
+
+## Percurso no navegador (landing + wizard completo + envio) com a feature desligada
+{
+  "landing": {
+    "cookie": "",
+    "umamiLoaded": false,
+    "hasGuard": false,
+    "htmlLength": 84112,
+    "mentions3010": false,
+    "mentionsUmami": false,
+    "mentionsBeforeSend": false,
+    "scriptsWithSrc": [
+      "http://localhost:3000/_next/static/chunks/main-app.js?v=1797860170050",
+      "http://localhost:3000/_next/static/chunks/app-pages-internals.js",
+      "http://localhost:3000/_next/static/chunks/app/page.js",
+      "http://localhost:3000/_next/static/chunks/app/layout.js",
+      "http://localhost:3000/_next/static/chunks/polyfills.js",
+      "http://localhost:3000/_next/static/chunks/webpack.js?v=1797860170050"
+    ],
+    "preloadLinks": [
+      "http://localhost:3000/rhemadata-logo.png",
+      "http://localhost:3000/_next/static/chunks/webpack.js?v=1797860170050",
+      "http://localhost:3000/_next/static/media/0484562807a97172-s.p.woff2",
+      "http://localhost:3000/_next/static/media/586e57b3d60ee73a-s.p.woff2",
+      "http://localhost:3000/_next/static/media/8888a3826f4a3af4-s.p.woff2",
+      "http://localhost:3000/_next/static/media/b957ea75a84b6ea7-s.p.woff2",
+      "http://localhost:3000/_next/static/media/eafabf029ad39a43-s.p.woff2"
+    ]
+  },
+  "leadId": "6af82bc4-726c-4a0e-a4b1-59db3cdf6876",
+  "success": {
+    "path": "/diagnostico",
+    "cookie": "",
+    "text": "Diagnos\nby Rhema Data\nConcluído\nDiagnóstico enviado!\nDiagnóstico enviado!\n\nRecebemos suas respostas. Nosso time comercial fará a análise e entrará em contato.\n\nObrigado!\n\nNosso time comercial fará a a"
+  },
+  "cookieAtEnd": "",
+  "umamiRequests": [],
+  "requestsTo3010": 0,
+  "exceptions": []
+}
+
+## Requisições do navegador (resumo)
+GET 200 http://localhost:3000/
+GET 200 http://localhost:3000/rhemadata-logo.png
+GET 200 http://localhost:3000/flags/4x3/br.svg
+GET 404 http://localhost:3000/favicon.ico
+GET 200 http://localhost:3000/api/public-proxy/localidades?pais=BR
+GET 200 http://localhost:3000/api/public-proxy/localidades?pais=BR
+GET 200 http://localhost:3000/api/public-proxy/localidades?uf=SP
+POST 201 http://localhost:3000/api/public-proxy/leads
+GET 200 http://localhost:3000/diagnostico?_rsc=19zvn
+GET 200 http://localhost:3000/diagnostico?_rsc=1n424
+POST 201 http://localhost:3000/api/public-proxy/screener
+
+## Contagem no banco do Umami antes e depois do percurso
+--- umami counts before off flow ---
+ events 
+--------
+     40
+(1 row)
+
+ sessions 
+----------
+        2
+(1 row)
+--- depois ---
+--- umami counts after off flow ---
+ events 
+--------
+     40
+(1 row)
+
+ sessions 
+----------
+        2
+(1 row)
+
+## Log do dev server (linhas relevantes)
+  - Environments: .env.local
+ ✓ Ready in 1046ms
+ POST /api/leads 201 in 173ms
+ POST /api/public-proxy/leads 201 in 230ms
+ POST /api/screener 201 in 97ms
+ POST /api/public-proxy/screener 201 in 151ms
+
+Conclusão: 0 requisições ao Umami no navegador e nenhum aviso [analytics] no servidor; cadastro 201 e envio 201; banco do Umami inalterado (40 eventos / 2 sessões antes e depois).
